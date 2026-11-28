@@ -340,8 +340,16 @@ async function computeEurekaClusters(): Promise<LoadedCluster[]> {
  * the wire never shows a two-line "article". Applied to LIVE data only; the
  * authored fixtures all carry real deks, so the zero-key demo is unaffected.
  */
-function isSubstantive(l: LoadedCluster): boolean {
+/**
+ * Deal sections list deals as headline + link rows (owner decision for PR
+ * Newswire, 2026-11-28: headline and link only), so a story there needs no AI
+ * article or description to be shown.
+ */
+const HEADLINE_ROW_SECTIONS = new Set(["privateequity", "ibanking", "venture"]);
+
+export function isSubstantive(l: Pick<LoadedCluster, "body" | "cluster">): boolean {
   if (l.body && l.body.md.trim().length > 0) return true;
+  if (HEADLINE_ROW_SECTIONS.has(l.cluster.section)) return true;
   const dek = l.cluster.dek?.trim() ?? "";
   const title = l.cluster.title.trim();
   if (!dek || dek.toLowerCase() === title.toLowerCase()) return false;

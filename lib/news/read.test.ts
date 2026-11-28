@@ -373,3 +373,20 @@ describe("wire read — database unreachable", () => {
     expect(all.every((c) => c.section === "eureka" || isEditorial(c))).toBe(true);
   });
 });
+
+describe("headline-only deal stories are shown (PR Newswire, 2026-11-28)", () => {
+  it("shows a deal-section story with no article or dek; hides one elsewhere", async () => {
+    const { isSubstantive } = await import("./read");
+    const story = (section: string) => ({
+      body: null,
+      cluster: {
+        title:
+          "Peak Credit Union Announces Agreement to Acquire Southwest Heritage Bank",
+        dek: null,
+        section,
+      },
+    });
+    expect(isSubstantive(story("ibanking") as never)).toBe(true);
+    expect(isSubstantive(story("markets") as never)).toBe(false);
+  });
+});
