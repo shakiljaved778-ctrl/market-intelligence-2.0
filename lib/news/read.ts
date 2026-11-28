@@ -560,6 +560,50 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
  * Every story without its own photo gets a filler from its section's pool
  * (lib/news/filler.ts; database read only). Any failure keeps the drawn covers.
  */
+/**
+ * The last filler pools read (2026-11-28): owner screenshots showed whole
+ * pages of drawn covers when one database read of the pools was slow and the
+ * page fell back to no photos at all. A good read is kept in memory and, every
+ * 10 minutes, in KV for fresh instances; a failed read uses those instead.
+ */
+export const FILLER_BACKUP_KEY = "fillers:pools:v1";
+const FILLER_BACKUP_TTL_S = 24 * 3600;
+let lastFillerSets: Map<string, FillerPhoto[]> | null = null;
+let lastFillerBackupAt = 0;
+
+export async function readFillerSets(
+  keys: string[],
+): Promise<Map<string, FillerPhoto[]>> {
+  try {
+    const { dbPhotoSets } = await import("@/lib/db/queries/photos");
+    const sets = (await dbPhotoSets(keys)) as Map<string, FillerPhoto[]>;
+    if (sets.size > 0) {
+      lastFillerSets = new Map([...(lastFillerSets ?? []), ...sets]);
+      if (Date.now() - lastFillerBackupAt > 10 * 60_000) {
+        lastFillerBackupAt = Date.now();
+        void cachePut(FILLER_BACKUP_KEY, FILLER_BACKUP_TTL_S, [
+          ...lastFillerSets,
+        ]).catch(() => {});
+      }
+    }
+    return sets;
+  } catch (err) {
+    if (lastFillerSets) return lastFillerSets;
+    const shared = await cacheGet<[string, FillerPhoto[]][]>(FILLER_BACKUP_KEY);
+    if (shared && shared.length > 0) {
+      lastFillerSets = new Map(shared);
+      return lastFillerSets;
+    }
+    throw err;
+  }
+}
+
+/** Test seam. */
+export function __resetFillerBackup(): void {
+  lastFillerSets = null;
+  lastFillerBackupAt = 0;
+}
+
 async function withFillers(list: LoadedCluster[]): Promise<LoadedCluster[]> {
   try {
     const needed = new Set(
@@ -569,8 +613,7 @@ async function withFillers(list: LoadedCluster[]): Promise<LoadedCluster[]> {
     );
     if (needed.size === 0) return list;
     if (!isDbConfigured()) return list;
-    const { dbPhotoSets } = await import("@/lib/db/queries/photos");
-    const sets = await dbPhotoSets([...needed].map(fillerKey));
+    const sets = await readFillerSets([...needed].map(fillerKey));
     const pools = new Map<string, FillerPhoto[]>(
       [...needed].map((pool) => [pool, sets.get(fillerKey(pool)) ?? []]),
     );
