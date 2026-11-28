@@ -56,6 +56,13 @@ export function numbersIn(text: string): string[] {
 /** Does the headline name something specific (number, ticker/entity, proper noun)? */
 export function hasSpecificEntity(headline: string): boolean {
   if (/\d/.test(headline)) return true;
+  // An ALL-CAPS headline (common in press releases, 2026-11-28: "MDA SPACE
+  // COMPLETES ACQUISITION OF BLUE CANYON TECHNOLOGIES") is judged in title case.
+  if (/[A-Z]/.test(headline) && headline === headline.toUpperCase()) {
+    return hasSpecificEntity(
+      headline.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()),
+    );
+  }
   const { tickers, entities } = classify(headline, null);
   if (tickers.length > 0 || entities.length > 0) return true;
   for (const raw of headline.split(/\s+/)) {

@@ -126,3 +126,12 @@ describe("brief §4.6 filters (2026-11-28)", () => {
     ).toBe(true);
   });
 });
+
+describe("ALL-CAPS press-release headlines (2026-11-28)", () => {
+  it("are judged in title case, so a named company counts", () => {
+    expect(
+      hasSpecificEntity("MDA SPACE COMPLETES ACQUISITION OF BLUE CANYON TECHNOLOGIES"),
+    ).toBe(true);
+    expect(hasSpecificEntity("MARKETS UPDATE")).toBe(false);
+  });
+});
