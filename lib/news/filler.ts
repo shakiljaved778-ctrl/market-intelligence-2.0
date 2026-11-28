@@ -26,6 +26,10 @@ export const FILLER_QUERIES: Record<string, string[]> = {
   markets: ["stock market", "trading screen", "financial district"],
   economy: ["shipping port containers", "business city", "economy"],
   crypto: ["bitcoin", "blockchain", "cryptocurrency"],
+  // Deal sections (2026-11-28: their cards fell back to drawn art).
+  privateequity: ["boardroom meeting", "business handshake", "corporate office"],
+  ibanking: ["stock exchange", "financial district skyscrapers", "corporate finance"],
+  venture: ["startup office", "startup team meeting", "innovation workspace"],
   realestate: ["modern architecture", "apartment buildings", "real estate"],
   world: ["world map", "city street", "globe"],
   eureka: ["science laboratory", "library books", "microscope"],
@@ -37,7 +41,14 @@ export const FILLER_QUERIES: Record<string, string[]> = {
   general: ["newspaper", "city skyline", "people walking city"],
 };
 
-const GULF_POOL_SECTIONS = new Set(["markets", "economy", "realestate"]);
+const GULF_POOL_SECTIONS = new Set([
+  "markets",
+  "economy",
+  "realestate",
+  "privateequity",
+  "ibanking",
+  "venture",
+]);
 
 /** PURE: the pool a story's filler comes from. */
 export function fillerPoolFor(
