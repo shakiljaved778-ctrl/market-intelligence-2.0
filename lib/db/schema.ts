@@ -389,6 +389,45 @@ export const originals = pgTable(
   ],
 );
 
+/**
+ * Mizaan Edge analysis pieces (global repositioning, Phase 4). ORIGINAL AI
+ * analysis synthesised from two or more cited reports plus stored market data,
+ * written by the scheduled job next to the Mizaan Original. A piece that fails
+ * the verification pass is stored with status "review" and never shown; only
+ * "published" pieces reach the site. Additive table — nothing else changes.
+ */
+export const analyses = pgTable(
+  "analyses",
+  {
+    id: serial("id").primaryKey(),
+    slug: text("slug").notNull(),
+    /** "published" (on the site) or "review" (held for an editor). */
+    status: text("status").notNull(),
+    /** "gulf" (global story, Gulf impact lens) or "global" (Gulf story, global lens). */
+    lens: text("lens").notNull(),
+    /** The story the piece analyses (its /news page). */
+    clusterSlug: text("cluster_slug").notNull(),
+    title: text("title").notNull(),
+    takeaways: jsonb("takeaways").$type<string[]>().notNull(),
+    bodyMd: text("body_md").notNull(),
+    sources: jsonb("sources")
+      .$type<{ title: string; source: string; url: string; publishedAt: string }[]>()
+      .notNull(),
+    /** Markets Now keys whose stored values show as the market-reaction chips. */
+    marketKeys: jsonb("market_keys").$type<string[]>().notNull(),
+    /** Verification findings (empty when it passed). */
+    issues: jsonb("issues").$type<string[]>().notNull(),
+    /** Figures on which the sources disagree, stated in the piece. */
+    conflicts: jsonb("conflicts").$type<string[]>().notNull(),
+    model: text("model").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("analyses_slug_uq").on(t.slug),
+    index("analyses_status_created_idx").on(t.status, t.createdAt.desc()),
+  ],
+);
+
 export const jobRuns = pgTable("job_runs", {
   id: serial("id").primaryKey(),
   job: text("job").notNull(),

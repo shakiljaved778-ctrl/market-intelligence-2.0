@@ -78,6 +78,13 @@
       "when": 1795182663347,
       "tag": "0010_photo_sets",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796072383584,
+      "tag": "0011_analyses",
+      "breakpoints": true
     }
   ]
 }
