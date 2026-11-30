@@ -39,7 +39,7 @@ export interface AnalysisDraft {
 function system(lens: Lens): string {
   const lensRule =
     lens === "gulf"
-      ? `'## ${LENS_HEADING.gulf}': how this kind of event reaches the Gulf — through oil and gas revenue, currencies pegged to the US dollar, sovereign wealth funds, banks or regional stock markets — naming only the channels that apply. State these as general mechanisms ("Gulf currencies are pegged to the dollar, so…"), never as new facts about this event, and add no figures beyond those given.`
+      ? `'## ${LENS_HEADING.gulf}': how this kind of event reaches the Gulf — through oil and gas revenue, currencies pegged to the US dollar, sovereign wealth funds, banks or regional stock markets — naming only the channels that apply (the Gulf states are oil and gas exporters: higher oil and gas prices raise their export revenue). State these as general mechanisms ("Gulf currencies are pegged to the dollar, so…"), never as new facts about this event, and add no figures beyond those given.`
       : `'## ${LENS_HEADING.global}': why investors outside the region should care — the link to global markets, energy, trade or capital flows that the reports establish, stated as general context, with no figures beyond those given.`;
   return [
     "You are a senior markets analyst at a global finance and investment news site with a Gulf edge.",

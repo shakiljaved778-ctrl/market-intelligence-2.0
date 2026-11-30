@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   copiedRuns,
+  hedges,
   parseAnalysis,
   sourceConflicts,
   ungroundedNames,
@@ -189,6 +190,12 @@ describe("analysis verification", () => {
       { ...ctx, market: withFred },
     );
     expect(v.issues).toEqual([]);
+  });
+
+  it("a hedge word in the sources does not license a different hedge", () => {
+    const facts = "Holders may be allowed to redeem early.";
+    expect(hedges("Pegs may limit inflation.", facts)).toHaveLength(1);
+    expect(hedges("Holders may be allowed to redeem.", facts)).toHaveLength(0);
   });
 
   it("parses the format", () => {

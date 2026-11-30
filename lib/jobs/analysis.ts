@@ -136,6 +136,41 @@ export function pickAnalysisStory(
   return (want ? pool.find((c) => c.lens === want) : null) ?? pool[0] ?? null;
 }
 
+const CURRENCY_NAMES: Record<string, string> = {
+  USD: "US dollar",
+  EUR: "euro",
+  GBP: "pound",
+  JPY: "yen",
+  INR: "rupees",
+  QAR: "riyals",
+  SAR: "riyals",
+  AED: "dirhams",
+};
+
+/**
+ * PURE: a market row's label for the model, with its meaning spelled out so a
+ * direction cannot be misread (QA, 1 Dec: "USD/INR −0.74%" was written as "the
+ * rupee slipped"). FX: what one unit of the base currency buys now versus the
+ * previous fixing; daily series: that it is a daily spot observation.
+ */
+export function marketLabel(r: {
+  label: string;
+  via: string | null;
+  changePct: number | null;
+  latency: string | null;
+}): string {
+  const base = r.via ? `${r.label} (${r.via})` : r.label;
+  const fx = /^([A-Z]{3})\/([A-Z]{3})$/.exec(r.label);
+  if (fx && r.changePct !== null && r.latency !== "peg") {
+    const [, b, q] = fx;
+    const more = r.changePct > 0;
+    return `${base} — one ${CURRENCY_NAMES[b!] ?? b} buys ${more ? "more" : "fewer"} ${CURRENCY_NAMES[q!] ?? q} than at the previous fixing (${b} ${more ? "stronger" : "weaker"} against ${q})`;
+  }
+  if (r.latency === "daily" && /crude|gas/i.test(r.label))
+    return `${base} — daily spot price (not futures)`;
+  return base;
+}
+
 /** Stored values for the benchmarks the story names (plus Brent for the Gulf lens). */
 export async function marketFor(
   c: AnalysisCandidate,
@@ -155,7 +190,7 @@ export async function marketFor(
   return {
     keys: built.map((r) => r.key),
     rows: built.map((r) => ({
-      label: r.via ? `${r.label} (${r.via})` : r.label,
+      label: marketLabel(r),
       value: r.value!,
       change: r.change,
       changePct: r.changePct,

@@ -10,6 +10,7 @@
  * Run 2 (2026-12-01): after the single-source fallback and headline check.
  * Run 3 (2026-12-01): after the quote, hedge and name refinements.
  * Run 4 (2026-12-01): rewrite-before-drop, data-source names, dates.
+ * Run 5 (2026-12-01): direction-explicit market labels, stricter hedges.
  */
 import { dbReadWire } from "@/lib/db/queries/wire";
 import { pickAnalysisStory, marketFor } from "@/lib/jobs/analysis";

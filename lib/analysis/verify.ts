@@ -403,8 +403,15 @@ export function hedges(text: string, facts: string): string[] {
     if (/^\s*#/.test(line)) continue;
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
       for (const m of sentence.matchAll(HEDGE_RE)) {
-        if (!new RegExp(`\\b${m[0].toLowerCase()}\\b`).test(f))
-          out.add(sentence.trim());
+        // Sourced only when a report uses the same two-word phrase ("may be"
+        // in an RBI notice does not license "may limit").
+        const next =
+          sentence
+            .slice((m.index ?? 0) + m[0].length)
+            .trim()
+            .split(/\s+/)[0] ?? "";
+        const phrase = `${m[0]} ${next.replace(/[^\w-]/g, "")}`.toLowerCase().trim();
+        if (!f.includes(phrase)) out.add(sentence.trim());
       }
     }
   }

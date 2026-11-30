@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickAnalysisStory } from "./analysis";
+import { marketLabel, pickAnalysisStory } from "./analysis";
 import type { DbWireRow } from "@/lib/db/queries/wire";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
@@ -117,5 +117,27 @@ describe("analysis story picker", () => {
     expect(
       pickAnalysisStory([global, gulf], { ...opts, lastLens: "global" })?.row.slug,
     ).toBe("g");
+  });
+});
+
+describe("market labels for the model", () => {
+  it("spells out what an FX move means", () => {
+    expect(
+      marketLabel({ label: "USD/INR", via: null, changePct: -0.74, latency: "daily" }),
+    ).toContain("one US dollar buys fewer rupees");
+    expect(
+      marketLabel({ label: "EUR/USD", via: null, changePct: 0.2, latency: "daily" }),
+    ).toContain("one euro buys more US dollar");
+  });
+
+  it("marks oil as a daily spot price", () => {
+    expect(
+      marketLabel({
+        label: "Brent crude",
+        via: "per barrel",
+        changePct: 0.66,
+        latency: "daily",
+      }),
+    ).toBe("Brent crude (per barrel) — daily spot price (not futures)");
   });
 });
