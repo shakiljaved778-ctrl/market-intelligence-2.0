@@ -116,10 +116,15 @@ function quoteRow(
   inputs: NowInputs,
   currency: DisplayCurrency,
   now: number,
+  provider?: string,
 ): NowRow {
   const p = inputs.quotes.get(symbol);
   const q = p?.value;
   if (!p || !q || p.status === "unavailable") return empty(item, NO_CURRENT_VALUE);
+  // Only the named provider's value counts (e.g. CoinGecko for BTC: Finnhub's
+  // "BTC" is a US-listed fund, not the coin). Demo values are exempt.
+  if (provider && !p.demo && p.source !== provider)
+    return empty(item, NO_CURRENT_VALUE);
   const digits = q.priceUsd < 10 ? 4 : 2;
   const stamp: StampInput = {
     source: p.source,
@@ -268,7 +273,7 @@ export function buildRow(
   const s = item.source;
   switch (s.kind) {
     case "quote":
-      return quoteRow(item, s.symbol, inputs, currency, now);
+      return quoteRow(item, s.symbol, inputs, currency, now, s.provider);
     case "series":
       return seriesRow(item, s.id, s.unit, inputs, currency, now);
     case "fx":

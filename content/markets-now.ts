@@ -10,8 +10,13 @@
  * as an index it does not track, and a peg as a peg.
  */
 export type NowSource =
-  /** A stored quote (ETF tracker or crypto) from the quotes job. */
-  | { kind: "quote"; symbol: string }
+  /**
+   * A stored quote (ETF tracker or crypto) from the quotes job. `provider`
+   * accepts only that provider's value: Finnhub also answers "BTC" and "ETH"
+   * with US-listed funds of those tickers (QA, 2026-12-01), so the crypto rows
+   * take CoinGecko's price only and show "—" otherwise.
+   */
+  | { kind: "quote"; symbol: string; provider?: string }
   /** A stored daily macro series (FRED). */
   | { kind: "series"; id: string; unit: "usd" | "pct" }
   /** An ECB reference rate (lib/market/levels.ts FX pairs). */
@@ -277,8 +282,16 @@ export const MARKETS_NOW: readonly NowTab[] = [
         label: "US 10-yr yield",
         source: { kind: "series", id: "FRED:DGS10", unit: "pct" },
       },
-      { key: "BTC", label: "Bitcoin", source: { kind: "quote", symbol: "BTC" } },
-      { key: "ETH", label: "Ethereum", source: { kind: "quote", symbol: "ETH" } },
+      {
+        key: "BTC",
+        label: "Bitcoin",
+        source: { kind: "quote", symbol: "BTC", provider: "coingecko" },
+      },
+      {
+        key: "ETH",
+        label: "Ethereum",
+        source: { kind: "quote", symbol: "ETH", provider: "coingecko" },
+      },
     ],
   },
 ];

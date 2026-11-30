@@ -93,6 +93,29 @@ describe("Markets Now rows", () => {
     expect(r.latency).toBe("live");
   });
 
+  it("a crypto row ignores a same-ticker fund from another provider", () => {
+    const fund = {
+      ...quote("BTC", 25.75, -0.71, "2026-11-30T14:50:00Z"),
+      source: "finnhub",
+    };
+    const inputs = { ...EMPTY, quotes: new Map([["BTC", fund]]) };
+    const r = buildRow(
+      item({ kind: "quote", symbol: "BTC", provider: "coingecko" }),
+      inputs,
+      "USD",
+      NOW,
+    );
+    expect(r.value).toBeNull();
+    const coin = { ...fund, source: "coingecko" };
+    const ok = buildRow(
+      item({ kind: "quote", symbol: "BTC", provider: "coingecko" }),
+      { ...EMPTY, quotes: new Map([["BTC", coin]]) },
+      "USD",
+      NOW,
+    );
+    expect(ok.value).toBe("$25.75");
+  });
+
   it("an old quote is labelled Delayed, never Live", () => {
     expect(latencyOf("2026-11-30T13:00:00Z", 0, NOW)).toBe("delayed");
     expect(latencyOf("2026-11-30T14:55:00Z", 15, NOW)).toBe("delayed");
