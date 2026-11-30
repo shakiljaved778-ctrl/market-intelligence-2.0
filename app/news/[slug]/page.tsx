@@ -18,9 +18,10 @@ import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
+import { connectTheDots, storyImpact } from "@/lib/news/impact";
 import { mentionedMarkets } from "@/lib/market/reaction";
-import { buildRow } from "@/lib/market/markets-now";
-import { itemsByKey, readMarketsNowInputs } from "@/lib/market/markets-now-read";
+import { itemsByKey } from "@/lib/market/markets-now-read";
+import { MarketReaction, readReactionRows } from "@/components/market/MarketReaction";
 import { CoverArt } from "@/components/news/CoverArt";
 import { StoryGallery } from "@/components/news/StoryGallery";
 import { isGccRegion, regionLabel } from "@/lib/curation/region";
@@ -110,23 +111,32 @@ export default async function ClusterPage({ params }: Params) {
       ? new Date(firstMs).toISOString()
       : null;
 
+  // Impact and "Connect the dots" (global repositioning §6.4): deterministic,
+  // from the ranking inputs and shared instruments, entities and topics.
+  const v2 = flag("globalV2");
+  const bigMove = instruments.reduce<number | null>(
+    (best, i) =>
+      best === null || Math.abs(i.priced.value.changePct) > Math.abs(best)
+        ? i.priced.value.changePct
+        : best,
+    null,
+  );
+  const impact =
+    v2 && ranking ? storyImpact(ranking, cluster.sourceCount, bigMove) : null;
+  // Evergreen explainers (Eureka) are not news: no dots to current stories.
+  const dots =
+    v2 && cluster.section !== "eureka" ? connectTheDots(cluster, await readWire()) : [];
+
   // Market reaction (global repositioning §4.4): the benchmarks the story names
   // (indices, oil, gold, yields, FX, crypto), from stored values only. Rows
   // with no current value are left out rather than shown as a dash here.
   const reactionItems = flag("globalV2")
     ? itemsByKey(mentionedMarkets(cluster.section, cluster.title, cluster.dek))
     : [];
-  const reactionNow = Date.now();
-  const reactions =
-    reactionItems.length > 0
-      ? await readMarketsNowInputs(reactionItems)
-          .then((inputs) =>
-            reactionItems
-              .map((i) => buildRow(i, inputs, currency, reactionNow))
-              .filter((r) => r.value !== null),
-          )
-          .catch(() => [])
-      : [];
+  const reactions = await readReactionRows(
+    reactionItems.map((i) => i.key),
+    currency,
+  );
 
   // NewsArticle + BreadcrumbList structured data (§6 SEO) — from our own fields.
   const jsonLd = graph(
@@ -226,6 +236,16 @@ export default async function ClusterPage({ params }: Params) {
         <RankingExplainer breakdown={ranking} sourceCount={cluster.sourceCount} />
       ) : null}
 
+      {impact ? (
+        <p className="text-ink-2 mt-2 text-[12px]">
+          <span className="border-hairline bg-surface text-ink mr-2 inline-block rounded-[4px] border px-1.5 py-0.5 text-[11px] font-medium">
+            Impact: {impact.level}
+          </span>
+          {impact.reason}.{" "}
+          <span className="text-ink-4">Computed from coverage and market data.</span>
+        </p>
+      ) : null}
+
       {/* Editorial byline + visible published date in AST (§4 E-E-A-T). */}
       <p className="text-ink-3 mt-2 text-[12px]">
         Edited by{" "}
@@ -271,40 +291,7 @@ export default async function ClusterPage({ params }: Params) {
         ))}
       </div>
 
-      {reactions.length > 0 ? (
-        <section className="mt-4" aria-labelledby="reaction-heading">
-          <h2 id="reaction-heading" className="t-micro text-ink-3 mb-1.5">
-            Market reaction
-          </h2>
-          <ul className="flex flex-wrap gap-2">
-            {reactions.map((r) => (
-              <li
-                key={r.key}
-                className="border-hairline bg-surface inline-flex items-center gap-2 rounded-[6px] border px-2 py-1 text-[12px]"
-                title={r.stamp ?? undefined}
-              >
-                <span className="text-ink-2">
-                  {r.label}
-                  {r.via ? (
-                    <span className="text-ink-4 ml-1 text-[11px]">{r.via}</span>
-                  ) : null}
-                </span>
-                <span className="tnum text-ink">{r.value}</span>
-                <ChangePill pct={r.changePct} className="text-[11px]" />
-                {r.latency && r.latency !== "live" ? (
-                  <span className="t-micro text-ink-4">
-                    {r.latency === "daily"
-                      ? "Daily"
-                      : r.latency === "peg"
-                        ? "Peg"
-                        : "Delayed"}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <MarketReaction rows={reactions} />
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section className="lg:col-span-8">
@@ -439,6 +426,27 @@ export default async function ClusterPage({ params }: Params) {
                 <p className="text-ink-3 mt-2 text-[11px]">
                   Latest stored price; change versus the prior close.
                 </p>
+              </div>
+            ) : null}
+
+            {dots.length > 0 ? (
+              <div>
+                <h2 className="t-micro text-ink-3 mb-2.5">Connect the dots</h2>
+                <ul className="border-hairline divide-hairline divide-y border-t border-b">
+                  {dots.map((d) => (
+                    <li key={d.cluster.slug} className="py-2.5">
+                      <Link
+                        href={`/news/${d.cluster.slug}`}
+                        className="text-ink hover:text-brand block text-[14px] leading-snug font-semibold"
+                      >
+                        {d.cluster.title}
+                      </Link>
+                      <p className="text-ink-3 mt-1 text-[11px]">
+                        Linked by: {d.shared.join(", ")}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
 
