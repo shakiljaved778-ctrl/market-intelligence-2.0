@@ -28,6 +28,8 @@ import { liveEditorialIds } from "@/content/editorial";
 import { buildHomepage, photoFirst, withUniqueCovers } from "@/lib/news/homepage";
 import { listRecaps } from "@/lib/narrative/read";
 import { readGccIndices, type IndexLevel } from "@/lib/market/indices";
+import { MarketsNow } from "@/components/market/MarketsNow";
+import { flag } from "@/lib/flags";
 
 function StatTile({
   value,
@@ -248,6 +250,10 @@ export default async function BoardPage() {
             </div>
           </section>
         ) : null}
+
+        {/* Markets Now (global repositioning §4.2): tabbed snapshot of stored
+            values; behind the globalV2 kill switch. */}
+        {flag("globalV2") ? <MarketsNow currency={currency} /> : null}
 
         {/* GCC market news opens the page (owner request, 2026-11-14). */}
         <NewsBand

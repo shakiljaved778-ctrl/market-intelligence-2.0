@@ -1,0 +1,333 @@
+import { MARKETS_NOW, type NowItem, type NowTab } from "@/content/markets-now";
+import { GCC_PEGS } from "@/content/gcc-pegs";
+import { QAR_PER_USD, pegReviewedOn, type DisplayCurrency } from "@/lib/currency/peg";
+import { formatMoney } from "@/lib/format/currency";
+import { sessionFor, type SessionState } from "@/lib/format/session";
+import { stampText, type StampInput } from "@/lib/market/provenance";
+import type { Priced } from "@/lib/market/service";
+import type { Quote } from "@/lib/providers/types";
+import type { LevelRow } from "@/lib/market/levels";
+import type { IndexLevel } from "@/lib/market/indices";
+import type { MacroSeries } from "@/lib/economy/read";
+
+/**
+ * Builds the "Markets Now" panel (content/markets-now.ts) from values the site
+ * already stores. PURE given its inputs, so the honesty rules are unit-tested:
+ *  - a row shows a number only when a real stored value exists and is current;
+ *  - otherwise it shows "—" with the reason (never a stale number as current);
+ *  - each value carries its stamp, and a latency tag: "Delayed" unless the
+ *    value is under LIVE_MAX_AGE_MIN old with no feed delay.
+ */
+export type Latency = "live" | "delayed" | "daily" | "peg";
+
+export interface NowRow {
+  key: string;
+  label: string;
+  via: string | null;
+  value: string | null;
+  /** Signed absolute change, formatted; null when not meaningful. */
+  change: string | null;
+  changePct: number | null;
+  stamp: string | null;
+  /** ISO time or date the value refers to. */
+  asOf: string | null;
+  latency: Latency | null;
+  /** Why there is no value (shown as the "—" tooltip). */
+  gap: string | null;
+  /** Recent daily values for a sparkline; empty when none are stored. */
+  trend: number[];
+  demo: boolean;
+}
+
+export interface NowSession {
+  code: string;
+  label: string;
+  state: SessionState;
+  stateLabel: string;
+}
+
+export interface NowTabData {
+  id: string;
+  label: string;
+  sessions: NowSession[];
+  rows: NowRow[];
+}
+
+export interface NowInputs {
+  quotes: Map<string, Priced<Quote>>;
+  series: Map<string, MacroSeries>;
+  fx: LevelRow[];
+  gcc: IndexLevel[];
+  trends: Record<string, number[]>;
+}
+
+/** A value older than this, or with a feed delay, is labelled "Delayed". */
+export const LIVE_MAX_AGE_MIN = 20;
+/** A daily series whose last observation is older than this is not shown. */
+export const SERIES_MAX_AGE_DAYS = 7;
+export const NO_CURRENT_VALUE = "No current value is stored for this instrument";
+
+function num(v: number, dp: number): string {
+  return v.toLocaleString("en-US", {
+    minimumFractionDigits: dp,
+    maximumFractionDigits: dp,
+  });
+}
+
+function signed(text: string, v: number): string {
+  if (v > 0) return `+${text}`;
+  if (v < 0) return `−${text}`;
+  return text;
+}
+
+function empty(item: NowItem, gap: string): NowRow {
+  return {
+    key: item.key,
+    label: item.label,
+    via: item.via ?? null,
+    value: null,
+    change: null,
+    changePct: null,
+    stamp: null,
+    asOf: null,
+    latency: null,
+    gap,
+    trend: [],
+    demo: false,
+  };
+}
+
+/** PURE: "live" only for an undelayed value under LIVE_MAX_AGE_MIN old. */
+export function latencyOf(
+  asOf: string | null,
+  delayMinutes: number | null,
+  now: number,
+): Latency {
+  if (!asOf) return "delayed";
+  const t = Date.parse(asOf);
+  if (!Number.isFinite(t)) return "delayed";
+  if ((delayMinutes ?? 0) > 0) return "delayed";
+  return now - t <= LIVE_MAX_AGE_MIN * 60_000 ? "live" : "delayed";
+}
+
+function quoteRow(
+  item: NowItem,
+  symbol: string,
+  inputs: NowInputs,
+  currency: DisplayCurrency,
+  now: number,
+): NowRow {
+  const p = inputs.quotes.get(symbol);
+  const q = p?.value;
+  if (!p || !q || p.status === "unavailable") return empty(item, NO_CURRENT_VALUE);
+  const digits = q.priceUsd < 10 ? 4 : 2;
+  const stamp: StampInput = {
+    source: p.source,
+    asOf: p.asOf,
+    delayMinutes: p.delayMinutes,
+    status: p.status,
+    demo: p.demo,
+  };
+  return {
+    ...empty(item, ""),
+    gap: null,
+    value: formatMoney(q.priceUsd, currency, { maximumFractionDigits: digits }),
+    change: Number.isFinite(q.change)
+      ? signed(
+          formatMoney(Math.abs(q.change), currency, { maximumFractionDigits: digits }),
+          q.change,
+        )
+      : null,
+    changePct: Number.isFinite(q.changePct) ? q.changePct : null,
+    stamp: stampText(stamp),
+    asOf: p.asOf,
+    latency: p.status === "eod" ? "delayed" : latencyOf(p.asOf, p.delayMinutes, now),
+    trend: inputs.trends[symbol] ?? [],
+    demo: p.demo,
+  };
+}
+
+function seriesRow(
+  item: NowItem,
+  id: string,
+  unit: "usd" | "pct",
+  inputs: NowInputs,
+  currency: DisplayCurrency,
+  now: number,
+): NowRow {
+  const s = inputs.series.get(id);
+  const last = s?.observations.at(-1);
+  if (!s || !last) return empty(item, NO_CURRENT_VALUE);
+  const age = now - Date.parse(`${last.date}T00:00:00Z`);
+  if (!Number.isFinite(age) || age > SERIES_MAX_AGE_DAYS * 86_400_000)
+    return empty(item, NO_CURRENT_VALUE);
+  const prev = s.observations.at(-2);
+  const diff = prev ? last.value - prev.value : null;
+  // Yields are percentages: never converted between currencies (CLAUDE.md §7).
+  const value =
+    unit === "pct" ? `${num(last.value, 2)}%` : formatMoney(last.value, currency);
+  const change =
+    diff === null
+      ? null
+      : unit === "pct"
+        ? signed(`${num(Math.abs(diff), 2)} pp`, diff)
+        : signed(formatMoney(Math.abs(diff), currency), diff);
+  return {
+    ...empty(item, ""),
+    gap: null,
+    value,
+    change,
+    changePct: prev && prev.value !== 0 ? (diff! / prev.value) * 100 : null,
+    stamp: stampText({
+      source: s.source,
+      asOf: last.date,
+      cadence: "daily",
+      demo: s.demo,
+    }),
+    asOf: last.date,
+    latency: "daily",
+    trend: s.observations.slice(-30).map((o) => o.value),
+    demo: s.demo,
+  };
+}
+
+function fxRow(item: NowItem, symbol: string, inputs: NowInputs): NowRow {
+  const r = inputs.fx.find((x) => x.symbol === symbol);
+  if (!r) return empty(item, NO_CURRENT_VALUE);
+  const pct = r.changePct;
+  // FX rates are ratios: never converted between display currencies.
+  const prev = pct !== null && pct !== -100 ? r.value / (1 + pct / 100) : null;
+  const diff = prev !== null ? r.value - prev : null;
+  return {
+    ...empty(item, ""),
+    gap: null,
+    value: num(r.value, 4),
+    change: diff === null ? null : signed(num(Math.abs(diff), 4), diff),
+    changePct: pct,
+    stamp: stampText({
+      source: r.source,
+      asOf: r.asOf,
+      cadence: r.cadence,
+      demo: r.demo,
+    }),
+    asOf: r.asOf,
+    latency: "daily",
+    demo: Boolean(r.demo),
+  };
+}
+
+function pegRow(item: NowItem, code: string): NowRow {
+  const peg = GCC_PEGS.find((p) => p.code === code);
+  const perUsd = code === "QAR" ? QAR_PER_USD : (peg?.perUsd ?? null);
+  if (perUsd === null) return empty(item, NO_CURRENT_VALUE);
+  return {
+    ...empty(item, ""),
+    gap: null,
+    value: num(perUsd, 4),
+    stamp: stampText(
+      {
+        source: peg?.authority ?? "Qatar Central Bank peg",
+        asOf: pegReviewedOn,
+        cadence: "pegged",
+      },
+      true,
+    ),
+    asOf: null,
+    latency: "peg",
+  };
+}
+
+function gccRow(
+  item: NowItem,
+  symbol: string,
+  fallback: string,
+  inputs: NowInputs,
+): NowRow {
+  const lvl = inputs.gcc.find((g) => g.symbol === symbol);
+  if (!lvl) return empty(item, fallback);
+  return {
+    ...empty(item, ""),
+    gap: null,
+    value: num(lvl.level, 2),
+    change: signed(num(Math.abs(lvl.change), 2), lvl.change),
+    changePct: lvl.changePct,
+    stamp: stampText(lvl.stamp),
+    asOf: lvl.stamp.asOf,
+    latency: "delayed",
+    demo: Boolean(lvl.stamp.demo),
+  };
+}
+
+/** PURE: one row from its config and the stored inputs. */
+export function buildRow(
+  item: NowItem,
+  inputs: NowInputs,
+  currency: DisplayCurrency,
+  now: number,
+): NowRow {
+  const s = item.source;
+  switch (s.kind) {
+    case "quote":
+      return quoteRow(item, s.symbol, inputs, currency, now);
+    case "series":
+      return seriesRow(item, s.id, s.unit, inputs, currency, now);
+    case "fx":
+      return fxRow(item, s.symbol, inputs);
+    case "peg":
+      return pegRow(item, s.code);
+    case "gccIndex":
+      return gccRow(item, s.symbol, s.fallback, inputs);
+    case "gap":
+      return empty(item, s.reason);
+  }
+}
+
+/** PURE: every tab with its session chips and rows. */
+export function buildMarketsNow(
+  tabs: readonly NowTab[],
+  inputs: NowInputs,
+  currency: DisplayCurrency,
+  now: number,
+): NowTabData[] {
+  return tabs.map((t) => ({
+    id: t.id,
+    label: t.label,
+    sessions: t.exchanges.map((e) => {
+      const info = sessionFor(e.code, new Date(now));
+      return {
+        code: e.code,
+        label: e.label,
+        state: info.state,
+        stateLabel: info.label,
+      };
+    }),
+    rows: t.items.map((i) => buildRow(i, inputs, currency, now)),
+  }));
+}
+
+/** PURE: the newest intraday time among the rows (ISO), for "Last updated". */
+export function lastUpdated(tabs: NowTabData[]): string | null {
+  let best: number | null = null;
+  for (const t of tabs)
+    for (const r of t.rows) {
+      if (!r.asOf || r.latency === "daily" || r.latency === "peg" || r.demo) continue;
+      const v = Date.parse(r.asOf);
+      if (Number.isFinite(v) && (best === null || v > best)) best = v;
+    }
+  return best === null ? null : new Date(best).toISOString();
+}
+
+/** Symbols and series the panel reads. */
+export function nowSymbols(tabs: readonly NowTab[] = MARKETS_NOW): {
+  quotes: string[];
+  series: string[];
+} {
+  const quotes: string[] = [];
+  const series: string[] = [];
+  for (const t of tabs)
+    for (const i of t.items) {
+      if (i.source.kind === "quote") quotes.push(i.source.symbol);
+      if (i.source.kind === "series") series.push(i.source.id);
+    }
+  return { quotes, series };
+}

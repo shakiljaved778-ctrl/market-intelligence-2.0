@@ -1,0 +1,199 @@
+import { describe, expect, it } from "vitest";
+import { MARKETS_NOW, type NowItem } from "@/content/markets-now";
+import {
+  buildMarketsNow,
+  buildRow,
+  lastUpdated,
+  latencyOf,
+  NO_CURRENT_VALUE,
+  nowSymbols,
+  type NowInputs,
+} from "./markets-now";
+import type { Priced } from "./service";
+import type { Quote } from "@/lib/providers/types";
+import type { MacroSeries } from "@/lib/economy/read";
+
+const NOW = Date.parse("2026-11-30T15:00:00Z");
+
+function quote(
+  symbol: string,
+  price: number,
+  change: number,
+  asOf: string,
+): Priced<Quote> {
+  return {
+    status: "ok",
+    value: {
+      symbol,
+      priceUsd: price,
+      change,
+      changePct: (change / (price - change)) * 100,
+      prevClose: price - change,
+      asOf,
+    } as unknown as Quote,
+    source: "finnhub",
+    asOf,
+    delayMinutes: 0,
+    demo: false,
+  };
+}
+
+function series(id: string, obs: [string, number][]): MacroSeries {
+  return {
+    id,
+    name: id,
+    unit: "%",
+    frequency: "daily",
+    source: "fred",
+    region: "US",
+    observations: obs.map(([date, value]) => ({ date, value })),
+    asOf: obs.at(-1)?.[0] ?? null,
+    method: null,
+    demo: false,
+  };
+}
+
+const EMPTY: NowInputs = {
+  quotes: new Map(),
+  series: new Map(),
+  fx: [],
+  gcc: [],
+  trends: {},
+};
+
+const item = (source: NowItem["source"], label = "X"): NowItem => ({
+  key: label,
+  label,
+  source,
+});
+
+describe("Markets Now rows", () => {
+  it("a gap row never shows a number, and states why", () => {
+    const r = buildRow(item({ kind: "gap", reason: "No source" }), EMPTY, "USD", NOW);
+    expect(r.value).toBeNull();
+    expect(r.changePct).toBeNull();
+    expect(r.gap).toBe("No source");
+  });
+
+  it("a missing quote is a dash with a reason, not a stale number", () => {
+    const r = buildRow(item({ kind: "quote", symbol: "SPY" }), EMPTY, "USD", NOW);
+    expect(r.value).toBeNull();
+    expect(r.gap).toBe(NO_CURRENT_VALUE);
+  });
+
+  it("a stored quote carries value, signed change, stamp and latency", () => {
+    const inputs = {
+      ...EMPTY,
+      quotes: new Map([["SPY", quote("SPY", 600, -3, "2026-11-30T14:50:00Z")]]),
+    };
+    const r = buildRow(item({ kind: "quote", symbol: "SPY" }), inputs, "USD", NOW);
+    expect(r.value).toBe("$600.00");
+    expect(r.change).toBe("−$3.00");
+    expect(r.stamp).toContain("Finnhub");
+    expect(r.latency).toBe("live");
+  });
+
+  it("an old quote is labelled Delayed, never Live", () => {
+    expect(latencyOf("2026-11-30T13:00:00Z", 0, NOW)).toBe("delayed");
+    expect(latencyOf("2026-11-30T14:55:00Z", 15, NOW)).toBe("delayed");
+    expect(latencyOf(null, 0, NOW)).toBe("delayed");
+  });
+
+  it("a yield is never converted to QAR and its change is in points", () => {
+    const inputs = {
+      ...EMPTY,
+      series: new Map([
+        [
+          "FRED:DGS10",
+          series("FRED:DGS10", [
+            ["2026-11-26", 4.2],
+            ["2026-11-27", 4.25],
+          ]),
+        ],
+      ]),
+    };
+    const r = buildRow(
+      item({ kind: "series", id: "FRED:DGS10", unit: "pct" }),
+      inputs,
+      "QAR",
+      NOW,
+    );
+    expect(r.value).toBe("4.25%");
+    expect(r.change).toBe("+0.05 pp");
+    expect(r.latency).toBe("daily");
+  });
+
+  it("a daily series more than a week old is not shown", () => {
+    const inputs = {
+      ...EMPTY,
+      series: new Map([["FRED:DGS2", series("FRED:DGS2", [["2026-11-01", 4]])]]),
+    };
+    const r = buildRow(
+      item({ kind: "series", id: "FRED:DGS2", unit: "pct" }),
+      inputs,
+      "USD",
+      NOW,
+    );
+    expect(r.value).toBeNull();
+  });
+
+  it("pegs show the official rate, labelled as a peg", () => {
+    const r = buildRow(item({ kind: "peg", code: "QAR" }), EMPTY, "USD", NOW);
+    expect(r.value).toBe("3.6400");
+    expect(r.latency).toBe("peg");
+    expect(r.stamp).toContain("pegged");
+  });
+
+  it("a Gulf index without a licensed feed shows the feed reason", () => {
+    const r = buildRow(
+      item({ kind: "gccIndex", symbol: "DSM", fallback: "Needs a licensed feed" }),
+      EMPTY,
+      "USD",
+      NOW,
+    );
+    expect(r.value).toBeNull();
+    expect(r.gap).toBe("Needs a licensed feed");
+  });
+
+  it("Last updated ignores daily and peg values", () => {
+    const inputs = {
+      ...EMPTY,
+      quotes: new Map([["SPY", quote("SPY", 600, 1, "2026-11-30T14:50:00Z")]]),
+    };
+    const tabs = buildMarketsNow(MARKETS_NOW, inputs, "USD", NOW);
+    expect(lastUpdated(tabs)).toBe("2026-11-30T14:50:00.000Z");
+    expect(lastUpdated(buildMarketsNow(MARKETS_NOW, EMPTY, "USD", NOW))).toBeNull();
+  });
+});
+
+describe("Markets Now configuration", () => {
+  const all = MARKETS_NOW.flatMap((t) => t.items);
+
+  it("has the seven tabs of the brief", () => {
+    expect(MARKETS_NOW.map((t) => t.label)).toEqual([
+      "US",
+      "Europe",
+      "Asia",
+      "GCC",
+      "Commodities",
+      "FX",
+      "Rates & Crypto",
+    ]);
+  });
+
+  it("a fund is always labelled 'via' its symbol, never as the index itself", () => {
+    for (const i of all) {
+      if (i.source.kind !== "quote" || ["BTC", "ETH"].includes(i.source.symbol))
+        continue;
+      expect(i.via, i.key).toContain(`via ${i.source.symbol}`);
+    }
+    const labels = all.filter((i) => i.source.kind === "quote").map((i) => i.label);
+    for (const index of ["FTSE 100", "DAX", "Nikkei 225", "Hang Seng", "Sensex", "DXY"])
+      expect(labels).not.toContain(index);
+  });
+
+  it("reads only symbols the quotes job already refreshes", async () => {
+    const { TRACKED_SYMBOLS } = await import("@/lib/jobs/tracked");
+    for (const s of nowSymbols().quotes) expect(TRACKED_SYMBOLS).toContain(s);
+  });
+});

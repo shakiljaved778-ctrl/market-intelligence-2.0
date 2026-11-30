@@ -6,7 +6,13 @@
  * Read on the server only. Each variable is read with a literal name so the
  * value is also correct if a flag is ever read in a client bundle.
  */
-export type FlagName = "deals" | "navV2" | "gccPegs" | "calendar" | "chartOfDay";
+export type FlagName =
+  | "deals"
+  | "navV2"
+  | "gccPegs"
+  | "calendar"
+  | "chartOfDay"
+  | "globalV2";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -38,5 +44,10 @@ export function flag(name: FlagName): boolean {
     case "chartOfDay":
       // "Chart of the Day" card at the top of /economy.
       return on(process.env.NEXT_PUBLIC_FLAG_CHART_OF_DAY);
+    case "globalV2":
+      // Global repositioning (owner brief, 2026-11-30): Markets Now panel and
+      // the sticky market tape. ON unless "0" — a kill switch, since the work
+      // reaches production only after the owner approves the merge.
+      return onUnlessOff(process.env.NEXT_PUBLIC_FLAG_GLOBAL_V2);
   }
 }

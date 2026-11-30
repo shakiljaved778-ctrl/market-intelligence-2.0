@@ -14,6 +14,7 @@ import { SITE_URL } from "@/lib/site";
 import { siteLd } from "@/lib/seo";
 import { SITE } from "@/content/site.config";
 import { isDemoMode } from "@/lib/demo/mode";
+import { flag } from "@/lib/flags";
 
 const siteUrl = SITE_URL;
 
@@ -76,6 +77,7 @@ export default async function RootLayout({
   ]);
   // "system" sets no data-theme attribute, so CSS resolves via prefers-color-scheme.
   const dataTheme = themePref === "system" ? undefined : themePref;
+  const stickyTape = flag("globalV2");
 
   // Organization + WebSite JSON-LD (§6 SEO), built from our own constants.
   const jsonLd = siteLd();
@@ -109,7 +111,18 @@ export default async function RootLayout({
             data.
           </p>
         ) : null}
-        <Header currency={currency} themePref={themePref} />
+        {/* Global repositioning §4.1: the market tape sticks under the header
+            on every page (globalV2 kill switch); otherwise it scrolls away. */}
+        {stickyTape ? (
+          <div className="bg-bg sticky top-0 z-40">
+            <Header currency={currency} themePref={themePref} />
+            <Suspense fallback={null}>
+              <TickerTape />
+            </Suspense>
+          </div>
+        ) : (
+          <Header currency={currency} themePref={themePref} />
+        )}
         {/* Index board: major indices (via their ETF trackers), yield, oil,
             Bitcoin, EUR/USD. Streams in; the fallback reserves its height. */}
         <Suspense
@@ -124,9 +137,11 @@ export default async function RootLayout({
         </Suspense>
         {/* The tape reads stored prices; it streams in after the page shell so
             a slow read can never hold the whole page. */}
-        <Suspense fallback={null}>
-          <TickerTape />
-        </Suspense>
+        {stickyTape ? null : (
+          <Suspense fallback={null}>
+            <TickerTape />
+          </Suspense>
+        )}
         {/* Admits a stalled pipeline (lib/health.ts); absent when data is fresh. */}
         <Suspense fallback={null}>
           <DataDelayedBanner />
