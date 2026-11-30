@@ -135,7 +135,7 @@ export function pickAnalysisStory(
 }
 
 /** Stored values for the benchmarks the story names (plus Brent for the Gulf lens). */
-async function marketFor(
+export async function marketFor(
   c: AnalysisCandidate,
 ): Promise<{ keys: string[]; rows: AnalysisMarketRow[] }> {
   const named = mentionedMarkets(c.section, c.row.title, c.row.primaryDek);
