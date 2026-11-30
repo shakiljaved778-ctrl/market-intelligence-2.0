@@ -11,7 +11,7 @@ import { canonical } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Mizaan Edge analysis",
   description:
-    "AI-generated analysis from two or more cited reports and stored market data: what happened, why it matters, the Gulf or global angle, and what to watch.",
+    "AI-generated analysis from cited reports (two or more wherever possible) and stored market data: what happened, why it matters, the Gulf or global angle, and what to watch.",
   alternates: { canonical: canonical("/analysis") },
 };
 
@@ -60,7 +60,8 @@ export default async function AnalysisIndex() {
                 </p>
               ) : null}
               <p className="text-ink-3 mt-3 text-[12px]">
-                From {a.sources.length} cited reports
+                From {a.sources.length} cited{" "}
+                {a.sources.length === 1 ? "report" : "reports"}
               </p>
             </li>
           ))}

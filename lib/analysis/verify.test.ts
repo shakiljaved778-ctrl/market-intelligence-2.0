@@ -126,6 +126,25 @@ describe("analysis verification", () => {
     expect(ungroundedNames("Goldman Sachs said", "")).toEqual(["Goldman Sachs"]);
   });
 
+  it("headline capitals are checked word by word", () => {
+    const ok = verifyAnalysis(
+      GOOD.replace(
+        "# Federal Reserve lowers rates by 25 basis points",
+        "# Fed Cuts Benchmark Rate by 25 Basis Points",
+      ),
+      ctx,
+    );
+    expect(ok.issues).toEqual([]);
+    const bad = verifyAnalysis(
+      GOOD.replace(
+        "# Federal Reserve lowers rates by 25 basis points",
+        "# Goldman Sachs Sees Fed Cut",
+      ),
+      ctx,
+    );
+    expect(bad.issues.some((i) => i.startsWith("headline name"))).toBe(true);
+  });
+
   it("parses the format", () => {
     const p = parseAnalysis(GOOD)!;
     expect(p.title).toBe("Federal Reserve lowers rates by 25 basis points");

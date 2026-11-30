@@ -23,11 +23,12 @@ export default function AiDisclosurePage() {
         </li>
         <li>
           Writes the <strong>Mizaan Original</strong> overview and the{" "}
-          <strong>Mizaan Edge analysis</strong> pieces, each from two or more cited
-          reports. An analysis piece is published only after an automated check finds
-          every figure and name in its sources or in Mizaan&rsquo;s stored market data;
-          otherwise it is held for an editor. Where sources disagree, the piece says so.
-          Market-reaction figures beside it come from stored data, not from the AI.
+          <strong>Mizaan Edge analysis</strong> pieces, each from cited reports (two or
+          more wherever possible). An analysis piece is published only after an
+          automated check finds every figure and name in its sources or in
+          Mizaan&rsquo;s stored market data; otherwise it is held for an editor. Where
+          sources disagree, the piece says so. Market-reaction figures beside it come
+          from stored data, not from the AI.
         </li>
         <li>
           The model is <strong>gpt-oss-120b</strong> (OpenAI&rsquo;s open-weight model),

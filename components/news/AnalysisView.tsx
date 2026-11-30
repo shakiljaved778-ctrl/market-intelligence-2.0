@@ -38,7 +38,8 @@ export function AnalysisView({
       </span>
       <h1 className="t-h1 font-editorial text-ink mt-3 max-w-[28ch]">{a.title}</h1>
       <p className="text-ink-3 border-hairline mt-4 border-y py-3 text-[12px]">
-        {ANALYSIS_LABEL} From {a.sources.length} cited reports ·{" "}
+        {ANALYSIS_LABEL} From {a.sources.length} cited{" "}
+        {a.sources.length === 1 ? "report" : "reports"} ·{" "}
         <time dateTime={a.createdAt}>{AST.format(new Date(a.createdAt))} AST</time> ·{" "}
         {relativeTime(a.createdAt)}
       </p>
@@ -86,7 +87,7 @@ export function AnalysisView({
         </article>
         <aside className="lg:col-span-4">
           <h2 className="t-micro text-ink-3 mb-3">
-            Sources · {a.sources.length} reports
+            Sources · {a.sources.length} {a.sources.length === 1 ? "report" : "reports"}
           </h2>
           <ol className="border-hairline border-t">
             {a.sources.map((s, i) => (

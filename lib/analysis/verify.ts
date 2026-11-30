@@ -256,6 +256,29 @@ export function ungroundedNames(text: string, facts: string): string[] {
   return [...out];
 }
 
+/**
+ * PURE: capitalised word runs in a HEADLINE that are not grounded. Headlines
+ * may capitalise ordinary words ("Dollar Nears High on AI Stock Rally"), so a
+ * run counts as grounded when each of its words appears (case-insensitive,
+ * singular or plural) in the facts or the piece's own body.
+ */
+export function ungroundedTitleNames(title: string, text: string): string[] {
+  const t = ` ${text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")} `;
+  const has = (w: string) => {
+    const x = w.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!x) return true;
+    const stem = x.endsWith("s") ? x.slice(0, -1) : x;
+    return t.includes(` ${x} `) || t.includes(` ${stem} `) || t.includes(` ${stem}s `);
+  };
+  return ungroundedNames(title, "").filter(
+    (n) =>
+      !n.split(/\s+/).every((w) => /^(?:of|and|for|the|&|de|al)$/i.test(w) || has(w)),
+  );
+}
+
 function words(text: string): string[] {
   return text
     .toLowerCase()
@@ -348,7 +371,12 @@ export function verifyAnalysis(
     ...ungroundedInstitutions(all, brief).map(
       (n) => `institution "${n}" is not in the sources`,
     ),
-    ...ungroundedNames(all, facts).map((n) => `name "${n}" is not in the sources`),
+    ...ungroundedNames([...parsed.takeaways, parsed.body].join("\n"), facts).map(
+      (n) => `name "${n}" is not in the sources`,
+    ),
+    ...ungroundedTitleNames(parsed.title, `${facts}\n${parsed.body}`).map(
+      (n) => `headline name "${n}" is not in the sources`,
+    ),
     ...originalExclusions(all).map((t) => `excluded topic "${t}"`),
     ...copiedRuns(all, ctx.reports).map((g) => `copied wording "${g}"`),
     ...unstatedConflicts(all, ctx.conflicts),

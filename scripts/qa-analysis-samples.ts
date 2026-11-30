@@ -6,6 +6,8 @@
  * and calls Groq; it never writes to the database.
  *
  *   pnpm tsx scripts/qa-analysis-samples.ts
+ *
+ * Run 2 (2026-12-01): after the single-source fallback and headline check.
  */
 import { dbReadWire } from "@/lib/db/queries/wire";
 import { pickAnalysisStory, marketFor } from "@/lib/jobs/analysis";

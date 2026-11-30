@@ -35,7 +35,8 @@ export async function EdgeBand({ heading = true }: { heading?: boolean } = {}) {
             {a.title}
           </Link>
           <p className="text-ink-3 mt-2 text-[12px]">
-            {a.sources.length} cited reports · {relativeTime(a.createdAt)}
+            {a.sources.length} cited {a.sources.length === 1 ? "report" : "reports"} ·{" "}
+            {relativeTime(a.createdAt)}
           </p>
         </li>
       ))}

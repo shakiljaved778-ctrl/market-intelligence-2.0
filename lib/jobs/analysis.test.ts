@@ -52,9 +52,10 @@ describe("analysis story picker", () => {
     expect(p?.reports).toHaveLength(2);
   });
 
-  it("needs two sources that carry a summary", () => {
+  it("prefers two sources with summaries; one is a fallback; headline-only never counts", () => {
     const single = row({
       slug: "one",
+      importanceScore: 0.9,
       members: [
         {
           headline: "Fed cuts rates",
@@ -75,16 +76,14 @@ describe("analysis story picker", () => {
           publishedAt: "2026-11-30T09:00:00Z",
           dek: null,
         },
-        {
-          headline: "Deal",
-          sourceName: "Reuters",
-          url: "u",
-          publishedAt: "2026-11-30T09:00:00Z",
-          dek: "x",
-        },
       ],
     });
-    expect(pickAnalysisStory([single, headlineOnly], opts)).toBeNull();
+    expect(
+      pickAnalysisStory([single, row({ slug: "multi", importanceScore: 0.1 })], opts)
+        ?.row.slug,
+    ).toBe("multi");
+    expect(pickAnalysisStory([single, headlineOnly], opts)?.row.slug).toBe("one");
+    expect(pickAnalysisStory([headlineOnly], opts)).toBeNull();
   });
 
   it("skips stale, already-analysed and excluded stories", () => {

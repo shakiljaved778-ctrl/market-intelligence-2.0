@@ -24,9 +24,10 @@ export default function AiMethodologyPage() {
         </li>
         <li>
           <strong>Mizaan Edge analysis</strong>: two to four pieces a day on stories
-          reported by at least two sources, structured as key takeaways, what happened,
-          why it matters, a Gulf impact lens (for global stories) or a global lens (for
-          Gulf stories), and what to watch next.
+          reported by at least two sources wherever possible (a piece from a single
+          report says so in its source count), structured as key takeaways, what
+          happened, why it matters, a Gulf impact lens (for global stories) or a global
+          lens (for Gulf stories), and what to watch next.
         </li>
       </ul>
       <p>

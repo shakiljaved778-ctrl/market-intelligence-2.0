@@ -45,7 +45,7 @@ function system(lens: Lens): string {
     "You are a senior markets analyst at a global finance and investment news site with a Gulf edge.",
     "Write ONE original analysis of 350-550 words from the reports and market data given.",
     "Output format, exactly:",
-    "line 1: '# ' and a factual, specific headline of at most 14 words (no clickbait, no question);",
+    "line 1: '# ' and a factual, specific headline of at most 14 words in sentence case (capitalise only the first word and proper names; no clickbait, no question);",
     "then 'Takeaways:' and exactly three lines each starting '- ' (one sentence each);",
     "then these sections, each starting '## Heading' followed by one or two short paragraphs:",
     "'## What happened' (the facts, attributed to the outlets named);",
@@ -55,6 +55,8 @@ function system(lens: Lens): string {
     `When the user message lists sources that disagree, add '## ${DIFFER_HEADING}' stating each source's figure, attributed, and never pick one silently.`,
     "Accuracy rules, which outrank length and style: every name, number, date, quote and event must come from the reports or the market data.",
     "Use no number that is not given; never compute new figures, prices or percentages; give market values exactly as listed.",
+    "A market value labelled 'via' a fund (e.g. 'Gold (via GLD ETF)') is that fund's share price, not the index level or the commodity price: call it the fund's price.",
+    "When only one report is given, attribute every fact to it and do not imply wider coverage.",
     "Never invent quotes, people, deals, institutions or figures.",
     "Do NOT copy or closely paraphrase any report; write original prose. Never reuse eight or more consecutive words from a report.",
     "Describe what has happened or what a report says is scheduled; never forecast. Avoid 'will likely', 'is expected to', 'is set to', 'could', 'may' and similar unless a report says it, attributed.",
@@ -93,7 +95,7 @@ function prompt(input: AnalysisInput): string {
 export async function generateAnalysis(
   input: AnalysisInput,
 ): Promise<AnalysisDraft | null> {
-  if (input.reports.length < 2) return null;
+  if (input.reports.length < 1) return null;
   const ctx = {
     lens: input.lens,
     reports: input.reports,

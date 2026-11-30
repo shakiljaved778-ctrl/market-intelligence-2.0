@@ -106,7 +106,9 @@ export function pickAnalysisStory(
     )
       continue;
     const reports = reportsOf(row);
-    if (reports.length < ANALYSIS_MIN_SOURCES) continue;
+    // Two or more sources wherever possible (brief §6.1); a single source
+    // with a summary is a fallback, used only when no multi-source story exists.
+    if (reports.length < 1) continue;
     const texts = [
       row.title,
       row.primaryDek ?? "",
@@ -129,9 +131,9 @@ export function pickAnalysisStory(
   }
   const want: Lens | null =
     opts.lastLens === "gulf" ? "global" : opts.lastLens ? "gulf" : null;
-  return (
-    (want ? candidates.find((c) => c.lens === want) : null) ?? candidates[0] ?? null
-  );
+  const multi = candidates.filter((c) => c.reports.length >= ANALYSIS_MIN_SOURCES);
+  const pool = multi.length > 0 ? multi : candidates;
+  return (want ? pool.find((c) => c.lens === want) : null) ?? pool[0] ?? null;
 }
 
 /** Stored values for the benchmarks the story names (plus Brent for the Gulf lens). */
@@ -195,7 +197,7 @@ export async function analysisTask(now = Date.now()): Promise<string> {
     analysed: new Set(week.map((a) => a.clusterSlug)),
     lastLens: last?.lens ?? null,
   });
-  if (!pick) return "skipped: no story with two or more cited sources";
+  if (!pick) return "skipped: no eligible story with a cited summary";
 
   const market = await marketFor(pick);
   const conflicts = sourceConflicts(pick.reports);
