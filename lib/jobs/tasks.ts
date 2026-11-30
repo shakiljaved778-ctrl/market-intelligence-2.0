@@ -1077,6 +1077,15 @@ export async function clusterTask(): Promise<JobSummary> {
         console.error("[cluster] Mizaan Original failed:", err);
       }
     }
+    // Mizaan Edge analysis (global repositioning Phase 4, owner decision
+    // 2026-11-30): 2-4 verified pieces a day, alongside the Original. Additive
+    // and self-contained (lib/jobs/analysis.ts); a failure never stops the job.
+    try {
+      const { analysisTask } = await import("@/lib/jobs/analysis");
+      console.log(`[cluster] analysis: ${await analysisTask()}`);
+    } catch (err) {
+      console.error("[cluster] analysis failed:", err);
+    }
   }
 
   return { itemsIn: recent.length, itemsOut: stored };
