@@ -31,8 +31,12 @@ const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] =
     links: [
       { href: "/about", label: "About" },
       { href: "/methodology", label: "Methodology" },
+      { href: "/editorial-standards", label: "Editorial standards" },
       { href: "/editorial-policy", label: "Editorial policy" },
+      { href: "/ai-methodology", label: "AI methodology" },
       { href: "/ai-disclosure", label: "AI disclosure" },
+      { href: "/data-sources", label: "Data sources & latency" },
+      { href: "/disclaimer", label: "Disclaimer" },
       { href: "/corrections", label: "Corrections" },
       { href: "/contact", label: "Contact" },
       { href: "/terms", label: "Terms" },

@@ -4,6 +4,7 @@ import { ExplainSimply } from "@/components/news/ExplainSimply";
 import { MarketReaction } from "@/components/market/MarketReaction";
 import { glossaryTermsIn } from "@/content/glossary";
 import { relativeTime } from "@/lib/format/relative-time";
+import { canonical } from "@/lib/seo";
 import type { StoredAnalysis } from "@/lib/db/queries/analyses";
 import type { NowRow } from "@/lib/market/markets-now";
 
@@ -71,9 +72,15 @@ export function AnalysisView({
             values are the latest stored figures, not part of the AI text. Informational
             only, not investment advice; verify against the originals.
           </p>
-          <p className="mt-3 text-[13px]">
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
             <Link href={`/news/${a.clusterSlug}`} className="text-brand">
               The story and its coverage <span aria-hidden>→</span>
+            </Link>
+            <Link
+              href={`/corrections?url=${encodeURIComponent(canonical(`/analysis/${a.slug}`))}`}
+              className="text-ink-3 hover:text-brand"
+            >
+              Report an error
             </Link>
           </p>
         </article>

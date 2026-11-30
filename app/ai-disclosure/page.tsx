@@ -58,6 +58,11 @@ export default function AiDisclosurePage() {
         </li>
       </ul>
 
+      <p>
+        How every AI-written figure and name is checked before publication is set out in
+        the <Link href="/ai-methodology">AI methodology</Link>.
+      </p>
+
       <h2>Accuracy and verification</h2>
       <p>
         AI-written summaries can contain errors. Each one carries the facts&rsquo; cited

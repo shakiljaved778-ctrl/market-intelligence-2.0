@@ -48,6 +48,27 @@ export default async function CorrectionsPage({ searchParams }: SearchParams) {
         correct confirmed errors promptly, noting the change here.
       </p>
 
+      <h2>Corrections policy</h2>
+      <ul>
+        <li>
+          A <strong>correction</strong> fixes something that was wrong: a figure, a
+          name, a date, a source or a misleading headline. We fix the page and list the
+          change below with the date.
+        </li>
+        <li>
+          An <strong>update</strong> adds new information to a story that was right at
+          the time; story pages show when they were last updated.
+        </li>
+        <li>
+          An error in AI-written text is corrected the same way, and the checks that
+          should have caught it are reviewed.
+        </li>
+        <li>
+          Every story and analysis page carries a &ldquo;Report an error&rdquo; link
+          that brings you here with the page already named.
+        </li>
+      </ul>
+
       <h2>Correction log</h2>
       {corrections.length === 0 ? (
         <p className="text-text-low">
