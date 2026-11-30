@@ -147,6 +147,14 @@ export function sourceConflicts(reports: AnalysisReport[]): Conflict[] {
   return out;
 }
 
+const SOURCE_NAMES: Record<string, string> = {
+  FRED: "Federal Reserve Economic Data, Federal Reserve Bank of St. Louis",
+  EIA: "US Energy Information Administration",
+  ECB: "European Central Bank",
+  Finnhub: "Finnhub",
+  CoinGecko: "CoinGecko",
+};
+
 /** Everything the model was given, as one text (for grounding checks). */
 export function factsOf(
   reports: AnalysisReport[],
@@ -168,6 +176,11 @@ export function factsOf(
       m.stamp ?? "",
     ]),
     date.slice(0, 10),
+    // Full names of the data sources named in market stamps, so spelling out
+    // an abbreviation ("FRED") is not an invented name.
+    ...Object.entries(SOURCE_NAMES)
+      .filter(([abbr]) => market.some((m) => (m.stamp ?? "").includes(abbr)))
+      .map(([, full]) => full),
   ].join("\n");
 }
 
@@ -186,6 +199,8 @@ const ALLOWED_NAME_WORDS = new Set(
     "Middle East",
     "United States",
     "U.S.",
+    "U.S",
+    "U.K",
     "US",
     "Wall Street",
     "Europe",
@@ -233,6 +248,25 @@ const ALLOWED_NAME_WORDS = new Set(
     "Both",
     "Neither",
     "When",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
   ].flatMap((t) => t.split(/\s+/)),
 );
 
@@ -412,6 +446,8 @@ export interface Verification {
   text: string;
   parsed: ParsedAnalysis | null;
   issues: string[];
+  /** Forecast or speculative sentences that were removed. */
+  dropped: string[];
 }
 
 /** PURE: every check on a draft. Empty `issues` = publishable. */
@@ -435,7 +471,13 @@ export function verifyAnalysis(
   if (ctx.conflicts.length === 0) text = dropSection(text, DIFFER_HEADING);
   const parsed = parseAnalysis(text);
   const issues: string[] = [];
-  if (!parsed) return { text, parsed, issues: ["malformed: no headline or sections"] };
+  if (!parsed)
+    return {
+      text,
+      parsed,
+      issues: ["malformed: no headline or sections"],
+      dropped: forecasts,
+    };
 
   if (parsed.title.split(/\s+/).length > 16)
     issues.push("headline longer than 16 words");
@@ -466,5 +508,5 @@ export function verifyAnalysis(
     ...copiedRuns(all, ctx.reports).map((g) => `copied wording "${g}"`),
     ...unstatedConflicts(all, ctx.conflicts),
   );
-  return { text, parsed, issues: [...new Set(issues)] };
+  return { text, parsed, issues: [...new Set(issues)], dropped: forecasts };
 }

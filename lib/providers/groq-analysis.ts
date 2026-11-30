@@ -107,7 +107,18 @@ export async function generateAnalysis(
     system: system(input.lens),
     user: prompt(input),
     maxTokens: 4000,
-    accept: (text) => verifyAnalysis(text, ctx).issues,
+    // Speculative sentences are removed at the end, but the model is asked to
+    // rewrite them first, so a removal never breaks the structure.
+    accept: (text) => {
+      const v = verifyAnalysis(text, ctx);
+      return [
+        ...v.issues,
+        ...v.dropped.map(
+          (d) =>
+            `speculative sentence to rewrite as fact or remove: "${d.slice(0, 120)}"`,
+        ),
+      ];
+    },
   });
   if (!draft) return null;
   const v = verifyAnalysis(draft.text, ctx);

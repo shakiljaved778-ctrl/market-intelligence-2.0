@@ -179,6 +179,18 @@ describe("analysis verification", () => {
     ]);
   });
 
+  it("spelled-out data sources and dates are not invented names", () => {
+    const withFred = [{ ...market[0]!, stamp: "FRED (EIA) · 24 Nov · daily" }];
+    const v = verifyAnalysis(
+      GOOD.replace(
+        "stood at $74.20.",
+        "stood at $74.20, according to Federal Reserve Economic Data. On 30 November the U.S. central bank acted.",
+      ),
+      { ...ctx, market: withFred },
+    );
+    expect(v.issues).toEqual([]);
+  });
+
   it("parses the format", () => {
     const p = parseAnalysis(GOOD)!;
     expect(p.title).toBe("Federal Reserve lowers rates by 25 basis points");
