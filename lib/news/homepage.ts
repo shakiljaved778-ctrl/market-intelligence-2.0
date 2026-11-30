@@ -6,6 +6,7 @@ import {
 } from "@/lib/curation/section";
 import { isGccRegion } from "@/lib/curation/region";
 import type { WireCluster } from "@/lib/news/read";
+import { logDeviations, selectMix, withinHours, type MixConfig } from "@/lib/news/mix";
 
 /**
  * Homepage selection (Phase 2). A PURE function from the ranked wire to the
@@ -137,9 +138,18 @@ export function buildHomepage(
   opts: {
     now?: number;
     featured?: { cluster: WireCluster; label: string } | null;
+    /**
+     * Global repositioning (Phase 3): the content-mix layer has already chosen
+     * the stories for the lead, hero rail and three-up row (`top`, in order);
+     * the Latest rail follows the mix too, and nothing older than the config's
+     * homepage window holds a top slot or a band.
+     */
+    mix?: { top: WireCluster[]; config: MixConfig };
   } = {},
 ): HomepageLayout {
   const now = opts.now ?? Date.now();
+  const mix = opts.mix;
+  const topMaxAge = mix ? mix.config.freshness.homepageMaxAgeHours : TOP_SLOT_MAX_AGE_H;
   const visible = new Set(visibleSections().map((s) => s.id));
   const used = new Set<string>();
   const take = (c: WireCluster) => {
@@ -149,7 +159,7 @@ export function buildHomepage(
 
   const shown = ranked.filter((c) => visible.has(c.section));
   const topPool = shown.filter(
-    (c) => c.section !== "eureka" && ageHours(c, now) <= TOP_SLOT_MAX_AGE_H,
+    (c) => c.section !== "eureka" && ageHours(c, now) <= topMaxAge,
   );
   // GCC financial stories first, then other financial, then the rest — each
   // group keeps its importance order.
@@ -165,10 +175,13 @@ export function buildHomepage(
   // An editor's pick (when current) keeps the lead slot, so it is not also
   // repeated in the GCC band.
   const pick =
-    opts.featured && ageHours(opts.featured.cluster, now) <= TOP_SLOT_MAX_AGE_H
+    opts.featured && ageHours(opts.featured.cluster, now) <= topMaxAge
       ? opts.featured
       : null;
   if (pick) used.add(pick.cluster.slug);
+  // The mix layer's top stories are reserved before the bands are filled.
+  const mixTop = mix ? mix.top.filter((c) => c.slug !== pick?.cluster.slug) : [];
+  for (const c of mixTop) used.add(c.slug);
 
   // GCC band: fresh GCC stories, the financial sections first, then the rest,
   // each newest first.
@@ -180,23 +193,35 @@ export function buildHomepage(
 
   // Lead: a current editor's pick, else the strongest fresh financial story not
   // already in the band.
-  const leadStory =
-    pick?.cluster ?? financialFirst.find((c) => !used.has(c.slug)) ?? null;
-  const lead = leadStory ? take(leadStory) : null;
+  let lead: WireCluster | null;
+  let heroSide: WireCluster[];
+  let threeUp: WireCluster[];
+  if (mix) {
+    // Mix order (Global and Middle East alternating by rank), slot by slot.
+    const queue = pick ? [pick.cluster, ...mixTop] : [...mixTop];
+    lead = queue.shift() ?? null;
+    heroSide = queue.splice(0, HERO_SIDE_SIZE);
+    threeUp = queue.splice(0, THREE_UP_SIZE);
+    if (lead) take(lead);
+  } else {
+    const leadStory =
+      pick?.cluster ?? financialFirst.find((c) => !used.has(c.slug)) ?? null;
+    lead = leadStory ? take(leadStory) : null;
 
-  const placed = lead ? [lead] : [];
-  const heroSide = pickDiverse(
-    financialFirst.filter((c) => !used.has(c.slug)),
-    HERO_SIDE_SIZE,
-    placed,
-  ).map(take);
-  placed.push(...heroSide);
-  // The three-up row is the next strongest fresh stories from any section.
-  const threeUp = pickDiverse(
-    topPool.filter((c) => !used.has(c.slug)),
-    THREE_UP_SIZE,
-    placed,
-  ).map(take);
+    const placed = lead ? [lead] : [];
+    heroSide = pickDiverse(
+      financialFirst.filter((c) => !used.has(c.slug)),
+      HERO_SIDE_SIZE,
+      placed,
+    ).map(take);
+    placed.push(...heroSide);
+    // The three-up row is the next strongest fresh stories from any section.
+    threeUp = pickDiverse(
+      topPool.filter((c) => !used.has(c.slug)),
+      THREE_UP_SIZE,
+      placed,
+    ).map(take);
+  }
 
   const newestFirst = (a: WireCluster, b: WireCluster) =>
     Date.parse(b.eventTime) - Date.parse(a.eventTime);
@@ -240,16 +265,29 @@ export function buildHomepage(
     if (stories.length > 0) blocks.push({ section, stories, row: !section.financial });
   }
 
-  const latest = [...shown]
-    .filter(
-      (c) =>
-        !used.has(c.slug) &&
-        c.section !== "eureka" &&
-        ageHours(c, now) <= TOP_SLOT_MAX_AGE_H,
-    )
-    .sort((a, b) => Date.parse(b.eventTime) - Date.parse(a.eventTime))
-    .slice(0, LATEST_SIZE)
-    .map(take);
+  let latest: WireCluster[];
+  if (mix) {
+    // Rolling Latest rail under the mix: the last homepage window, newest first.
+    const pool = withinHours(
+      shown.filter((c) => !used.has(c.slug) && c.section !== "eureka"),
+      mix.config.freshness.homepageMaxAgeHours,
+      now,
+    );
+    const r = selectMix(pool, LATEST_SIZE, { config: mix.config, order: "newest" });
+    logDeviations("homepage latest", r.deviations);
+    latest = r.picks.map(take);
+  } else {
+    latest = [...shown]
+      .filter(
+        (c) =>
+          !used.has(c.slug) &&
+          c.section !== "eureka" &&
+          ageHours(c, now) <= TOP_SLOT_MAX_AGE_H,
+      )
+      .sort((a, b) => Date.parse(b.eventTime) - Date.parse(a.eventTime))
+      .slice(0, LATEST_SIZE)
+      .map(take);
+  }
 
   return {
     gcc,

@@ -1,4 +1,5 @@
 import type { WireCluster } from "@/lib/news/read";
+import { selectMix, type MixConfig } from "@/lib/news/mix";
 
 /**
  * The homepage's Live news ticker (owner request, 2026-11-19). PURE: from the
@@ -23,6 +24,8 @@ export function liveTicker(
   ranked: WireCluster[],
   liveIds: ReadonlySet<number>,
   now: number = Date.now(),
+  /** Global repositioning (Phase 3): the unflagged headlines follow the mix. */
+  mix?: MixConfig,
 ): LiveItem[] {
   const out: LiveItem[] = [];
   const seen = new Set<string>();
@@ -39,7 +42,14 @@ export function liveTicker(
     .filter(({ t }) => Number.isFinite(t) && t <= now + 3_600_000)
     .filter(({ t }) => now - t <= LIVE_MAX_AGE_H * 3_600_000)
     .sort((a, b) => b.t - a.t);
-  for (const { c } of fresh) {
+  const rest = mix
+    ? selectMix(
+        fresh.map(({ c }) => c),
+        LIVE_TICKER_SIZE - out.length,
+        { config: mix, order: "newest" },
+      ).picks
+    : fresh.map(({ c }) => c);
+  for (const c of rest) {
     if (out.length >= LIVE_TICKER_SIZE) break;
     out.push({ cluster: c, flagged: false });
   }

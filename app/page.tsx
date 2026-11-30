@@ -30,6 +30,12 @@ import { listRecaps } from "@/lib/narrative/read";
 import { readGccIndices, type IndexLevel } from "@/lib/market/indices";
 import { MarketsNow } from "@/components/market/MarketsNow";
 import { flag } from "@/lib/flags";
+import { BUCKET_LABELS, logDeviations, MIX_CONFIG, mixedTop } from "@/lib/news/mix";
+import { visibleSections } from "@/lib/curation/section";
+import { breakingItem, type MarketMove } from "@/lib/news/breaking";
+import { BreakingBanner } from "@/components/news/BreakingBanner";
+import { getQuotes } from "@/lib/market/service";
+import { readSeries } from "@/lib/economy/read";
 
 function StatTile({
   value,
@@ -113,8 +119,55 @@ function shortDay(ymd: string): string {
 }
 
 const DAY_MS = 86_400_000;
+/** Top slots under the mix: three cards + lead + hero rail (3) + three-up (3). */
+const TOP_SLOTS = 10;
 
 export const metadata = { alternates: { canonical: canonical("/") } };
+
+/** The banner's inputs: editor-flagged live stories and stored market moves. */
+async function readBreaking(clusters: WireCluster[], now: number) {
+  const liveIds = liveEditorialIds(now);
+  const liveSlugs = new Set(
+    clusters
+      .filter((c) => c.articleIds.some((id) => liveIds.has(id)))
+      .map((c) => c.slug),
+  );
+  const moves: MarketMove[] = [];
+  try {
+    const [quotes, brent] = await Promise.all([
+      getQuotes(["SPY", "QQQ"]),
+      readSeries("FRED:DCOILBRENTEU").catch(() => null),
+    ]);
+    for (const [sym, label] of [
+      ["SPY", "S&P 500 (via SPY)"],
+      ["QQQ", "Nasdaq 100 (via QQQ)"],
+    ] as const) {
+      const q = quotes.get(sym);
+      if (q?.value && q.asOf && !q.demo)
+        moves.push({
+          label,
+          changePct: q.value.changePct,
+          asOf: q.asOf,
+          href: "/markets",
+          maxAgeHours: 12,
+        });
+    }
+    const obs = brent?.observations ?? [];
+    const last = obs.at(-1);
+    const prev = obs.at(-2);
+    if (brent && !brent.demo && last && prev && prev.value !== 0)
+      moves.push({
+        label: "Brent crude",
+        changePct: ((last.value - prev.value) / prev.value) * 100,
+        asOf: last.date,
+        href: "/markets",
+        maxAgeHours: 96,
+      });
+  } catch (err) {
+    console.error("[breaking] market read failed:", err);
+  }
+  return breakingItem(clusters, { now, liveSlugs, moves });
+}
 
 export default async function BoardPage() {
   const [currency, clusters, summary, allVideos] = await Promise.all([
@@ -147,26 +200,58 @@ export default async function BoardPage() {
   // global markets (the Mizaan Original when one is fresh), GCC and general
   // finance. Those stories are then left out of the rest of the page.
   const original = await readLatestOriginal(now.getTime());
+  // Global repositioning (Phase 3): with the globalV2 switch on, the top slots
+  // (three cards, lead, hero rail, three-up) follow the content mix
+  // (config/content-mix.json, lib/news/mix.ts); otherwise the earlier rules.
+  const mixOn = flag("globalV2");
+  const visibleIds = new Set(visibleSections().map((s) => s.id));
+  const mixed = mixOn
+    ? mixedTop(
+        clusters.filter((c) => visibleIds.has(c.section) && c.section !== "eureka"),
+        TOP_SLOTS - (original ? 1 : 0),
+        { now: now.getTime(), preplaced: original ? ["global"] : [] },
+      )
+    : null;
+  if (mixed) {
+    logDeviations("homepage top", mixed.deviations);
+    if (mixed.demoted > 0)
+      console.info(
+        `[mix] homepage top: ${mixed.demoted} slot(s) from the 6-24 h window`,
+      );
+  }
   const top = topStories(clusters, {
     now: now.getTime(),
     hasOriginal: Boolean(original),
   });
-  const topSlugs = new Set(
-    [top.global, top.gcc, top.finance].filter(Boolean).map((c) => c!.slug),
-  );
+  const cardCount = 3 - (original ? 1 : 0);
+  const topCards: { label: string; cluster: WireCluster }[] = mixed
+    ? mixed.picks.slice(0, cardCount).map((c) => ({
+        label: BUCKET_LABELS[mixed.bucketOf.get(c) ?? "global"],
+        cluster: c,
+      }))
+    : [
+        top.global ? { label: "Global markets", cluster: top.global } : null,
+        top.gcc ? { label: "GCC", cluster: top.gcc } : null,
+        top.finance ? { label: "Finance", cluster: top.finance } : null,
+      ].filter((x): x is { label: string; cluster: WireCluster } => x !== null);
+  const topSlugs = new Set(topCards.map((t) => t.cluster.slug));
   const topPhotos = new Set(
-    [
-      original?.coverUrl,
-      top.global?.imageUrl,
-      top.gcc?.imageUrl,
-      top.finance?.imageUrl,
-    ].filter((u): u is string => Boolean(u)),
+    [original?.coverUrl, ...topCards.map((t) => t.cluster.imageUrl)].filter(
+      (u): u is string => Boolean(u),
+    ),
   );
   const rest = clusters.filter((c) => !topSlugs.has(c.slug));
   const pick = pickFeatured(clusters);
   const featured = pick && topSlugs.has(pick.cluster.slug) ? null : pick;
   // Live news ticker: the editor-flagged live story, then the newest headlines.
-  const live = liveTicker(clusters, liveEditorialIds(now.getTime()), now.getTime());
+  // Breaking / Developing banner (Phase 3, §5.3): deterministic triggers.
+  const breaking = mixOn ? await readBreaking(clusters, now.getTime()) : null;
+  const live = liveTicker(
+    clusters,
+    liveEditorialIds(now.getTime()),
+    now.getTime(),
+    mixOn ? MIX_CONFIG : undefined,
+  );
   const {
     gcc: gccNews,
     lead,
@@ -181,6 +266,9 @@ export default async function BoardPage() {
     buildHomepage(rest, {
       now: now.getTime(),
       featured,
+      mix: mixed
+        ? { top: mixed.picks.slice(cardCount), config: MIX_CONFIG }
+        : undefined,
     }),
     topPhotos,
   );
@@ -215,10 +303,12 @@ export default async function BoardPage() {
           </Link>
         </div>
 
+        {breaking ? <BreakingBanner item={breaking} /> : null}
+
         <LiveTicker items={live} now={now} />
 
         {/* Top stories: three broad headlines in the card format. */}
-        {original || top.global || top.gcc || top.finance ? (
+        {original || topCards.length > 0 ? (
           <section aria-labelledby="top-stories-heading" className="mb-10">
             <h2 id="top-stories-heading" className="sr-only">
               Top stories
@@ -229,24 +319,17 @@ export default async function BoardPage() {
                   <p className="t-micro text-ink-3 mb-2">Global markets</p>
                   <OriginalCard original={original} priority />
                 </div>
-              ) : top.global ? (
-                <div className="flex flex-col">
-                  <p className="t-micro text-ink-3 mb-2">Global markets</p>
-                  <StoryCard cluster={top.global} variant="card" priority />
-                </div>
               ) : null}
-              {top.gcc ? (
-                <div className="flex flex-col">
-                  <p className="t-micro text-ink-3 mb-2">GCC</p>
-                  <StoryCard cluster={top.gcc} variant="card" />
+              {topCards.map((t, i) => (
+                <div key={t.cluster.slug} className="flex flex-col">
+                  <p className="t-micro text-ink-3 mb-2">{t.label}</p>
+                  <StoryCard
+                    cluster={t.cluster}
+                    variant="card"
+                    priority={!original && i === 0}
+                  />
                 </div>
-              ) : null}
-              {top.finance ? (
-                <div className="flex flex-col">
-                  <p className="t-micro text-ink-3 mb-2">Finance</p>
-                  <StoryCard cluster={top.finance} variant="card" />
-                </div>
-              ) : null}
+              ))}
             </div>
           </section>
         ) : null}

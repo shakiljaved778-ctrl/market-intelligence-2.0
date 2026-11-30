@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { checkCronAuth } from "@/lib/jobs/auth";
 import { readWire } from "@/lib/news/read";
-import { buildMorningIssue } from "@/lib/newsletter-issue";
+import { buildMorningIssue, FRESH_HOURS, ISSUE_SIZE } from "@/lib/newsletter-issue";
+import { flag } from "@/lib/flags";
+import { selectMix, withinHours } from "@/lib/news/mix";
 import { sendIssue } from "@/lib/newsletter";
 import { SITE_URL } from "@/lib/site";
 
@@ -18,7 +20,21 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!auth.ok) {
     return NextResponse.json({ ok: false, error: auth.reason }, { status: 401 });
   }
-  const issue = buildMorningIssue(await readWire(), Date.now(), SITE_URL);
+  const now = Date.now();
+  const wire = await readWire();
+  // Global repositioning (Phase 3): the issue's stories follow the content mix;
+  // the rest of the wire follows in rank order so the per-section cap can
+  // still fill the issue.
+  let ordered = wire;
+  if (flag("globalV2")) {
+    const picks = selectMix(
+      withinHours(wire, FRESH_HOURS, now).filter((c) => c.section !== "eureka"),
+      ISSUE_SIZE,
+    ).picks;
+    const chosen = new Set(picks.map((c) => c.slug));
+    ordered = [...picks, ...wire.filter((c) => !chosen.has(c.slug))];
+  }
+  const issue = buildMorningIssue(ordered, now, SITE_URL);
   const headers = { "Cache-Control": "no-store" };
   if (new URL(request.url).searchParams.get("preview") === "1") {
     return NextResponse.json({ ok: true, preview: issue }, { headers });
