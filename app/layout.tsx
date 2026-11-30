@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { BOARD_HEIGHT_CLASS, IndexBoard } from "@/components/market/IndexBoard";
 import { DataDelayedBanner } from "@/components/layout/DataDelayedBanner";
 import { TickerTape } from "@/components/market/TickerTape";
+import { SectionNav } from "@/components/layout/SectionNav";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import { getThemePref, getColorblind } from "@/lib/theme/server";
@@ -123,6 +124,9 @@ export default async function RootLayout({
         ) : (
           <Header currency={currency} themePref={themePref} />
         )}
+        {/* The section bar (global repositioning §7.2) scrolls away, so the
+            phone keeps its screen for the story. */}
+        {stickyTape ? <SectionNav /> : null}
         {/* Index board: major indices (via their ETF trackers), yield, oil,
             Bitcoin, EUR/USD. Streams in; the fallback reserves its height. */}
         <Suspense
