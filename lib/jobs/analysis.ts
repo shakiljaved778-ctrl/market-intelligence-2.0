@@ -99,7 +99,12 @@ export function pickAnalysisStory(
       tickers: row.tickers,
       sourceId: row.primarySourceId,
     });
-    if (!ANALYSIS_SECTIONS.has(section)) continue;
+    // Sports qualifies for the business of sport only (brief §7.2).
+    if (
+      !ANALYSIS_SECTIONS.has(section) &&
+      !(section === "sports" && row.topics.includes("sports_business"))
+    )
+      continue;
     const reports = reportsOf(row);
     if (reports.length < ANALYSIS_MIN_SOURCES) continue;
     const texts = [

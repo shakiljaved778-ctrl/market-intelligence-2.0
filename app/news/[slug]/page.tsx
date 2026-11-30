@@ -19,6 +19,9 @@ import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
 import { connectTheDots, storyImpact } from "@/lib/news/impact";
+import { REGION_RAILS, SECTOR_RAILS } from "@/content/home-rails";
+import { geoTags } from "@/lib/news/mix";
+import { wordCount } from "@/lib/providers/groq";
 import { mentionedMarkets } from "@/lib/market/reaction";
 import { itemsByKey } from "@/lib/market/markets-now-read";
 import { MarketReaction, readReactionRows } from "@/components/market/MarketReaction";
@@ -127,6 +130,18 @@ export default async function ClusterPage({ params }: Params) {
   const dots =
     v2 && cluster.section !== "eureka" ? connectTheDots(cluster, await readWire()) : [];
 
+  // Region and sector tags and reading time (global repositioning §7.3):
+  // presentation of the deterministic geo tags and sector groupings.
+  const geo = v2 ? geoTags(cluster) : null;
+  const regionTags = geo
+    ? [geo.primary, ...geo.secondary].flatMap((b) =>
+        REGION_RAILS.filter((r) => r.bucket === b),
+      )
+    : [];
+  const sectorTags = v2 ? SECTOR_RAILS.filter((r) => r.match(cluster)) : [];
+  const words = wordCount([cluster.title, cluster.dek ?? "", body?.md ?? ""].join(" "));
+  const readingMin = Math.max(1, Math.round(words / 220));
+
   // Market reaction (global repositioning §4.4): the benchmarks the story names
   // (indices, oil, gold, yields, FX, crypto), from stored values only. Rows
   // with no current value are left out rather than shown as a dash here.
@@ -231,6 +246,32 @@ export default async function ClusterPage({ params }: Params) {
           <ShareButtons title={cluster.title} />
         </div>
       </div>
+
+      {v2 ? (
+        <ul className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          {regionTags.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={`/region/${r.id}`}
+                className="border-hairline text-ink-2 hover:text-brand rounded-full border px-2 py-0.5"
+              >
+                {r.label}
+              </Link>
+            </li>
+          ))}
+          {sectorTags.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={r.href}
+                className="border-hairline text-ink-2 hover:text-brand rounded-full border px-2 py-0.5"
+              >
+                {r.label}
+              </Link>
+            </li>
+          ))}
+          <li className="text-ink-3">{readingMin} min read</li>
+        </ul>
+      ) : null}
 
       {ranking ? (
         <RankingExplainer breakdown={ranking} sourceCount={cluster.sourceCount} />
