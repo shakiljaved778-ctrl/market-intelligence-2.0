@@ -9,12 +9,39 @@ export const EDGE_MAX_AGE_H = 72;
  * Homepage "Mizaan Edge" band (global repositioning Phase 4): the latest
  * published analysis pieces, labelled as AI analysis. Omitted when none is fresh.
  */
-export async function EdgeBand() {
+export async function EdgeBand({ heading = true }: { heading?: boolean } = {}) {
   const now = Date.now();
   const pieces = (await listAnalyses(6))
     .filter((a) => now - Date.parse(a.createdAt) <= EDGE_MAX_AGE_H * 3_600_000)
     .slice(0, 3);
   if (pieces.length === 0) return null;
+  const list = (
+    <ul
+      className={`grid grid-cols-1 gap-6 ${heading ? "lg:grid-cols-3" : "mb-4 md:grid-cols-2"}`}
+    >
+      {pieces.map((a) => (
+        <li
+          key={a.slug}
+          className="border-hairline bg-surface rounded-[10px] border p-5"
+        >
+          <p className="ours t-micro inline-flex items-center gap-1.5">
+            <span aria-hidden>◆</span> AI analysis ·{" "}
+            {a.lens === "gulf" ? "Gulf impact" : "Global lens"}
+          </p>
+          <Link
+            href={`/analysis/${a.slug}`}
+            className="text-ink hover:text-brand mt-2 block font-sans text-[17px] leading-snug font-bold"
+          >
+            {a.title}
+          </Link>
+          <p className="text-ink-3 mt-2 text-[12px]">
+            {a.sources.length} cited reports · {relativeTime(a.createdAt)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+  if (!heading) return list;
   return (
     <section aria-labelledby="edge-heading" className="mb-10">
       <div className="mb-3 flex items-baseline justify-between">
@@ -25,28 +52,7 @@ export async function EdgeBand() {
           All analysis <span aria-hidden>→</span>
         </Link>
       </div>
-      <ul className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {pieces.map((a) => (
-          <li
-            key={a.slug}
-            className="border-hairline bg-surface rounded-[10px] border p-5"
-          >
-            <p className="ours t-micro inline-flex items-center gap-1.5">
-              <span aria-hidden>◆</span> AI analysis ·{" "}
-              {a.lens === "gulf" ? "Gulf impact" : "Global lens"}
-            </p>
-            <Link
-              href={`/analysis/${a.slug}`}
-              className="text-ink hover:text-brand mt-2 block font-sans text-[17px] leading-snug font-bold"
-            >
-              {a.title}
-            </Link>
-            <p className="text-ink-3 mt-2 text-[12px]">
-              {a.sources.length} cited reports · {relativeTime(a.createdAt)}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {list}
     </section>
   );
 }
