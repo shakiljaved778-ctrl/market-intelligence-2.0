@@ -145,6 +145,40 @@ describe("analysis verification", () => {
     expect(bad.issues.some((i) => i.startsWith("headline name"))).toBe(true);
   });
 
+  it("an invented quote holds the piece", () => {
+    const v = verifyAnalysis(
+      GOOD.replace(
+        "AP said policymakers voted 10-2 in favour.",
+        'AP said the chair called it "a prudent step forward".',
+      ),
+      ctx,
+    );
+    expect(v.issues.some((i) => i.startsWith("quote"))).toBe(true);
+  });
+
+  it("hedged speculation is dropped, and an unrequested differences section too", () => {
+    const v = verifyAnalysis(
+      GOOD.replace(
+        "Brent crude, the benchmark",
+        "Rating agencies may view this favourably. Brent crude, the benchmark",
+      ) + "\n## Where sources differ\nNo additional sources were provided.\n",
+      ctx,
+    );
+    expect(v.text).not.toContain("Rating agencies");
+    expect(v.text).not.toContain("Where sources differ");
+    expect(v.issues).toEqual([]);
+  });
+
+  it("sentence-initial words and 'A and B' pairs are not invented names", () => {
+    expect(ungroundedNames("Higher Brent prices followed.", "Brent crude")).toEqual([]);
+    expect(
+      ungroundedNames("Data from Finnhub and FRED.", "Finnhub · 1 Dec FRED · 24 Nov"),
+    ).toEqual([]);
+    expect(ungroundedNames("Data from Goldman Sachs and FRED.", "FRED")).toEqual([
+      "Goldman Sachs",
+    ]);
+  });
+
   it("parses the format", () => {
     const p = parseAnalysis(GOOD)!;
     expect(p.title).toBe("Federal Reserve lowers rates by 25 basis points");

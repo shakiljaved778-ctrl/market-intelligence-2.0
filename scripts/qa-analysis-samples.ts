@@ -8,6 +8,7 @@
  *   pnpm tsx scripts/qa-analysis-samples.ts
  *
  * Run 2 (2026-12-01): after the single-source fallback and headline check.
+ * Run 3 (2026-12-01): after the quote, hedge and name refinements.
  */
 import { dbReadWire } from "@/lib/db/queries/wire";
 import { pickAnalysisStory, marketFor } from "@/lib/jobs/analysis";

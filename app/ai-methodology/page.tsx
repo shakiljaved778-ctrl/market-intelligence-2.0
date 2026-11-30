@@ -56,9 +56,11 @@ export default function AiMethodologyPage() {
         <li>every number appears in those reports or values;</li>
         <li>every named institution and multi-word name appears in them;</li>
         <li>no run of eight or more words is copied from a report;</li>
+        <li>every quoted phrase appears in those reports;</li>
         <li>
-          no forecast wording is used that the reports do not use (such sentences are
-          removed);
+          no forecast or hedged speculation (&ldquo;is expected to&rdquo;,
+          &ldquo;could&rdquo;, &ldquo;may&rdquo;) is used that the reports do not use
+          (such sentences are removed);
         </li>
         <li>where sources state different figures, the piece states each of them;</li>
         <li>all required sections are present.</li>

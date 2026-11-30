@@ -194,6 +194,12 @@ const ALLOWED_NAME_WORDS = new Set(
     "Asian",
     "China",
     "Chinese",
+    "Indian",
+    "American",
+    "British",
+    "Japanese",
+    "German",
+    "French",
     "Japan",
     "India",
     "Britain",
@@ -241,17 +247,41 @@ export function ungroundedNames(text: string, facts: string): string[] {
     .filter((l) => !/^\s*#/.test(l))
     .join("\n");
   const out = new Set<string>();
-  for (const m of prose.matchAll(NAME_RE)) {
-    const name = m[0]
-      .replace(/^(?:The|A|An|In|For|As|At|On|By|With|While|When)\s+/, "")
-      .trim();
-    if (!/\s/.test(name)) continue;
-    if (f.includes(name.toLowerCase())) continue;
+  const grounded = (name: string) => {
+    if (!/\s/.test(name)) return true;
+    if (f.includes(name.toLowerCase())) return true;
     const words = name
       .split(/\s+/)
       .filter((w) => !/^(?:of|and|for|the|&|de|al)$/i.test(w));
-    if (words.every((w) => ALLOWED_NAME_WORDS.has(w.replace(/[’']s$/, "")))) continue;
-    out.add(name);
+    return words.every((w) => ALLOWED_NAME_WORDS.has(w.replace(/[’']s$/, "")));
+  };
+  for (const m of prose.matchAll(NAME_RE)) {
+    let name = m[0]
+      .replace(/^(?:The|A|An|In|For|As|At|On|By|With|While|When)\s+/, "")
+      .trim();
+    // A sentence-initial capital may be grammar ("Higher Brent"): then judge
+    // what follows it. A single word left must itself be in the facts or the
+    // allow-list, so "Goldman Sachs said" is still caught.
+    const before = prose.slice(Math.max(0, (m.index ?? 0) - 3), m.index ?? 0);
+    if ((m.index ?? 0) === 0 || /(?:[.!?:]\s+|\n\s*|[-•*]\s+)$/.test(before)) {
+      const rest = name
+        .split(/\s+/)
+        .slice(1)
+        .join(" ")
+        .replace(/^(?:of|and|for|the|&|de|al)\s+/i, "");
+      if (!/\s/.test(rest)) {
+        const w = rest.replace(/[’']s$/, "");
+        if (!w || f.includes(w.toLowerCase()) || ALLOWED_NAME_WORDS.has(w)) continue;
+        if (!grounded(name)) out.add(name);
+        continue;
+      }
+      name = rest;
+    }
+    // "Finnhub and FRED" is two names, each judged on its own.
+    for (const part of name.split(/\s+(?:and|&)\s+/)) {
+      const p = part.trim();
+      if (p && !grounded(p)) out.add(p);
+    }
   }
   return [...out];
 }
@@ -326,6 +356,57 @@ export function unstatedConflicts(text: string, conflicts: Conflict[]): string[]
   return out;
 }
 
+/**
+ * Hedged speculation the reports do not use ("could", "may", "might",
+ * "potentially", "likely"): those sentences are dropped, like forecasts. The
+ * word counts as sourced when a report uses it.
+ */
+const HEDGE_RE = /\b(could|may|might|potentially|likely|possibly)\b/gi;
+export function hedges(text: string, facts: string): string[] {
+  const f = facts.toLowerCase();
+  const out = new Set<string>();
+  for (const line of text.split("\n")) {
+    if (/^\s*#/.test(line)) continue;
+    for (const sentence of line.split(/(?<=[.!?])\s+/)) {
+      for (const m of sentence.matchAll(HEDGE_RE)) {
+        if (!new RegExp(`\\b${m[0].toLowerCase()}\\b`).test(f))
+          out.add(sentence.trim());
+      }
+    }
+  }
+  return [...out];
+}
+
+/** PURE: the text without one "## Heading" section. */
+export function dropSection(text: string, heading: string): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  let skipping = false;
+  for (const line of lines) {
+    const h = /^##\s+(.+?)\s*$/.exec(line);
+    if (h) skipping = h[1]!.replace(/\*+/g, "").replace(/:$/, "").trim() === heading;
+    if (!skipping) out.push(line);
+  }
+  return out.join("\n").trimEnd();
+}
+
+/** PURE: quoted phrases (three words or more) that do not appear in the facts. */
+export function unsourcedQuotes(text: string, facts: string): string[] {
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const f = norm(facts);
+  const out: string[] = [];
+  for (const m of text.matchAll(/[“"]([^”"\n]{3,200})[”"]/g)) {
+    const q = m[1]!.trim();
+    if (q.split(/\s+/).length < 3) continue;
+    if (!f.includes(norm(q))) out.push(q);
+  }
+  return out;
+}
+
 export interface Verification {
   /** The draft after dropping forecast sentences (the only edit allowed). */
   text: string;
@@ -347,8 +428,11 @@ export function verifyAnalysis(
   const facts = factsOf(ctx.reports, ctx.market, ctx.date);
   // Forecast wording the reports never use: drop those sentences (removing
   // text adds no fact), then check what is left.
-  const forecasts = speculativePhrases(draft, facts);
-  const text = forecasts.length ? dropSentencesWith(draft, forecasts) : draft;
+  const forecasts = [...speculativePhrases(draft, facts), ...hedges(draft, facts)];
+  let text = forecasts.length ? dropSentencesWith(draft, forecasts) : draft;
+  // A "Where sources differ" section nobody asked for (no conflicting figures)
+  // is dropped; removing text adds no fact.
+  if (ctx.conflicts.length === 0) text = dropSection(text, DIFFER_HEADING);
   const parsed = parseAnalysis(text);
   const issues: string[] = [];
   if (!parsed) return { text, parsed, issues: ["malformed: no headline or sections"] };
@@ -377,6 +461,7 @@ export function verifyAnalysis(
     ...ungroundedTitleNames(parsed.title, `${facts}\n${parsed.body}`).map(
       (n) => `headline name "${n}" is not in the sources`,
     ),
+    ...unsourcedQuotes(all, facts).map((q) => `quote "${q}" is not in the sources`),
     ...originalExclusions(all).map((t) => `excluded topic "${t}"`),
     ...copiedRuns(all, ctx.reports).map((g) => `copied wording "${g}"`),
     ...unstatedConflicts(all, ctx.conflicts),
