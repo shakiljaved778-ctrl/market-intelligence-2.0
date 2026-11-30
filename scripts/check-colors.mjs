@@ -11,6 +11,7 @@ import { execSync } from "node:child_process";
 const ALLOW = [
   "app/globals.css",
   "app/api/og/route.tsx",
+  "app/api/og/markets/route.tsx", // image renderer: no CSS variables available
   "app/icon.svg",
   "app/brand-preview/page.tsx", // shows proposals on BOTH themes side by side (noindex)
   "app/global-error.tsx", // renders outside the app tree; no CSS/tokens available

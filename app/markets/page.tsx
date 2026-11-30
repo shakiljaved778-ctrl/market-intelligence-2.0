@@ -12,11 +12,19 @@ import { getDisplayCurrency } from "@/lib/currency/server";
 import { readCommodityRows, readCryptoRows, readFxRows } from "@/lib/market/levels";
 import { readUniverse } from "@/lib/market/read";
 
-export const metadata = pageMeta(
+const baseMeta = pageMeta(
   "/markets",
   "Markets — global and GCC",
   "Session hours for Gulf and global exchanges, the day's largest moves, a sector heatmap, FX reference rates, energy benchmarks and crypto — every figure with its source and time.",
 );
+// Social card: the daily market snapshot from stored values (global repositioning §8.3).
+export const metadata = flag("globalV2")
+  ? {
+      ...baseMeta,
+      openGraph: { images: [{ url: "/api/og/markets", width: 1200, height: 630 }] },
+      twitter: { card: "summary_large_image" as const, images: ["/api/og/markets"] },
+    }
+  : baseMeta;
 
 export default async function MarketsPage() {
   const [currency, universe, fx, commodities, crypto] = await Promise.all([

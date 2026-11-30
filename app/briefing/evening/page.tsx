@@ -10,11 +10,15 @@ import { readWire } from "@/lib/news/read";
 import { pageMeta } from "@/lib/seo";
 import { eveningWrapStories, type WrapStory } from "@/lib/wraps";
 
-export const metadata = pageMeta(
-  "/briefing/evening",
-  "Evening Wrap",
-  "The US session so far, oil and FX, the day's stories and what stands before the next Gulf open — every figure stored, with its source and time.",
-);
+export const metadata = {
+  ...pageMeta(
+    "/briefing/evening",
+    "Evening Wrap",
+    "The US session so far, oil and FX, the day's stories and what stands before the next Gulf open — every figure stored, with its source and time.",
+  ),
+  openGraph: { images: [{ url: "/api/og/markets", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image" as const, images: ["/api/og/markets"] },
+};
 
 export const dynamic = "force-dynamic";
 
