@@ -97,6 +97,19 @@ export default async function ClusterPage({ params }: Params) {
   ).filter((x): x is { symbol: string; priced: PricedQuote } => x !== null);
   const more = sectionWire.filter((c) => c.slug !== cluster.slug).slice(0, 4);
 
+  // Published / updated (global repositioning §5.3): when later reports
+  // joined the story, show its first publication time and how long ago it was
+  // last updated. The story's time is its newest report (lib/curation/cluster.ts).
+  const firstMs = Math.min(
+    ...members.map((m) => Date.parse(m.publishedAt)).filter(Number.isFinite),
+  );
+  const firstPublished =
+    flag("globalV2") &&
+    Number.isFinite(firstMs) &&
+    Date.parse(cluster.eventTime) - firstMs >= 5 * 60_000
+      ? new Date(firstMs).toISOString()
+      : null;
+
   // Market reaction (global repositioning §4.4): the benchmarks the story names
   // (indices, oil, gold, yields, FX, crypto), from stored values only. Rows
   // with no current value are left out rather than shown as a dash here.
@@ -224,7 +237,21 @@ export default async function ClusterPage({ params }: Params) {
         </Link>{" "}
         · AI-assisted summary from {cluster.sourceCount} cited{" "}
         {cluster.sourceCount === 1 ? "source" : "sources"} ·{" "}
-        <time dateTime={cluster.eventTime}>{formatAst(cluster.eventTime)} AST</time>
+        {firstPublished ? (
+          <>
+            Published{" "}
+            <time dateTime={firstPublished}>{formatAst(firstPublished)} AST</time> ·
+            Updated{" "}
+            <time
+              dateTime={cluster.eventTime}
+              title={`${formatAst(cluster.eventTime)} AST`}
+            >
+              {relativeTime(cluster.eventTime)}
+            </time>
+          </>
+        ) : (
+          <time dateTime={cluster.eventTime}>{formatAst(cluster.eventTime)} AST</time>
+        )}
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
