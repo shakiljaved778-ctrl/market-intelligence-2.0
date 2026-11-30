@@ -11,7 +11,8 @@ export async function GET() {
     rssXml({
       title: "Mizaan Intelligence — the wire",
       link: `${SITE}/news`,
-      description: "Signal-ranked market and world intelligence. Rankings computed.",
+      description:
+        "Global markets and finance news with a Gulf edge. Rankings computed from coverage and price moves.",
       clusters,
     }),
   );

@@ -10,9 +10,21 @@ export type MarkId = "current" | "beam";
 
 export const ACTIVE_MARK: MarkId = "current";
 
-/** Tagline options for the owner to choose from (not yet used on the site). */
+/**
+ * Tagline options for the global repositioning (owner brief, 2026-11-30;
+ * docs/repositioning/POSITIONING.md), shown at /brand-preview for the owner to
+ * choose. None says the rankings are AI: they are computed (CLAUDE.md).
+ */
 export const TAGLINE_OPTIONS: readonly string[] = [
-  "The Gulf's markets, weighed.",
-  "Weighing what moves markets.",
-  "Signal over noise, from Doha to Wall Street.",
+  "Global markets. Gulf edge.",
+  "Global markets. Gulf edge. Sourced AI analysis.",
+  "World markets, weighed for the Gulf.",
+  "What moved markets, and what it means for the Gulf.",
+  "Global finance, in balance.",
 ];
+
+/**
+ * The tagline in use. Null until the owner picks one of TAGLINE_OPTIONS: no
+ * tagline is shown on the site meanwhile (never a placeholder).
+ */
+export const ACTIVE_TAGLINE: string | null = null;

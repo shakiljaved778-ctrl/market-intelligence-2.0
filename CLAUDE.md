@@ -276,3 +276,40 @@ scoped rules below.
 - Informational only: no personalised buy, sell or hold language anywhere.
 - Run lint, type-check, tests, `pnpm check:fixtures` and a production build before
   declaring a task done. Stop at the end of each phase and wait for the owner.
+
+## Global Repositioning (Nov 2026)
+
+Owner brief of 2026-11-30 ("Master prompt — Mizaan repositioning &
+enhancement"); full text of the positioning in `docs/repositioning/POSITIONING.md`,
+audit in `docs/repositioning/00-audit.md`. **This section supersedes only the
+rules above on positioning, brand voice, audience and homepage priorities** —
+including "Positioning stays 'GCC and global market intelligence'" and the
+2026-11-12 "markets and economy LEAD, GCC first" homepage rule. **Every rule above
+on data, content generation, LLM use and APIs is unchanged.** Any other conflict
+goes to the owner.
+
+- **Positioning:** a global source of finance and investment news and market
+  intelligence, with a Gulf edge (what happened, why it matters, who is affected,
+  how markets reacted, what to watch, and the impact on the Gulf). Category
+  benchmarks are never copied, named or implied as affiliates in public copy.
+- **Audience:** finance professionals as core power users, plus a wider global
+  readership — scannable at the top, deep underneath.
+- **Content mix target:** Global 50%, Qatar 20%, UAE 10%, Saudi 10%, rest of the
+  Middle East 10%, enforced by an additive selection layer with the shares in a
+  config file; shortfalls backfill from the next-closest bucket and are logged,
+  never padded with stale items. The Qatar exclusions above still apply.
+- **Voice:** authoritative, neutral, precise, fast; numbers first, context
+  second, opinion labelled; no hype, clickbait or emojis in news.
+- **Guardrails:** existing articles and section content are never edited or
+  removed (presentation, tags and surfacing only); data sources, APIs, keys,
+  rate limits, fetch logic and content-generation prompts, pipelines and
+  schedules are frozen — new behaviour is an additive layer; database changes
+  are additive only; every existing URL keeps resolving; never fabricate.
+- **Decided at the Phase 0 gate (2026-11-30):** geo-tagging is deterministic (no
+  AI classifier); story impact is High/Medium/Low from the importance score and
+  the market move (no Bullish/Bearish); new AI analysis runs on Groq in
+  scheduled jobs, cached; takeaways for older stories only where an AI brief
+  exists; "Ask Mizaan" deferred until a design and cost are approved.
+- **Workflow:** branch `feat/global-repositioning`; no merge to `main` and no
+  deploy without the owner's approval.
+- **Tagline:** options in `content/brand.ts`; none shown until the owner picks.
