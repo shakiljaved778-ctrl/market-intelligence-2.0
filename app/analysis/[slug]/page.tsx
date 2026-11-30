@@ -5,6 +5,10 @@ import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { CoverArt } from "@/components/news/CoverArt";
 import { readOriginal } from "@/lib/news/originals";
+import { readAnalysis } from "@/lib/news/analyses";
+import { AnalysisView } from "@/components/news/AnalysisView";
+import { readReactionRows } from "@/components/market/MarketReaction";
+import { getDisplayCurrency } from "@/lib/currency/server";
 import { relativeTime } from "@/lib/format/relative-time";
 import { canonical } from "@/lib/seo";
 
@@ -15,7 +19,16 @@ interface Params {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const o = await readOriginal(slug);
-  if (!o) return { title: "Not found", robots: { index: false } };
+  if (!o) {
+    // A Mizaan Edge analysis piece (global repositioning Phase 4).
+    const a = await readAnalysis(slug);
+    if (!a) return { title: "Not found", robots: { index: false } };
+    return {
+      title: `${a.title} | Mizaan Edge`,
+      description: a.takeaways[0] ?? a.title,
+      alternates: { canonical: canonical(`/analysis/${a.slug}`) },
+    };
+  }
   return {
     title: `${o.title} | Mizaan Original`,
     description: o.dek,
@@ -37,7 +50,12 @@ const AST = new Intl.DateTimeFormat("en-GB", {
 export default async function OriginalPage({ params }: Params) {
   const { slug } = await params;
   const o = await readOriginal(slug);
-  if (!o) notFound();
+  if (!o) {
+    const a = await readAnalysis(slug);
+    if (!a) notFound();
+    const reactions = await readReactionRows(a.marketKeys, await getDisplayCurrency());
+    return <AnalysisView a={a} reactions={reactions} />;
+  }
 
   return (
     <div className="py-8">

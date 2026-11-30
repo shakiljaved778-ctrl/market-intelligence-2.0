@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { timingSafeEqual } from "node:crypto";
+import { isAdminKey } from "@/lib/admin";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { BUCKETS, BUCKET_LABELS, MIX_CONFIG } from "@/lib/news/mix";
 import {
@@ -13,7 +13,7 @@ import { readWire } from "@/lib/news/read";
 
 /**
  * Content-mix dashboard (global repositioning §5.2) — admin only. Opened with
- * /admin/mix?key=<MIX_DASHBOARD_TOKEN>; without the variable set, or with a
+ * /admin/mix?key=<ADMIN_TOKEN>; without the variable set, or with a
  * wrong key, the page does not exist (404). Not linked, not indexed.
  */
 export const metadata: Metadata = {
@@ -22,14 +22,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-function authorised(key: string | undefined): boolean {
-  const token = process.env.MIX_DASHBOARD_TOKEN;
-  if (!token || !key) return false;
-  const a = Buffer.from(key);
-  const b = Buffer.from(token);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 const pct = (v: number) => `${v.toFixed(0)}%`;
 
@@ -101,7 +93,7 @@ export default async function MixDashboard({
 }) {
   const sp = await searchParams;
   const key = typeof sp.key === "string" ? sp.key : undefined;
-  if (!authorised(key)) notFound();
+  if (!isAdminKey(key)) notFound();
   const wire = await readWire();
   const now = Date.now();
   return (

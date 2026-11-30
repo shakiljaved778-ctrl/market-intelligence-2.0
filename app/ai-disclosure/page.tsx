@@ -22,6 +22,14 @@ export default function AiDisclosurePage() {
           synthesised from that story&rsquo;s facts and its cited sources.
         </li>
         <li>
+          Writes the <strong>Mizaan Original</strong> overview and the{" "}
+          <strong>Mizaan Edge analysis</strong> pieces, each from two or more cited
+          reports. An analysis piece is published only after an automated check finds
+          every figure and name in its sources or in Mizaan&rsquo;s stored market data;
+          otherwise it is held for an editor. Where sources disagree, the piece says so.
+          Market-reaction figures beside it come from stored data, not from the AI.
+        </li>
+        <li>
           The model is <strong>gpt-oss-120b</strong> (OpenAI&rsquo;s open-weight model),
           run on <strong>Groq</strong>. If it is unavailable, the job falls back to
           gpt-oss-20b or Meta&rsquo;s Llama 3.3 70B or 3.1 8B. The model used is

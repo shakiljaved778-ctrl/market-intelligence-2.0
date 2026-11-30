@@ -29,6 +29,7 @@ import { buildHomepage, photoFirst, withUniqueCovers } from "@/lib/news/homepage
 import { listRecaps } from "@/lib/narrative/read";
 import { readGccIndices, type IndexLevel } from "@/lib/market/indices";
 import { MarketsNow } from "@/components/market/MarketsNow";
+import { EdgeBand } from "@/components/news/EdgeBand";
 import { flag } from "@/lib/flags";
 import { BUCKET_LABELS, logDeviations, MIX_CONFIG, mixedTop } from "@/lib/news/mix";
 import { visibleSections } from "@/lib/curation/section";
@@ -337,6 +338,7 @@ export default async function BoardPage() {
         {/* Markets Now (global repositioning §4.2): tabbed snapshot of stored
             values; behind the globalV2 kill switch. */}
         {flag("globalV2") ? <MarketsNow currency={currency} /> : null}
+        {mixOn ? <EdgeBand /> : null}
 
         {/* GCC market news opens the page (owner request, 2026-11-14). */}
         <NewsBand
