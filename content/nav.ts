@@ -28,7 +28,7 @@ export function primaryNav(): NavItem[] {
         { href: "/region/uae", label: "UAE" },
         { href: "/region/saudi", label: "Saudi Arabia" },
         { href: "/region/middle-east", label: "Rest of the region" },
-        { href: "/news?region=gcc", label: "All GCC news" },
+        { href: "/region/gcc", label: "All GCC news" },
       ],
     },
     { href: "/economy", label: "Economy" },

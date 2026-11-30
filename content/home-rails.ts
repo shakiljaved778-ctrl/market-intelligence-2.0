@@ -63,6 +63,49 @@ export const REGION_RAILS: readonly RegionRail[] = [
   },
 ];
 
+/**
+ * Region landing pages (/region/<id>): the five rails plus a GCC page that
+ * gathers every Middle East bucket (global repositioning §8.2: "GCC markets
+ * news"). The extra page has no homepage rail.
+ */
+export interface RegionPage {
+  id: string;
+  label: string;
+  buckets: Bucket[];
+  blurb: string;
+  marketKeys: string[];
+  /** Page title, written for search ("Qatar stock market and business news"). */
+  title: string;
+}
+
+const PAGE_TITLES: Record<string, string> = {
+  global: "Global markets and finance news",
+  qatar: "Qatar stock market and business news",
+  uae: "UAE stock market and business news",
+  saudi: "Saudi stock market and business news",
+  "middle-east": "Middle East markets and business news",
+};
+
+export const REGION_PAGES: readonly RegionPage[] = [
+  ...REGION_RAILS.map((r) => ({
+    id: r.id,
+    label: r.label,
+    buckets: [r.bucket],
+    blurb: r.blurb,
+    marketKeys: r.marketKeys,
+    title: PAGE_TITLES[r.id] ?? r.label,
+  })),
+  {
+    id: "gcc",
+    label: "GCC",
+    buckets: ["qatar", "uae", "saudi", "mena"],
+    blurb:
+      "GCC markets news: Qatar, Saudi Arabia, the UAE, Kuwait, Oman and Bahrain — exchanges, companies, banks, energy and the Gulf economies.",
+    marketKeys: ["DSM", "TASI", "ADI", "DFMGI", "BRENT", "USDQAR"],
+    title: "GCC markets news",
+  },
+];
+
 export interface SectorRail {
   id: string;
   label: string;
