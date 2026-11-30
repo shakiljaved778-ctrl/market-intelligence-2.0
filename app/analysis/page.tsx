@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { flag } from "@/lib/flags";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ANALYSIS_LABEL } from "@/components/news/AnalysisView";
 import { listAnalyses } from "@/lib/news/analyses";
@@ -17,6 +19,7 @@ export const dynamic = "force-dynamic";
 
 /** Mizaan Edge index (global repositioning Phase 4): published pieces only. */
 export default async function AnalysisIndex() {
+  if (!flag("globalV2")) notFound();
   const pieces = await listAnalyses(24);
   return (
     <div className="pb-8">
