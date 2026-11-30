@@ -15,7 +15,7 @@ const AI_CRAWLERS = ["GPTBot", "CCBot", "ClaudeBot", "anthropic-ai", "Perplexity
 export default function robots(): MetadataRoute.Robots {
   const common = {
     allow: ["/", "/api/og"],
-    disallow: ["/api/", "/search", "/preview"],
+    disallow: ["/api/", "/search", "/preview", "/admin/"],
   };
   const rules: MetadataRoute.Robots["rules"] = [
     { userAgent: "*", ...common },
