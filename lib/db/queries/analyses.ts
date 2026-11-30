@@ -2,7 +2,7 @@ import { and, desc, eq, gte } from "drizzle-orm";
 import { dbRead, getDb } from "@/lib/db/client";
 import { analyses } from "@/lib/db/schema";
 
-export type AnalysisStatus = "published" | "review";
+export type AnalysisStatus = "published" | "review" | "rejected";
 export type AnalysisLens = "gulf" | "global";
 
 export interface AnalysisSource {
@@ -31,7 +31,7 @@ export interface StoredAnalysis {
 type Row = typeof analyses.$inferSelect;
 const toStored = (r: Row): StoredAnalysis => ({
   slug: r.slug,
-  status: r.status === "published" ? "published" : "review",
+  status: r.status === "published" || r.status === "rejected" ? r.status : "review",
   lens: r.lens === "global" ? "global" : "gulf",
   clusterSlug: r.clusterSlug,
   title: r.title,
@@ -98,4 +98,14 @@ export async function dbLatestAnalyses(
       .limit(limit);
     return rows.map(toStored);
   });
+}
+
+/** Editor decision from the admin queue: publish, hold or reject one piece. */
+export async function setAnalysisStatus(
+  slug: string,
+  status: AnalysisStatus,
+): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  await db.update(analyses).set({ status }).where(eq(analyses.slug, slug));
 }

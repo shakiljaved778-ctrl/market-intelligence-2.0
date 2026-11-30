@@ -66,9 +66,11 @@ export default function AiMethodologyPage() {
         <li>all required sections are present.</li>
       </ul>
       <p>
-        A piece that fails after one rewrite is held in a review queue and never shown.
-        Story summaries and the Original are also checked automatically for figures and
-        institutions that their sources do not contain, and for excluded topics.
+        A piece that fails after one rewrite is held in a review queue and is shown only
+        if an editor checks and publishes it; an editor can also withdraw a published
+        piece. Story summaries and the Original are also checked automatically for
+        figures and institutions that their sources do not contain, and for excluded
+        topics.
       </p>
 
       <h2>Labels</h2>
