@@ -33,7 +33,8 @@ const ROWS: { what: string; source: string; latency: string }[] = [
   {
     what: "US Treasury yields, Brent and WTI crude, Henry Hub natural gas, US economic data",
     source: "FRED (Federal Reserve Bank of St. Louis)",
-    latency: "Daily or slower; usually one business day behind.",
+    latency:
+      "Daily or slower: Treasury yields are usually one business day behind; the EIA oil and gas prices are published weekly, about a week behind. Shown for up to 10 days, always with their date.",
   },
   {
     what: "Earnings and IPO calendars (US listings)",

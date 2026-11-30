@@ -63,8 +63,13 @@ export interface NowInputs {
 
 /** A value older than this, or with a feed delay, is labelled "Delayed". */
 export const LIVE_MAX_AGE_MIN = 20;
-/** A daily series whose last observation is older than this is not shown. */
-export const SERIES_MAX_AGE_DAYS = 7;
+/**
+ * A daily series whose last observation is older than this is not shown.
+ * FRED publishes the EIA oil and gas series weekly, about a week behind (QA,
+ * 1 Dec: Brent's latest point was 24 Nov), so 7 days would blank oil part of
+ * every week; the row always shows its date and the "Daily" tag.
+ */
+export const SERIES_MAX_AGE_DAYS = 10;
 export const NO_CURRENT_VALUE = "No current value is stored for this instrument";
 
 function num(v: number, dp: number): string {

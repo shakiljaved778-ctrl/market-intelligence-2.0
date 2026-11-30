@@ -146,7 +146,7 @@ describe("Markets Now rows", () => {
     expect(r.latency).toBe("daily");
   });
 
-  it("a daily series more than a week old is not shown", () => {
+  it("a daily series older than SERIES_MAX_AGE_DAYS is not shown", () => {
     const inputs = {
       ...EMPTY,
       series: new Map([["FRED:DGS2", series("FRED:DGS2", [["2026-11-01", 4]])]]),
