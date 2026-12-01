@@ -21,8 +21,9 @@ async function main(): Promise<void> {
       and length(c.title) > 55
     order by c.importance_score desc
     limit 120`);
-  const rows = (res as unknown as { rows: { title: string; dek: string | null }[] })
-    .rows;
+  type Row = { title: string; dek: string | null };
+  const raw = res as unknown as Row[] | { rows: Row[] };
+  const rows = Array.isArray(raw) ? raw : raw.rows;
   const long = rows.filter((r) => !withinHeadlineLimit(r.title));
   console.log(
     `published stories this week with long titles: ${long.length} (of ${rows.length} over 55 chars)`,
