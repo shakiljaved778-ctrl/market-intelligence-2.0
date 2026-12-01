@@ -83,6 +83,28 @@ describe("Wall Street kinds", () => {
     ).toBe("fiscal");
   });
 
+  it("US economic data is US-economy news; another country's data is not", () => {
+    expect(
+      wallStreetKind(
+        s({ title: "US economy grew faster than expected in the third quarter" }),
+      ),
+    ).toBe("economy");
+    expect(wallStreetKind(s({ title: "US jobless claims decline again" }))).toBe(
+      "economy",
+    );
+    expect(
+      wallStreetKind(
+        s({ sourceIds: ["bls-news"], title: "Employment Situation Summary" }),
+      ),
+    ).toBe("economy");
+    expect(
+      wallStreetKind(s({ title: "Japan GDP shrinks in third quarter" })),
+    ).toBeNull();
+    expect(
+      wallStreetKind(s({ title: "Tell us: did inflation change your plans?" })),
+    ).toBeNull();
+  });
+
   it("earnings and deals count for listed US companies", () => {
     expect(
       wallStreetKind(

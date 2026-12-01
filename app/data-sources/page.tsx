@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Prose } from "@/components/layout/Prose";
 import { pageMeta } from "@/lib/seo";
+import { SP500_AS_OF } from "@/content/us-large-caps";
 
 export const metadata = pageMeta(
   "/data-sources",
@@ -67,6 +68,42 @@ export default function DataSourcesPage() {
             <strong>{r.what}</strong> — {r.source}. {r.latency}
           </li>
         ))}
+      </ul>
+
+      <h2>Wall Street news</h2>
+      <p>
+        The Wall Street block on the homepage is chosen by fixed rules, not by AI:
+        Federal Reserve releases and speeches, US fiscal-policy reports, IPO filings,
+        deals, earnings and news of the largest US companies, and stories about the
+        shares that moved most, in order of our importance score. Its company sources:
+      </p>
+      <ul>
+        <li>
+          <strong>Company filings</strong> — current reports (Form 8-K) from S&amp;P 500
+          companies, from the U.S. SEC&apos;s EDGAR system, usually within the hour. We
+          report results, acquisitions, material agreements, director and officer
+          changes, impairments and similar items, each with a factual headline and a
+          link to the filing.
+        </li>
+        <li>
+          <strong>IPOs</strong> — registration statements (Forms S-1 and F-1) and final
+          prospectuses (Form 424B4, filed once an offering has priced), from EDGAR.
+        </li>
+        <li>
+          <strong>Fiscal policy</strong> — Congressional Budget Office publications
+          (routine cost estimates for individual bills are left out).
+        </li>
+        <li>
+          <strong>The list of S&amp;P 500 companies</strong> (tickers and SEC numbers,
+          current to {SP500_AS_OF}) is from the{" "}
+          <a href="https://github.com/datasets/s-and-p-500-companies">
+            S&amp;P 500 companies dataset
+          </a>
+          , based on Wikipedia&apos;s list, shared under{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+          S&amp;P 500 is a trademark of S&amp;P Dow Jones Indices; Mizaan is not
+          affiliated with it.
+        </li>
       </ul>
 
       <h2>Live, delayed, daily</h2>

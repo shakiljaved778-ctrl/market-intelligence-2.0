@@ -15,6 +15,7 @@ import type { WireCluster } from "@/lib/news/read";
 export type WallStreetKind =
   | "fed"
   | "fiscal"
+  | "economy"
   | "earnings"
   | "ipo"
   | "deal"
@@ -25,6 +26,7 @@ export type WallStreetKind =
 export const KIND_LABELS: Record<WallStreetKind, string> = {
   fed: "Federal Reserve",
   fiscal: "Fiscal policy",
+  economy: "US economy",
   earnings: "Earnings",
   ipo: "IPO",
   deal: "Deal",
@@ -40,10 +42,19 @@ export interface WallStreetConfig {
   moverThresholdPct: number;
   moversCount: number;
   moverMaxAgeHours: number;
-  sources: { fed: string[]; fiscal: string[]; ipo: string[]; filings: string[] };
+  sources: {
+    fed: string[];
+    fiscal: string[];
+    economy: string[];
+    ipo: string[];
+    filings: string[];
+  };
   fedPolicyTerms: string[];
   fedNamedTerms: string[];
   fiscalTerms: string[];
+  economyTerms: string[];
+  /** US markers for economic data ("US" is safe in a headline next to a data term). */
+  usEconomyTerms: string[];
   usTerms: string[];
   marketsTerms: string[];
   exchangeTag: string;
@@ -61,6 +72,9 @@ function termsRe(terms: readonly string[]): RegExp {
   );
 }
 
+/** "US" in capitals — lower-case "us" is the pronoun. */
+const US_WORD = /(?<![A-Za-z])US(?![A-Za-z])/;
+
 /** Headlines name the Federal Reserve as "Fed" — capitalised, so "fed up" is not it. */
 const FED_WORD = /(?<![A-Za-z])Fed(?![a-z])/;
 
@@ -69,6 +83,8 @@ interface Compiled {
   fedPolicy: RegExp;
   fedNamed: RegExp;
   fiscal: RegExp;
+  economy: RegExp;
+  usEconomy: RegExp;
   us: RegExp;
   markets: RegExp;
   exchange: RegExp;
@@ -83,6 +99,8 @@ function compiled(cfg: WallStreetConfig): Compiled {
       fedPolicy: termsRe(cfg.fedPolicyTerms),
       fedNamed: termsRe(cfg.fedNamedTerms),
       fiscal: termsRe(cfg.fiscalTerms),
+      economy: termsRe(cfg.economyTerms),
+      usEconomy: termsRe(cfg.usEconomyTerms.filter((t) => t !== "us")),
       us: termsRe(cfg.usTerms),
       markets: termsRe(cfg.marketsTerms),
       exchange: new RegExp(cfg.exchangeTag, "i"),
@@ -98,7 +116,7 @@ const has = (list: readonly string[], ids: readonly string[]) =>
 /**
  * PURE: the Wall Street kind of a story, or null when it is not US-market
  * news. `movers` maps a ticker to its latest signed % move (stored quotes).
- * The first rule that matches wins, in this order: Fed, fiscal, earnings,
+ * The first rule that matches wins, in this order: Fed, fiscal, US economy, earnings,
  * IPO, deal, big mover, large-company news, broad market news.
  */
 export function wallStreetKind(
@@ -128,6 +146,11 @@ export function wallStreetKind(
 
   if (has(cfg.sources.fiscal, src)) return "fiscal";
   if (k.fiscal.test(text) && k.us.test(text)) return "fiscal";
+
+  // US economic data: the BLS and Census feeds, or a US data release by name.
+  if (has(cfg.sources.economy, src)) return "economy";
+  if (k.economy.test(text) && (US_WORD.test(text) || k.usEconomy.test(text)))
+    return "economy";
 
   const fromFilings = has(cfg.sources.filings, src);
   if (topics.includes("earnings") && (fromFilings || listed)) return "earnings";

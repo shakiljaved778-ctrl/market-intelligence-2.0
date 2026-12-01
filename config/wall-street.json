@@ -10,7 +10,8 @@
     "fed": ["fed-press", "fed-speeches"],
     "fiscal": ["treasury-press", "cbo-publications"],
     "ipo": ["sec-edgar-registrations", "sec-edgar-424b4"],
-    "filings": ["sec-edgar-8k"]
+    "filings": ["sec-edgar-8k"],
+    "economy": ["bls-news", "census-indicators"]
   },
   "fedPolicyTerms": [
     "fomc",
@@ -82,5 +83,32 @@
     "u.s. treasuries",
     "stock market"
   ],
-  "exchangeTag": "\\((?:nasdaq|nyse|nyse american|cboe)(?:\\s*[a-z]{2})?\\s*:\\s*[a-z.]{1,6}\\)"
+  "exchangeTag": "\\((?:nasdaq|nyse|nyse american|cboe)(?:\\s*[a-z]{2})?\\s*:\\s*[a-z.]{1,6}\\)",
+  "economyTerms": [
+    "gdp",
+    "gross domestic product",
+    "economy grew",
+    "economy shrank",
+    "economy expanded",
+    "economy contracted",
+    "jobs report",
+    "nonfarm payrolls",
+    "payrolls",
+    "jobless claims",
+    "unemployment rate",
+    "consumer price index",
+    "cpi",
+    "consumer prices",
+    "producer prices",
+    "pce",
+    "retail sales",
+    "consumer confidence",
+    "consumer sentiment",
+    "ism manufacturing",
+    "housing starts",
+    "durable goods",
+    "trade deficit",
+    "recession"
+  ],
+  "usEconomyTerms": ["us", "u.s.", "united states", "american", "america's", "federal"]
 }
