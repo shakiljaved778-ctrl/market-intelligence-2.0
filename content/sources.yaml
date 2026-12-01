@@ -40,6 +40,63 @@ sources:
     max_items_per_run: 20
     lookback_days: 14
 
+  # Wall Street sources (owner approval, 2026-12-01: earnings and news of the
+  # biggest US companies, IPOs, fiscal policy). Probe run 46603276256: robots
+  # allow /Archives/; the XBRL RSS feed (latest 200 filings) and the daily
+  # index both list 8-Ks; each filing's .hdr.sgml (under 2 KB) gives its items
+  # and acceptance time. 8-Ks are read only for S&P 500 companies
+  # (content/us-large-caps.ts) and only for the items in lib/curation/edgar.ts
+  # (results, acquisitions, agreements, officer changes, impairments...).
+  - id: sec-edgar-8k
+    name: U.S. SEC EDGAR — S&P 500 current reports (8-K)
+    homepage: https://www.sec.gov/edgar/search/
+    feed_url: https://www.sec.gov/Archives/edgar/daily-index/
+    kind: api
+    region: US
+    tier: primary
+    trust_score: 95
+    license_note: U.S. government work (EDGAR filing index, XBRL RSS feed and filing headers), public domain. Headline written from the filing's form, items and filer; link to the filing on sec.gov.
+    active: true
+    default_section: markets
+    allowed_sections: [markets, economy, ibanking]
+    max_items_per_run: 40
+
+  # 424B4 = the final prospectus, filed once a US offering has priced (IPOs
+  # and some follow-on offerings). Same daily index as the S-1 source.
+  - id: sec-edgar-424b4
+    name: U.S. SEC EDGAR — Final prospectuses (424B4)
+    homepage: https://www.sec.gov/edgar/search/
+    feed_url: https://www.sec.gov/Archives/edgar/daily-index/
+    kind: api
+    region: US
+    tier: primary
+    trust_score: 95
+    license_note: U.S. government work (EDGAR daily form index), public domain. Headline written from the index row; link to the filing on sec.gov.
+    active: true
+    default_section: ibanking
+    allowed_sections: [ibanking]
+    max_items_per_run: 15
+    lookback_days: 7
+
+  # Congressional Budget Office (US fiscal policy). Probe 2026-12-01: RSS 200,
+  # 30 dated items; robots.txt returns 403, which RFC 9309 treats as "no
+  # rules". Routine cost estimates for individual bills are dropped.
+  - id: cbo-publications
+    name: Congressional Budget Office — Publications
+    homepage: https://www.cbo.gov/
+    feed_url: https://www.cbo.gov/publications/all/rss.xml
+    kind: rss
+    region: US
+    tier: primary
+    trust_score: 95
+    license_note: U.S. government work (Congressional Budget Office), public domain. Headline, summary and link to cbo.gov.
+    active: true
+    default_section: economy
+    allowed_sections: [economy]
+    lookback_days: 7
+    exclude_titles:
+      - "^(H\\.R\\.|S\\.|H\\.J\\.Res\\.|S\\.J\\.Res\\.|H\\.Res\\.|S\\.Res\\.)\\s*\\d+"
+
   # Investcorp (Bahrain-based alternative-investment firm), owner request
   # 2026-11-28: the Private Equity section had no source. Probe: robots allowed,
   # RSS 200, 250 items. The firm's own press releases and publications.

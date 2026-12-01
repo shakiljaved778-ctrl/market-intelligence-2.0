@@ -50,6 +50,12 @@ const SourceSchema = z.object({
    * sukuk and bonds), so a general press-release wire cannot flood Markets.
    */
   deals_only: z.boolean().optional(),
+  /**
+   * Drop items whose headline matches any of these patterns (case-insensitive
+   * regular expressions), e.g. the CBO's routine bill cost estimates
+   * (Wall Street sources, 2026-12-01).
+   */
+  exclude_titles: z.array(z.string()).optional(),
 });
 export type SourceConfig = z.infer<typeof SourceSchema>;
 

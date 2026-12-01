@@ -2,12 +2,26 @@ import Parser from "rss-parser";
 import { loadSources, type SourceConfig } from "./config";
 import { checkExclusion } from "./exclusions";
 import {
+  EDGAR_424B4_SOURCE,
+  EDGAR_8K_SOURCE,
   EDGAR_USER_AGENT,
+  EDGAR_XBRL_RSS_URL,
   dailyIndexUrl,
   edgarFilingItem,
+  eightKText,
+  filingHeaderUrl,
+  filingIndexUrl,
   isFilingFeed,
+  parse424B4,
   parseDailyIndex,
+  parseFilingHeader,
+  parseIndexRows,
+  parseXbrlRss,
+  type FilingEntry,
+  type IndexRow,
 } from "./edgar";
+import { cacheGet, cachePut } from "@/lib/cache/swr";
+import { largeCapByCik } from "@/content/us-large-caps";
 import { evaluateQuality } from "./quality";
 import { classify } from "./classify";
 import { scoreSections } from "./section";
@@ -38,38 +52,149 @@ export interface IngestResult {
 /** Days of EDGAR daily indexes read per run (weekends have none). */
 const EDGAR_INDEX_DAYS = 4;
 
-/** EDGAR daily form indexes → articles (lib/curation/edgar.ts). */
-async function fetchEdgarIndex(source: SourceConfig): Promise<NormalizedArticle[]> {
-  const out: NormalizedArticle[] = [];
+export interface IngestOptions {
+  /** Of these article URLs, the ones already stored (skips re-reading them). */
+  knownUrls?: (urls: string[]) => Promise<Set<string>>;
+}
+
+/** Index files fetched this run: the EDGAR sources share them (5-minute memo). */
+const indexMemo = new Map<string, { at: number; text: string | null }>();
+
+/** The daily form indexes of the last EDGAR_INDEX_DAYS days that exist. */
+async function dailyIndexes(source: SourceConfig): Promise<string[]> {
+  const texts: string[] = [];
   for (let back = 0; back < EDGAR_INDEX_DAYS; back += 1) {
     const url = dailyIndexUrl(new Date(Date.now() - back * 86_400_000));
+    const memo = indexMemo.get(url);
+    if (memo && Date.now() - memo.at < 5 * 60_000) {
+      if (memo.text !== null) texts.push(memo.text);
+      continue;
+    }
     if (!(await isAllowed(url))) continue;
     const res = await fetch(url, {
       headers: { "user-agent": EDGAR_USER_AGENT },
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
     });
-    if (res.status === 404 || res.status === 403) continue; // no index that day yet
-    if (!res.ok) throw new Error(`${source.id}: HTTP ${res.status}`);
-    for (const f of parseDailyIndex(await res.text())) {
-      const headline = normalizeText(f.headline);
-      out.push({
-        sourceId: source.id,
-        url: f.url,
-        canonicalUrl: canonicalizeUrl(f.url),
-        headline,
-        dek: truncateDek(f.dek),
-        publishedAt: f.publishedAt,
-        author: null,
-        rawHash: headlineHash(headline),
-      });
+    if (res.status === 404 || res.status === 403) {
+      indexMemo.set(url, { at: Date.now(), text: null }); // no index that day yet
+      continue;
     }
+    if (!res.ok) throw new Error(`${source.id}: HTTP ${res.status}`);
+    const text = await res.text();
+    indexMemo.set(url, { at: Date.now(), text });
+    texts.push(text);
   }
+  return texts;
+}
+
+/** Filing headers read per run at most (SEC fair access; ~150 ms apart). */
+export const EIGHT_K_HEADERS_PER_RUN = 60;
+const EIGHT_K_HEADER_TTL_S = 14 * 24 * 3600;
+const headerKey = (accession: string) => `edgar:8k:items:${accession}`;
+
+/**
+ * S&P 500 8-Ks from the daily indexes (Wall Street sources, 2026-12-01). The
+ * index lists form and company but not the 8-K's items, so each new filing's
+ * small SGML header is read once (cached by accession number) for its items
+ * and acceptance time. Filings already stored are skipped before any read.
+ */
+async function eightKFilings(
+  texts: string[],
+  opts: IngestOptions,
+): Promise<FilingEntry[]> {
+  const seen = new Set<string>();
+  // The XBRL RSS feed first: today's filings, before the day's index exists.
+  let latest: IndexRow[] = [];
+  if (await isAllowed(EDGAR_XBRL_RSS_URL)) {
+    const res = await fetch(EDGAR_XBRL_RSS_URL, {
+      headers: { "user-agent": EDGAR_USER_AGENT },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.ok) latest = parseXbrlRss(await res.text());
+  }
+  const rows = [...latest, ...texts.flatMap(parseIndexRows)]
+    .filter((r) => r.form === "8-K" && largeCapByCik(r.cik))
+    .filter((r) => !seen.has(r.accession) && seen.add(r.accession))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const urls = rows.map((r) => filingIndexUrl(r.cik, r.accession));
+  const known = opts.knownUrls ? await opts.knownUrls(urls) : new Set<string>();
+  const out: FilingEntry[] = [];
+  let reads = 0;
+  for (const r of rows) {
+    const url = filingIndexUrl(r.cik, r.accession);
+    if (known.has(url)) continue;
+    let header = await cacheGet<{ items: string[]; acceptedAt: string | null }>(
+      headerKey(r.accession),
+    );
+    if (!header) {
+      if (reads >= EIGHT_K_HEADERS_PER_RUN) continue;
+      const hUrl = filingHeaderUrl(r.cik, r.accession);
+      if (!(await isAllowed(hUrl))) continue;
+      reads += 1;
+      await new Promise((ok) => setTimeout(ok, 150));
+      const res = await fetch(hUrl, {
+        headers: { "user-agent": EDGAR_USER_AGENT },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      });
+      // SEC throttling: stop reading for this run rather than retry.
+      if (res.status === 403 || res.status === 429) break;
+      if (!res.ok) continue;
+      header = parseFilingHeader(await res.text());
+      await cachePut(headerKey(r.accession), EIGHT_K_HEADER_TTL_S, header);
+    }
+    const co = largeCapByCik(r.cik);
+    const text = co ? eightKText(co[1], co[0], header.items) : null;
+    if (!text) continue;
+    out.push({
+      ...text,
+      url,
+      publishedAt:
+        header.acceptedAt ??
+        `${r.date.slice(0, 4)}-${r.date.slice(4, 6)}-${r.date.slice(6, 8)}T17:00:00Z`,
+    });
+  }
+  if (reads > 0)
+    console.log(`[ingest] ${EDGAR_8K_SOURCE}: read ${reads} filing headers`);
+  return out;
+}
+
+/** EDGAR daily form indexes → articles (lib/curation/edgar.ts). */
+async function fetchEdgarIndex(
+  source: SourceConfig,
+  opts: IngestOptions = {},
+): Promise<NormalizedArticle[]> {
+  const texts = await dailyIndexes(source);
+  const filings =
+    source.id === EDGAR_8K_SOURCE
+      ? await eightKFilings(texts, opts)
+      : source.id === EDGAR_424B4_SOURCE
+        ? texts.flatMap(parse424B4)
+        : texts.flatMap(parseDailyIndex);
+  const out = filings.map((f): NormalizedArticle => {
+    const headline = normalizeText(f.headline);
+    return {
+      sourceId: source.id,
+      url: f.url,
+      canonicalUrl: canonicalizeUrl(f.url),
+      headline,
+      dek: truncateDek(f.dek),
+      publishedAt: f.publishedAt,
+      author: null,
+      rawHash: headlineHash(headline),
+    };
+  });
   return capNewest(out, source.max_items_per_run);
 }
 
-async function fetchFeed(source: SourceConfig): Promise<NormalizedArticle[]> {
-  if (source.kind === "api" && isFilingFeed(source.id)) return fetchEdgarIndex(source);
+async function fetchFeed(
+  source: SourceConfig,
+  opts: IngestOptions = {},
+): Promise<NormalizedArticle[]> {
+  if (source.kind === "api" && isFilingFeed(source.id))
+    return fetchEdgarIndex(source, opts);
   if (!(await isAllowed(source.feed_url))) return [];
   const res = await fetch(source.feed_url, {
     headers: { "user-agent": isFilingFeed(source.id) ? EDGAR_USER_AGENT : "MizaanBot" },
@@ -168,15 +293,20 @@ const DEAL_SECTION_IDS = ["privateequity", "ibanking", "venture"];
 
 /** Apply a source's headline_only / deals_only rules to its fetched items. */
 export function applySourceRules(
-  source: Pick<SourceConfig, "headline_only" | "deals_only">,
+  source: Pick<SourceConfig, "headline_only" | "deals_only" | "exclude_titles">,
   items: NormalizedArticle[],
 ): NormalizedArticle[] {
+  const skip = (source.exclude_titles ?? []).map((p) => new RegExp(p, "i"));
   return items
     .filter((a) => !source.deals_only || isDealHeadline(a.headline))
+    .filter((a) => !skip.some((re) => re.test(a.headline)))
     .map((a) => (source.headline_only ? { ...a, dek: null } : a));
 }
 
-export async function ingestAll(sources = loadSources()): Promise<IngestResult> {
+export async function ingestAll(
+  sources = loadSources(),
+  opts: IngestOptions = {},
+): Promise<IngestResult> {
   const started = Date.now();
   const active = sources.filter(
     (s) => s.active && (s.kind === "rss" || (s.kind === "api" && isFilingFeed(s.id))),
@@ -192,7 +322,7 @@ export async function ingestAll(sources = loadSources()): Promise<IngestResult> 
         skippedByRobots += 1;
         continue;
       }
-      const items = applySourceRules(source, await fetchFeed(source));
+      const items = applySourceRules(source, await fetchFeed(source, opts));
       perSource[source.id] = items.length;
       collected.push(...items);
     } catch (err) {
