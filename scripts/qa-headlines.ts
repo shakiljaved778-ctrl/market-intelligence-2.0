@@ -6,6 +6,7 @@
  */
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
+import { cleanText } from "@/lib/curation/normalize";
 import { trimHeadline, withinHeadlineLimit } from "@/lib/news/headline";
 import { HEADLINES_PER_CALL, shortenHeadlines } from "@/lib/providers/groq-headline";
 
@@ -28,14 +29,16 @@ async function main(): Promise<void> {
   console.log(
     `published stories this week with long titles: ${long.length} (of ${rows.length} over 55 chars)`,
   );
+  // One batch per minute at most: Groq's free tier limits tokens per minute.
   const batches = [
     long.slice(0, HEADLINES_PER_CALL),
     long.slice(HEADLINES_PER_CALL, HEADLINES_PER_CALL * 2),
   ];
   let ok = 0;
   let total = 0;
-  for (const batch of batches) {
+  for (const [n, batch] of batches.entries()) {
     if (batch.length === 0) continue;
+    if (n > 0) await new Promise((r) => setTimeout(r, 65_000));
     const out = await shortenHeadlines(batch);
     if (!out) {
       console.log("Groq unavailable");
@@ -50,7 +53,7 @@ async function main(): Promise<void> {
       console.log(
         h
           ? `  AI   (${h.split(/\s+/).length} w): ${h}`
-          : `  TRIM (AI failed checks): ${trimHeadline(b.title)}`,
+          : `  TRIM (AI failed checks): ${trimHeadline(cleanText(b.title))}\n       AI said: ${out.answers[i]?.text ?? "-"}\n       issues: ${out.answers[i]?.issues.join("; ")}`,
       );
     });
   }

@@ -702,10 +702,15 @@ export async function groqDraft(opts: {
   user: string;
   maxTokens?: number;
   accept: (text: string) => string[];
+  /** Models to try first, in order (the rest follow in the usual order). */
+  prefer?: readonly string[];
 }): Promise<{ text: string; model: string; problems: string[] } | null> {
   if (!isGroqConfigured()) return null;
   const facts: BriefInput = { title: "", section: "analysis" };
-  const models = modelsToTry();
+  const usual = modelsToTry();
+  const models = opts.prefer
+    ? [...new Set([...opts.prefer.filter((m) => usual.includes(m)), ...usual])]
+    : usual;
   for (const model of models) {
     try {
       let out = await callGroq(

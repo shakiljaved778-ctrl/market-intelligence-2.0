@@ -14,7 +14,16 @@ import {
  * (lib/news/headline.ts: length, and no name, number or outcome the source
  * does not state); only answers that pass are returned.
  */
-export const HEADLINES_PER_CALL = 15;
+export const HEADLINES_PER_CALL = 10;
+/**
+ * Llama 3.3 70B first: a non-reasoning model that writes short lines well and
+ * has its own daily allowance, so headlines do not compete with the articles
+ * for gpt-oss-120b (QA, 2026-12-01: gpt-oss-20b's rewrites read poorly).
+ */
+export const HEADLINE_MODELS = [
+  "llama-3.3-70b-versatile",
+  "openai/gpt-oss-120b",
+] as const;
 
 export interface HeadlineSource {
   title: string;
@@ -65,11 +74,14 @@ export function parseNumbered(text: string, count: number): (string | null)[] {
  * checked headline, or null when the model's answer failed the checks (after
  * one rewrite). Null overall when Groq is unconfigured or unavailable.
  */
-export async function shortenHeadlines(
-  items: readonly HeadlineSource[],
-): Promise<{ headlines: (string | null)[]; model: string } | null> {
+export async function shortenHeadlines(items: readonly HeadlineSource[]): Promise<{
+  headlines: (string | null)[];
+  model: string;
+  /** The model's answer for each item and what was wrong with it (QA). */
+  answers: { text: string | null; issues: string[] }[];
+} | null> {
   const batch = items.slice(0, HEADLINES_PER_CALL);
-  if (batch.length === 0) return { headlines: [], model: "" };
+  if (batch.length === 0) return { headlines: [], model: "", answers: [] };
   const problems = (text: string) =>
     parseNumbered(text, batch.length).flatMap((h, i) => {
       if (h === null) return [`item ${i + 1}: missing`];
@@ -80,13 +92,19 @@ export async function shortenHeadlines(
     user: userPrompt(batch),
     maxTokens: 3000,
     accept: problems,
+    prefer: HEADLINE_MODELS,
   });
   if (!draft) return null;
   const lines = parseNumbered(draft.text, batch.length);
+  const answers = lines.map((h, i) => ({
+    text: h,
+    issues: h ? shortHeadlineIssues(h, batch[i]!) : ["missing"],
+  }));
   return {
     model: draft.model,
+    answers,
     headlines: lines.map((h, i) =>
-      h && shortHeadlineIssues(h, batch[i]!).length === 0 ? cleanHeadline(h) : null,
+      h && answers[i]!.issues.length === 0 ? cleanHeadline(h) : null,
     ),
   };
 }
