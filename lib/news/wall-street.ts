@@ -52,6 +52,8 @@ export interface WallStreetConfig {
   fedPolicyTerms: string[];
   fedNamedTerms: string[];
   fiscalTerms: string[];
+  /** A fiscal source's item counts only when it is about the budget (the CBO also publishes on defence programmes, staff and events). */
+  fiscalSourceTerms: string[];
   economyTerms: string[];
   /** US markers for economic data ("US" is safe in a headline next to a data term). */
   usEconomyTerms: string[];
@@ -83,6 +85,7 @@ interface Compiled {
   fedPolicy: RegExp;
   fedNamed: RegExp;
   fiscal: RegExp;
+  fiscalSource: RegExp;
   economy: RegExp;
   usEconomy: RegExp;
   us: RegExp;
@@ -99,6 +102,7 @@ function compiled(cfg: WallStreetConfig): Compiled {
       fedPolicy: termsRe(cfg.fedPolicyTerms),
       fedNamed: termsRe(cfg.fedNamedTerms),
       fiscal: termsRe(cfg.fiscalTerms),
+      fiscalSource: termsRe(cfg.fiscalSourceTerms),
       economy: termsRe(cfg.economyTerms),
       usEconomy: termsRe(cfg.usEconomyTerms.filter((t) => t !== "us")),
       us: termsRe(cfg.usTerms),
@@ -144,8 +148,9 @@ export function wallStreetKind(
   } else if ((k.fedNamed.test(text) || FED_WORD.test(text)) && k.fedPolicy.test(text))
     return "fed";
 
-  if (has(cfg.sources.fiscal, src)) return "fiscal";
-  if (k.fiscal.test(text) && k.us.test(text)) return "fiscal";
+  if (has(cfg.sources.fiscal, src)) {
+    if (k.fiscalSource.test(c.title)) return "fiscal";
+  } else if (k.fiscal.test(text) && k.us.test(text)) return "fiscal";
 
   // US economic data: the BLS and Census feeds, or a US data release by name.
   if (has(cfg.sources.economy, src)) return "economy";

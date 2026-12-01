@@ -78,9 +78,13 @@ describe("Wall Street kinds", () => {
       wallStreetKind(s({ title: "U.S. federal deficit widens in November" })),
     ).toBe("fiscal");
     expect(wallStreetKind(s({ title: "Australia budget deficit narrows" }))).toBeNull();
-    expect(
-      wallStreetKind(s({ sourceIds: ["treasury-press"], title: "Treasury statement" })),
-    ).toBe("fiscal");
+    const cbo = (title: string) =>
+      wallStreetKind(s({ sourceIds: ["cbo-publications"], title }));
+    expect(cbo("Monthly Budget Review: Summary for Fiscal Year 2026")).toBe("fiscal");
+    expect(cbo("The Budget and Economic Outlook: 2026 to 2036")).toBe("fiscal");
+    // The CBO publishes on other things too (probe, 2026-12-01).
+    expect(cbo("The Navy's New Battleship Program")).toBeNull();
+    expect(cbo("A Privilege to Lead CBO")).toBeNull();
   });
 
   it("US economic data is US-economy news; another country's data is not", () => {

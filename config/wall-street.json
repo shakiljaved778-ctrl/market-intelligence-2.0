@@ -110,5 +110,20 @@
     "trade deficit",
     "recession"
   ],
-  "usEconomyTerms": ["us", "u.s.", "united states", "american", "america's", "federal"]
+  "usEconomyTerms": ["us", "u.s.", "united states", "american", "america's", "federal"],
+  "fiscalSourceTerms": [
+    "budget",
+    "deficit",
+    "debt",
+    "tax",
+    "taxes",
+    "revenue",
+    "revenues",
+    "federal spending",
+    "fiscal",
+    "economic outlook",
+    "budgetary effects",
+    "appropriations",
+    "tariff"
+  ]
 }

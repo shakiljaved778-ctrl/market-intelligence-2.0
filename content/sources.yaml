@@ -80,7 +80,8 @@ sources:
 
   # Congressional Budget Office (US fiscal policy). Probe 2026-12-01: RSS 200,
   # 30 dated items; robots.txt returns 403, which RFC 9309 treats as "no
-  # rules". Routine cost estimates for individual bills are dropped.
+  # rules". Routine cost estimates for individual bills, the weekly list of
+  # House bills and staff-presentation notices are dropped.
   - id: cbo-publications
     name: Congressional Budget Office — Publications
     homepage: https://www.cbo.gov/
@@ -96,6 +97,8 @@ sources:
     lookback_days: 7
     exclude_titles:
       - "^(H\\.R\\.|S\\.|H\\.J\\.Res\\.|S\\.J\\.Res\\.|H\\.Res\\.|S\\.Res\\.)\\s*\\d+"
+      - "^Legislation considered under suspension"
+      - "Presentations by the Staff"
 
   # Investcorp (Bahrain-based alternative-investment firm), owner request
   # 2026-11-28: the Private Equity section had no source. Probe: robots allowed,
