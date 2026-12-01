@@ -55,14 +55,16 @@ export interface SiteConfig {
 export const SITE: SiteConfig = {
   name: "Mizaan Intelligence",
   shortName: "Mizaan",
-  positioning: "GCC and global market intelligence",
-  title: "Mizaan Intelligence — GCC and Global Market Intelligence",
+  // Global repositioning (owner brief, 2026-11-30): global finance and
+  // investment news with a Gulf edge. Copy claims only what the site does today.
+  positioning: "Global markets and finance news, with a Gulf edge",
+  title: "Mizaan Intelligence — Global Markets and Finance News, with a Gulf Edge",
   description:
-    "GCC and global market intelligence. News ranked by how widely it is covered and how markets moved, with market data that states its source and time. Story summaries are AI-written from cited sources and link to the original.",
+    "Global markets, finance and investment news with a Gulf edge. Stories ranked by how widely they are covered and how markets moved, labelled AI summaries written from cited sources, and market data that states its source and time.",
   socialDescription:
-    "GCC and global market intelligence. Ranked news from cited sources, and market data that states its source and time.",
+    "Global markets and finance news with a Gulf edge. Ranked stories from cited sources, and market data that states its source and time.",
   footerBlurb:
-    "GCC and global market intelligence. Rankings are computed from coverage and price moves; story summaries are AI-written from cited sources.",
+    "Global markets and finance news with a Gulf edge. Rankings are computed from coverage and price moves; story summaries are AI-written from cited sources.",
   operator: {
     name: null, // TO BE SUPPLIED: legal or trading name
     location: null, // TO BE SUPPLIED: e.g. "Doha, Qatar"

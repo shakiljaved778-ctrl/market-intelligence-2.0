@@ -1,0 +1,382 @@
+import Link from "next/link";
+import { BreakingBanner } from "@/components/news/BreakingBanner";
+import { EdgeBand } from "@/components/news/EdgeBand";
+import { LiveTicker } from "@/components/news/LiveTicker";
+import { NewsletterSignup } from "@/components/news/NewsletterSignup";
+import { OriginalCard } from "@/components/news/OriginalCard";
+import { StoryCard } from "@/components/news/StoryCard";
+import { storyAgeLabel } from "@/lib/curation/freshness";
+import { MarketsNow } from "@/components/market/MarketsNow";
+import { liveEditorialIds } from "@/content/editorial";
+import { instrumentBySymbol } from "@/content/instruments";
+import type { DisplayCurrency } from "@/lib/currency/peg";
+import { readCalendars } from "@/lib/market/calendar";
+import { formatAsOf } from "@/lib/market/provenance";
+import { readBreaking } from "@/lib/news/breaking-read";
+import { pickFeatured } from "@/lib/news/featured";
+import { buildHomeV2 } from "@/lib/news/home-v2";
+import { liveTicker } from "@/lib/news/live";
+import { BUCKET_LABELS, MIX_CONFIG } from "@/lib/news/mix";
+import { readLatestOriginal } from "@/lib/news/originals";
+import type { WireCluster } from "@/lib/news/read";
+
+const DOHA_DAY = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Qatar",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+const dateLabel = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
+function SectionHead({
+  id,
+  title,
+  href,
+  link,
+}: {
+  id: string;
+  title: string;
+  href?: string;
+  link?: string;
+}) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-3">
+      <h2 id={id} className="t-h3 font-editorial text-ink">
+        {title}
+      </h2>
+      {href ? (
+        <Link href={href} className="text-brand text-[12px] whitespace-nowrap">
+          {link ?? "More"} <span aria-hidden>→</span>
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+/** A column of headlines under a linked heading (text only: rails sit five abreast). */
+function RailColumn({
+  title,
+  href,
+  stories,
+}: {
+  title: string;
+  href: string;
+  stories: WireCluster[];
+}) {
+  return (
+    <div className="min-w-0">
+      <Link
+        href={href}
+        className="text-ink hover:text-brand mb-2 inline-flex items-center gap-1 text-[14px] font-semibold"
+      >
+        {title} <span aria-hidden>→</span>
+      </Link>
+      <ul className="border-hairline divide-hairline divide-y border-t">
+        {stories.map((c) => (
+          <li key={c.slug} className="py-2.5">
+            <Link
+              href={`/news/${c.slug}`}
+              className="text-ink hover:text-brand line-clamp-3 text-[14px] leading-snug font-semibold"
+            >
+              {c.title}
+            </Link>
+            <p className="text-ink-3 mt-1 text-[11px]">
+              <span className="text-signal-strong tnum">
+                {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"}
+              </span>{" "}
+              · {storyAgeLabel(c.section, c.eventTime)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Homepage v2 (global repositioning Phase 5, brief §7.1). Slot selection is
+ * the pure builder in lib/news/home-v2.ts; this renders it in the brief's
+ * order. The market tape (1) sits in the layout on every page.
+ */
+export async function HomeV2({
+  clusters,
+  currency,
+}: {
+  clusters: WireCluster[];
+  currency: DisplayCurrency;
+}) {
+  const now = new Date();
+  const t = now.getTime();
+  const pick = pickFeatured(clusters);
+  const home = buildHomeV2(clusters, { now: t, featured: pick });
+  const [breaking, original, calendar] = await Promise.all([
+    readBreaking(clusters, t),
+    readLatestOriginal(t),
+    readCalendars(t).catch(() => null),
+  ]);
+  const live = liveTicker(clusters, liveEditorialIds(t), t, MIX_CONFIG);
+  const label = (c: WireCluster) => BUCKET_LABELS[home.bucketOf.get(c) ?? "global"];
+  const earnings = (calendar?.earnings ?? []).slice(0, 6);
+  const ipos = (calendar?.ipos ?? [])
+    .filter((i) => i.date >= now.toISOString().slice(0, 10))
+    .slice(0, 4);
+
+  return (
+    <div className="pt-8">
+      <div className="mb-5 flex items-baseline justify-between">
+        <p className="t-micro text-ink-3 inline-flex items-center gap-2">
+          <span className="live-dot inline-block align-middle" aria-hidden />
+          <span data-volatile>{DOHA_DAY.format(now)}</span>
+        </p>
+        <Link href="/news" className="text-brand text-[12px] whitespace-nowrap">
+          The wire <span aria-hidden>→</span>
+        </Link>
+      </div>
+
+      {/* 2. Breaking / Developing */}
+      {breaking ? <BreakingBanner item={breaking} /> : null}
+      <LiveTicker items={live} now={now} />
+
+      {/* 3. Lead + top stories (content mix) */}
+      <section aria-labelledby="top-stories-heading" className="mb-10">
+        <h2 id="top-stories-heading" className="sr-only">
+          Top stories
+        </h2>
+        {home.lead ? (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <p className="t-micro text-ink-3 mb-2">
+                {home.leadLabel ?? label(home.lead)}
+              </p>
+              <StoryCard cluster={home.lead} variant="lead" priority />
+            </div>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-5">
+              {home.top.map((c) => (
+                <div key={c.slug} className="flex flex-col">
+                  <p className="t-micro text-ink-3 mb-2">{label(c)}</p>
+                  <StoryCard cluster={c} variant="card" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="border-hairline text-ink-3 rounded-[8px] border px-4 py-16 text-center text-[14px]">
+            No new stories in the last 24 hours. The wire updates as sources publish.
+          </p>
+        )}
+      </section>
+
+      {/* 4. Markets Now */}
+      <MarketsNow currency={currency} />
+
+      {/* 5. Mizaan Edge: the Original, the latest analysis and the briefings */}
+      <section aria-labelledby="edge-section-heading" className="mb-10">
+        <SectionHead
+          id="edge-section-heading"
+          title="Mizaan Edge"
+          href="/analysis"
+          link="All analysis"
+        />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {original ? (
+            <div className="lg:col-span-5">
+              <OriginalCard original={original} />
+            </div>
+          ) : null}
+          <div className={original ? "lg:col-span-7" : "lg:col-span-12"}>
+            <EdgeBand heading={false} />
+            <ul className="text-ink-2 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
+              <li>
+                <Link href="/briefing" className="hover:text-brand">
+                  Morning Brief <span aria-hidden>→</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/briefing/evening" className="hover:text-brand">
+                  Evening Wrap <span aria-hidden>→</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/briefing/outlook" className="hover:text-brand">
+                  Weekly Outlook <span aria-hidden>→</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Regional rails */}
+      {home.regions.length > 0 ? (
+        <section
+          aria-labelledby="regions-heading"
+          className="border-hairline mb-10 border-t pt-8"
+        >
+          <SectionHead id="regions-heading" title="By region" />
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
+            {home.regions.map((r) => (
+              <RailColumn
+                key={r.rail.id}
+                title={r.rail.label}
+                href={`/region/${r.rail.id}`}
+                stories={r.stories}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* 7. Sector rails */}
+      {home.sectors.length > 0 ? (
+        <section
+          aria-labelledby="sectors-heading"
+          className="border-hairline mb-10 border-t pt-8"
+        >
+          <SectionHead id="sectors-heading" title="By sector" />
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
+            {home.sectors.map((r) => (
+              <RailColumn
+                key={r.rail.id}
+                title={r.rail.label}
+                href={r.rail.href}
+                stories={r.stories}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* 8. Deal rails */}
+      {home.deals.length > 0 ? (
+        <section
+          aria-labelledby="deals-heading"
+          className="border-hairline mb-10 border-t pt-8"
+        >
+          <SectionHead
+            id="deals-heading"
+            title="Deals"
+            href="/deals"
+            link="All deals"
+          />
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            {home.deals.map((r) => (
+              <RailColumn
+                key={r.rail.id}
+                title={r.rail.label}
+                href={`/news/section/${r.rail.id}`}
+                stories={r.stories}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* 9. Sports, business of sport first */}
+      {home.sports.length > 0 ? (
+        <section
+          aria-labelledby="sports-heading"
+          className="border-hairline mb-10 border-t pt-8"
+        >
+          <SectionHead
+            id="sports-heading"
+            title="Sports"
+            href="/news/section/sports"
+            link="All sports"
+          />
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {home.sports.map((c) => (
+              <StoryCard key={c.slug} cluster={c} variant="card" />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* 10. Calendars (stored data only) and 11. Trending */}
+      <div className="border-hairline mb-10 grid grid-cols-1 gap-8 border-t pt-8 lg:grid-cols-12">
+        <section aria-labelledby="calendar-heading" className="lg:col-span-6">
+          <SectionHead
+            id="calendar-heading"
+            title="Calendar"
+            href="/briefing/outlook"
+            link="Week ahead"
+          />
+          {earnings.length === 0 && ipos.length === 0 ? (
+            <p className="text-ink-3 text-[13px]">
+              The earnings and IPO calendars appear here once the data job has stored
+              them.
+            </p>
+          ) : (
+            <ul className="text-ink-2 space-y-1.5 text-[13px]">
+              {earnings.map((e) => (
+                <li key={`${e.symbol}-${e.date}`}>
+                  <span className="tnum text-ink-3">{dateLabel(e.date)}</span> ·
+                  Earnings ·{" "}
+                  <Link href={`/quote/${e.symbol}`} className="hover:text-brand">
+                    {e.symbol} {instrumentBySymbol(e.symbol)?.name ?? ""}
+                  </Link>
+                </li>
+              ))}
+              {ipos.map((i) => (
+                <li key={`${i.symbol ?? i.name}-${i.date}`}>
+                  <span className="tnum text-ink-3">{dateLabel(i.date)}</span> · IPO ·{" "}
+                  {i.name ?? i.symbol}
+                  {i.exchange ? ` (${i.exchange})` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-ink-4 mt-3 text-[11px]">
+            {calendar
+              ? `US listings · Source Finnhub · fetched ${formatAsOf(calendar.fetchedAt)}. `
+              : ""}
+            Economic data releases and GCC IPOs need a licensed calendar Mizaan does not
+            have yet.
+          </p>
+        </section>
+        {home.trending.length > 0 ? (
+          <section aria-labelledby="trending-heading" className="lg:col-span-6">
+            <SectionHead id="trending-heading" title="Trending" />
+            <ol className="space-y-2">
+              {home.trending.map((c, i) => (
+                <li key={c.slug} className="flex gap-3">
+                  <span className="tnum text-ink-3 w-5 shrink-0 text-[13px]">
+                    {i + 1}
+                  </span>
+                  <Link
+                    href={`/news/${c.slug}`}
+                    className="text-ink hover:text-brand text-[14px] leading-snug font-semibold"
+                  >
+                    {c.title}
+                    <span className="text-ink-3 ml-2 text-[12px] font-normal">
+                      {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <p className="text-ink-4 mt-3 text-[11px]">
+              Most widely covered in the last 24 hours.
+            </p>
+          </section>
+        ) : null}
+      </div>
+
+      {/* 12. Morning Brief sign-up */}
+      <section
+        aria-labelledby="newsletter-heading"
+        className="border-hairline mb-10 border-t pt-8"
+      >
+        <SectionHead id="newsletter-heading" title="The Morning Brief" />
+        <div className="max-w-[46ch]">
+          <NewsletterSignup source="home" />
+        </div>
+      </section>
+    </div>
+  );
+}

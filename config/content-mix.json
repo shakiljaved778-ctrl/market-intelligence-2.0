@@ -1,0 +1,27 @@
+{
+  "$comment": "Content mix (owner brief 2026-11-30, §5). Shares are percentages and must sum to 100. Change them here; no code change needed. backfill: where a short bucket's slots go, in order.",
+  "shares": {
+    "global": 50,
+    "qatar": 20,
+    "uae": 10,
+    "saudi": 10,
+    "mena": 10
+  },
+  "backfill": {
+    "qatar": ["uae", "saudi", "mena", "global"],
+    "uae": ["saudi", "qatar", "mena", "global"],
+    "saudi": ["uae", "qatar", "mena", "global"],
+    "mena": ["qatar", "uae", "saudi", "global"],
+    "global": ["qatar", "uae", "saudi", "mena"]
+  },
+  "freshness": {
+    "topStoriesMaxAgeHours": 6,
+    "homepageMaxAgeHours": 24
+  },
+  "breaking": {
+    "indexMovePct": 2,
+    "oilMovePct": 5,
+    "gccDealMinUsdBn": 1,
+    "maxAgeHours": 6
+  }
+}

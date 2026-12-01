@@ -1,4 +1,6 @@
 import { readCommodityRows, readCryptoRows, readFxRows } from "@/lib/market/levels";
+import { flag } from "@/lib/flags";
+import { selectMix } from "@/lib/news/mix";
 import { stampText } from "@/lib/market/provenance";
 import { readWire } from "@/lib/news/read";
 import {
@@ -93,13 +95,24 @@ export async function buildBriefing(
   // "the last 24 hours up to now".
   const isCurrent = now >= start && now < end + 86_400_000;
   const upper = isCurrent ? Math.max(end, now) : end;
-  const topStories = (await readWire())
-    .filter((c) => {
-      const t = Date.parse(c.eventTime);
-      return Number.isFinite(t) && t > start && t <= upper;
-    })
-    .slice(0, weekly ? 8 : 5)
-    .map((c) => ({ title: c.title, slug: c.slug, sourceCount: c.sourceCount }));
+  const inWindow = (await readWire()).filter((c) => {
+    const t = Date.parse(c.eventTime);
+    return Number.isFinite(t) && t > start && t <= upper;
+  });
+  const size = weekly ? 8 : 5;
+  // Global repositioning (Phase 3): the briefing's stories follow the content
+  // mix (config/content-mix.json); shortfalls are backfilled, never padded.
+  const chosen = flag("globalV2")
+    ? selectMix(
+        inWindow.filter((c) => c.section !== "eureka"),
+        size,
+      ).picks
+    : inWindow.slice(0, size);
+  const topStories = chosen.map((c) => ({
+    title: c.title,
+    slug: c.slug,
+    sourceCount: c.sourceCount,
+  }));
   return {
     date,
     slug: weekly ? `weekly-${date}` : date,

@@ -95,7 +95,7 @@ export function GET(request: Request) {
           </div>
         </div>
         <div style={{ color: "#868d98", fontSize: 20, fontFamily: "sans-serif" }}>
-          Signal-ranked market intelligence · computed rankings, cited sources.
+          Global markets and finance news · Gulf edge · cited sources.
         </div>
       </div>
     ),

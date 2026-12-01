@@ -1,4 +1,6 @@
 import { readWire } from "@/lib/news/read";
+import { flag } from "@/lib/flags";
+import { listAnalyses } from "@/lib/news/analyses";
 import { escapeXml } from "@/lib/rss";
 import { SITE_URL as SITE } from "@/lib/site";
 
@@ -16,6 +18,26 @@ export async function GET() {
   const recent = (await readWire())
     .filter((c) => now - new Date(c.eventTime).getTime() <= WINDOW_MS)
     .slice(0, 1000);
+
+  // Published analysis pieces from the same window (global repositioning).
+  const pieces = flag("globalV2")
+    ? (await listAnalyses(100)).filter(
+        (a) => now - Date.parse(a.createdAt) <= WINDOW_MS,
+      )
+    : [];
+  const analysisItems = pieces.map(
+    (a) => `  <url>
+    <loc>${SITE}/analysis/${a.slug}</loc>
+    <news:news>
+      <news:publication>
+        <news:name>Mizaan Intelligence</news:name>
+        <news:language>en</news:language>
+      </news:publication>
+      <news:publication_date>${new Date(a.createdAt).toISOString()}</news:publication_date>
+      <news:title>${escapeXml(a.title)}</news:title>
+    </news:news>
+  </url>`,
+  );
 
   const items = recent
     .map(
@@ -35,7 +57,7 @@ export async function GET() {
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
-${items}
+${[items, ...analysisItems].filter(Boolean).join("\n")}
 </urlset>`;
 
   return new Response(xml, {

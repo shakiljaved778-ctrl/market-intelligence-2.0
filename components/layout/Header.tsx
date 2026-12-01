@@ -59,21 +59,25 @@ export function Header({
           <Wordmark />
         </Link>
 
-        {/* Pill nav with mono labels — chrome, not data (desktop). */}
-        <nav
-          aria-label="Primary"
-          className="pill border-line bg-surface ml-2 hidden items-center border p-1 lg:flex"
-        >
-          {navItems().map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`pill text-text-mid hover:bg-raised hover:text-text-hi px-3 py-1.5 font-mono text-[12px] font-semibold whitespace-nowrap transition-colors ${"wide" in item && item.wide ? "hidden xl:inline-block" : ""}`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        {/* Pill nav with mono labels — chrome, not data (desktop). With the
+            global repositioning on, the section bar below the header
+            (SectionNav) is the primary navigation instead. */}
+        {flag("globalV2") ? null : (
+          <nav
+            aria-label="Primary"
+            className="pill border-line bg-surface ml-2 hidden items-center border p-1 lg:flex"
+          >
+            {navItems().map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`pill text-text-mid hover:bg-raised hover:text-text-hi px-3 py-1.5 font-mono text-[12px] font-semibold whitespace-nowrap transition-colors ${"wide" in item && item.wide ? "hidden xl:inline-block" : ""}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <div className="ml-auto flex items-center gap-2">
           <MarketStatus />

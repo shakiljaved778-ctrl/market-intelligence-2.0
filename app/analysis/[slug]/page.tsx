@@ -5,8 +5,12 @@ import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { CoverArt } from "@/components/news/CoverArt";
 import { readOriginal } from "@/lib/news/originals";
+import { readAnalysis } from "@/lib/news/analyses";
+import { AnalysisView } from "@/components/news/AnalysisView";
+import { readReactionRows } from "@/components/market/MarketReaction";
+import { getDisplayCurrency } from "@/lib/currency/server";
 import { relativeTime } from "@/lib/format/relative-time";
-import { canonical } from "@/lib/seo";
+import { analysisArticleLd, canonical, graph, ogImage } from "@/lib/seo";
 
 interface Params {
   params: Promise<{ slug: string }>;
@@ -15,7 +19,19 @@ interface Params {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const o = await readOriginal(slug);
-  if (!o) return { title: "Not found", robots: { index: false } };
+  if (!o) {
+    // A Mizaan Edge analysis piece (global repositioning Phase 4).
+    const a = await readAnalysis(slug);
+    if (!a) return { title: "Not found", robots: { index: false } };
+    const image = ogImage(a.title, "Mizaan Edge analysis");
+    return {
+      title: `${a.title} | Mizaan Edge`,
+      description: a.takeaways[0] ?? a.title,
+      alternates: { canonical: canonical(`/analysis/${a.slug}`) },
+      openGraph: { type: "article", title: a.title, images: [image] },
+      twitter: { card: "summary_large_image", title: a.title, images: [image] },
+    };
+  }
   return {
     title: `${o.title} | Mizaan Original`,
     description: o.dek,
@@ -37,10 +53,46 @@ const AST = new Intl.DateTimeFormat("en-GB", {
 export default async function OriginalPage({ params }: Params) {
   const { slug } = await params;
   const o = await readOriginal(slug);
-  if (!o) notFound();
+  if (!o) {
+    const a = await readAnalysis(slug);
+    if (!a) notFound();
+    const reactions = await readReactionRows(a.marketKeys, await getDisplayCurrency());
+    const ld = graph(
+      analysisArticleLd({
+        headline: a.title,
+        description: a.takeaways[0] ?? null,
+        path: `/analysis/${a.slug}`,
+        datePublished: a.createdAt,
+        sources: a.sources.map((x) => x.url).filter(Boolean),
+      }),
+    );
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }}
+        />
+        <AnalysisView a={a} reactions={reactions} />
+      </>
+    );
+  }
 
+  const ld = graph(
+    analysisArticleLd({
+      headline: o.title,
+      description: o.dek,
+      path: `/analysis/${o.slug}`,
+      datePublished: o.publishedAt,
+      sources: o.sources.map((x) => x.url).filter(Boolean),
+      imageUrl: o.coverUrl,
+    }),
+  );
   return (
     <div className="py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }}
+      />
       <figure className="mb-6">
         <div className="border-line bg-surface aspect-[16/6] w-full overflow-hidden rounded-[14px] border">
           <CoverArt
@@ -88,6 +140,14 @@ export default async function OriginalPage({ params }: Params) {
             Written by AI from the cited reports listed here — original text, not copied
             from any source, with every figure checked against those reports.
             Informational only, not investment advice; verify against the originals.
+          </p>
+          <p className="mt-3 text-[13px]">
+            <Link
+              href={`/corrections?url=${encodeURIComponent(canonical(`/analysis/${o.slug}`))}`}
+              className="text-ink-3 hover:text-brand"
+            >
+              Report an error
+            </Link>
           </p>
         </article>
         <aside className="lg:col-span-4">

@@ -1,3 +1,5 @@
+import { REGION_PAGES, SECTOR_RAILS } from "@/content/home-rails";
+import { listAnalyses } from "@/lib/news/analyses";
 import { INSTRUMENTS } from "@/content/instruments";
 import { flag } from "@/lib/flags";
 import { SERIES } from "@/lib/economy/series";
@@ -51,6 +53,21 @@ export async function sitemapUrls(name: SitemapName): Promise<UrlEntry[]> {
       // Listed only while its feature flag is on (it 404s otherwise).
       ...(flag("deals") ? ["/deals"] : []),
       ...(flag("calendar") ? ["/calendar"] : []),
+      // Trust pages (global repositioning §8.1).
+      "/editorial-standards",
+      "/ai-methodology",
+      "/data-sources",
+      "/disclaimer",
+      // Global repositioning pages (behind globalV2; 404 when it is off).
+      ...(flag("globalV2")
+        ? [
+            "/analysis",
+            "/briefing/evening",
+            "/briefing/outlook",
+            ...REGION_PAGES.map((r) => `/region/${r.id}`),
+            ...SECTOR_RAILS.map((r) => `/sector/${r.id}`),
+          ]
+        : []),
     ].map((p) => ({ loc: `${SITE}${p}`, lastmod: now }));
     const series = SERIES.filter((s) => s.groups.includes("macro")).map((s) => ({
       loc: `${SITE}/economy/indicator/${encodeURIComponent(s.id)}`,
@@ -71,10 +88,18 @@ export async function sitemapUrls(name: SitemapName): Promise<UrlEntry[]> {
   }
 
   if (name === "news-articles") {
-    return (await readWire()).map((c) => ({
+    const stories = (await readWire()).map((c) => ({
       loc: `${SITE}/news/${c.slug}`,
       lastmod: new Date(c.eventTime).toISOString(),
     }));
+    // Published Mizaan Edge analysis pieces (global repositioning Phase 4).
+    const pieces = flag("globalV2")
+      ? (await listAnalyses(500)).map((a) => ({
+          loc: `${SITE}/analysis/${a.slug}`,
+          lastmod: a.createdAt,
+        }))
+      : [];
+    return [...stories, ...pieces];
   }
 
   if (name === "quotes") {

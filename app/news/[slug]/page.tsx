@@ -17,6 +17,14 @@ import { formatMoney } from "@/lib/format/currency";
 import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
+import { flag } from "@/lib/flags";
+import { connectTheDots, storyImpact } from "@/lib/news/impact";
+import { REGION_RAILS, SECTOR_RAILS } from "@/content/home-rails";
+import { geoTags } from "@/lib/news/mix";
+import { wordCount } from "@/lib/providers/groq";
+import { mentionedMarkets } from "@/lib/market/reaction";
+import { itemsByKey } from "@/lib/market/markets-now-read";
+import { MarketReaction, readReactionRows } from "@/components/market/MarketReaction";
 import { CoverArt } from "@/components/news/CoverArt";
 import { StoryGallery } from "@/components/news/StoryGallery";
 import { isGccRegion, regionLabel } from "@/lib/curation/region";
@@ -92,6 +100,58 @@ export default async function ClusterPage({ params }: Params) {
     )
   ).filter((x): x is { symbol: string; priced: PricedQuote } => x !== null);
   const more = sectionWire.filter((c) => c.slug !== cluster.slug).slice(0, 4);
+
+  // Published / updated (global repositioning §5.3): when later reports
+  // joined the story, show its first publication time and how long ago it was
+  // last updated. The story's time is its newest report (lib/curation/cluster.ts).
+  const firstMs = Math.min(
+    ...members.map((m) => Date.parse(m.publishedAt)).filter(Number.isFinite),
+  );
+  const firstPublished =
+    flag("globalV2") &&
+    Number.isFinite(firstMs) &&
+    Date.parse(cluster.eventTime) - firstMs >= 5 * 60_000
+      ? new Date(firstMs).toISOString()
+      : null;
+
+  // Impact and "Connect the dots" (global repositioning §6.4): deterministic,
+  // from the ranking inputs and shared instruments, entities and topics.
+  const v2 = flag("globalV2");
+  const bigMove = instruments.reduce<number | null>(
+    (best, i) =>
+      best === null || Math.abs(i.priced.value.changePct) > Math.abs(best)
+        ? i.priced.value.changePct
+        : best,
+    null,
+  );
+  const impact =
+    v2 && ranking ? storyImpact(ranking, cluster.sourceCount, bigMove) : null;
+  // Evergreen explainers (Eureka) are not news: no dots to current stories.
+  const dots =
+    v2 && cluster.section !== "eureka" ? connectTheDots(cluster, await readWire()) : [];
+
+  // Region and sector tags and reading time (global repositioning §7.3):
+  // presentation of the deterministic geo tags and sector groupings.
+  const geo = v2 ? geoTags(cluster) : null;
+  const regionTags = geo
+    ? [geo.primary, ...geo.secondary].flatMap((b) =>
+        REGION_RAILS.filter((r) => r.bucket === b),
+      )
+    : [];
+  const sectorTags = v2 ? SECTOR_RAILS.filter((r) => r.match(cluster)) : [];
+  const words = wordCount([cluster.title, cluster.dek ?? "", body?.md ?? ""].join(" "));
+  const readingMin = Math.max(1, Math.round(words / 220));
+
+  // Market reaction (global repositioning §4.4): the benchmarks the story names
+  // (indices, oil, gold, yields, FX, crypto), from stored values only. Rows
+  // with no current value are left out rather than shown as a dash here.
+  const reactionItems = flag("globalV2")
+    ? itemsByKey(mentionedMarkets(cluster.section, cluster.title, cluster.dek))
+    : [];
+  const reactions = await readReactionRows(
+    reactionItems.map((i) => i.key),
+    currency,
+  );
 
   // NewsArticle + BreadcrumbList structured data (§6 SEO) — from our own fields.
   const jsonLd = graph(
@@ -187,8 +247,44 @@ export default async function ClusterPage({ params }: Params) {
         </div>
       </div>
 
+      {v2 ? (
+        <ul className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          {regionTags.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={`/region/${r.id}`}
+                className="border-hairline text-ink-2 hover:text-brand rounded-full border px-2 py-0.5"
+              >
+                {r.label}
+              </Link>
+            </li>
+          ))}
+          {sectorTags.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={r.href}
+                className="border-hairline text-ink-2 hover:text-brand rounded-full border px-2 py-0.5"
+              >
+                {r.label}
+              </Link>
+            </li>
+          ))}
+          <li className="text-ink-3">{readingMin} min read</li>
+        </ul>
+      ) : null}
+
       {ranking ? (
         <RankingExplainer breakdown={ranking} sourceCount={cluster.sourceCount} />
+      ) : null}
+
+      {impact ? (
+        <p className="text-ink-2 mt-2 text-[12px]">
+          <span className="border-hairline bg-surface text-ink mr-2 inline-block rounded-[4px] border px-1.5 py-0.5 text-[11px] font-medium">
+            Impact: {impact.level}
+          </span>
+          {impact.reason}.{" "}
+          <span className="text-ink-4">Computed from coverage and market data.</span>
+        </p>
       ) : null}
 
       {/* Editorial byline + visible published date in AST (§4 E-E-A-T). */}
@@ -202,7 +298,21 @@ export default async function ClusterPage({ params }: Params) {
         </Link>{" "}
         · AI-assisted summary from {cluster.sourceCount} cited{" "}
         {cluster.sourceCount === 1 ? "source" : "sources"} ·{" "}
-        <time dateTime={cluster.eventTime}>{formatAst(cluster.eventTime)} AST</time>
+        {firstPublished ? (
+          <>
+            Published{" "}
+            <time dateTime={firstPublished}>{formatAst(firstPublished)} AST</time> ·
+            Updated{" "}
+            <time
+              dateTime={cluster.eventTime}
+              title={`${formatAst(cluster.eventTime)} AST`}
+            >
+              {relativeTime(cluster.eventTime)}
+            </time>
+          </>
+        ) : (
+          <time dateTime={cluster.eventTime}>{formatAst(cluster.eventTime)} AST</time>
+        )}
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -221,6 +331,8 @@ export default async function ClusterPage({ params }: Params) {
           </Link>
         ))}
       </div>
+
+      <MarketReaction rows={reactions} />
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section className="lg:col-span-8">
@@ -355,6 +467,27 @@ export default async function ClusterPage({ params }: Params) {
                 <p className="text-ink-3 mt-2 text-[11px]">
                   Latest stored price; change versus the prior close.
                 </p>
+              </div>
+            ) : null}
+
+            {dots.length > 0 ? (
+              <div>
+                <h2 className="t-micro text-ink-3 mb-2.5">Connect the dots</h2>
+                <ul className="border-hairline divide-hairline divide-y border-t border-b">
+                  {dots.map((d) => (
+                    <li key={d.cluster.slug} className="py-2.5">
+                      <Link
+                        href={`/news/${d.cluster.slug}`}
+                        className="text-ink hover:text-brand block text-[14px] leading-snug font-semibold"
+                      >
+                        {d.cluster.title}
+                      </Link>
+                      <p className="text-ink-3 mt-1 text-[11px]">
+                        Linked by: {d.shared.join(", ")}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
 

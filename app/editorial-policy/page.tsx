@@ -54,6 +54,11 @@ export default function EditorialPolicyPage() {
         <Link href="/contact">contact us</Link>.
       </p>
 
+      <p>
+        The full standards — sourcing, verification, no fabrication and coverage balance
+        — are on the <Link href="/editorial-standards">editorial standards</Link> page.
+      </p>
+
       <h2>Independence and scope</h2>
       <p>
         Mizaan is informational only and does not provide investment advice, custody or

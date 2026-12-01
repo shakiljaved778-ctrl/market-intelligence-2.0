@@ -15,9 +15,15 @@ export default function AboutPage() {
     <Prose eyebrow={SITE.positioning} title={`About ${SITE.name}`}>
       <p>
         <strong>Mizaan</strong> — Arabic for <em>balance</em>, the scale — publishes{" "}
-        {SITE.positioning}. We don&rsquo;t compete with the wires on speed. We compete
-        on <strong>signal</strong>: which stories matter, which instruments they
-        concern, and how markets responded.
+        global markets, finance and investment news, with a Gulf edge. We don&rsquo;t
+        compete with the wires on speed. We compete on <strong>signal</strong>: which
+        stories matter, which instruments they concern, and how markets responded.
+      </p>
+      <p>
+        Mizaan is written for finance professionals (bankers, wealth managers, analysts,
+        investors and CFOs) and for anyone who follows markets. Stories come from the
+        United States, Europe, Asia and the Middle East, with dedicated coverage of the
+        Gulf: its economies, currencies, banks, companies and deals.
       </p>
 
       <h2>What we publish</h2>

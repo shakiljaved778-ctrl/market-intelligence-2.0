@@ -9,7 +9,7 @@ import type { WireCluster } from "@/lib/news/read";
  */
 export const ISSUE_SIZE = 5;
 export const ISSUE_MIN = 3;
-const FRESH_HOURS = 24;
+export const FRESH_HOURS = 24;
 const MAX_PER_SECTION = 2;
 
 export interface MorningIssue {

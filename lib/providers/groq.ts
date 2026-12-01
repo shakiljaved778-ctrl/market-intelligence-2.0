@@ -687,3 +687,59 @@ export async function generateOriginal(input: OriginalInput): Promise<Original |
   }
   return null;
 }
+
+/**
+ * Generic completion for additive pipelines (global repositioning Phase 4:
+ * Mizaan Edge analysis, lib/providers/groq-analysis.ts). Same models, pacing,
+ * daily-limit handling and retries as the briefs and the Original; each caller
+ * brings its own system prompt and checks. `accept` returns the problems with
+ * a draft (empty = accepted); one rewrite is requested with them, and the
+ * final draft is returned with whatever problems remain, so the caller decides
+ * whether to publish or hold it. Null when unconfigured or every model fails.
+ */
+export async function groqDraft(opts: {
+  system: string;
+  user: string;
+  maxTokens?: number;
+  accept: (text: string) => string[];
+}): Promise<{ text: string; model: string; problems: string[] } | null> {
+  if (!isGroqConfigured()) return null;
+  const facts: BriefInput = { title: "", section: "analysis" };
+  const models = modelsToTry();
+  for (const model of models) {
+    try {
+      let out = await callGroq(
+        model,
+        facts,
+        false,
+        undefined,
+        opts.system,
+        opts.user,
+        opts.maxTokens ?? 4000,
+      );
+      let problems = opts.accept(out.body);
+      if (problems.length > 0) {
+        out = await callGroq(
+          model,
+          facts,
+          false,
+          `Your draft has problems: ${problems.join("; ")}. Rewrite it without them, keeping the same format.`,
+          opts.system,
+          opts.user,
+          opts.maxTokens ?? 4000,
+        );
+        problems = opts.accept(out.body);
+      }
+      return { text: out.body, model: out.model, problems };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (TRY_NEXT_MODEL.test(msg) && model !== models[models.length - 1]) {
+        console.warn(`[groq] draft: model ${model} unavailable (${msg}), trying next`);
+        continue;
+      }
+      console.warn("[groq] draft failed:", msg);
+      return null;
+    }
+  }
+  return null;
+}

@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { buildHomeV2, TOP_COUNT } from "./home-v2";
+import type { WireCluster } from "./read";
+
+const NOW = Date.parse("2026-11-30T12:00:00Z");
+let n = 0;
+const s = (over: Partial<WireCluster>, hoursAgo = 1): WireCluster =>
+  ({
+    slug: `s${++n}`,
+    title: `Story ${n}`,
+    dek: null,
+    section: "markets",
+    region: "GLOBAL",
+    tickers: [],
+    topics: [],
+    entities: [],
+    sourceCount: 1,
+    importanceScore: 1 / n,
+    eventTime: new Date(NOW - hoursAgo * 3_600_000).toISOString(),
+    ...over,
+  }) as WireCluster;
+
+describe("homepage v2", () => {
+  const wire = [
+    ...Array.from({ length: 6 }, () => s({})),
+    ...Array.from({ length: 4 }, () => s({ region: "QA" })),
+    s({ region: "AE" }),
+    s({ region: "SA" }),
+    s({ region: "KW" }),
+    s({ section: "economy", topics: ["inflation"] }),
+    s({ section: "privateequity" }, 100),
+    s({ section: "sports", topics: ["sports_business"] }),
+    s({ section: "sports" }),
+    s({}, 40), // too old for top slots and rails
+    s({ section: "eureka" }),
+  ];
+  const home = buildHomeV2(wire, { now: NOW });
+
+  it("fills the lead and four top stories under the mix", () => {
+    expect(home.lead).not.toBeNull();
+    expect(home.top).toHaveLength(TOP_COUNT);
+    const buckets = [home.lead!, ...home.top].map((c) => home.bucketOf.get(c));
+    expect(buckets).toContain("global");
+    expect(buckets.some((b) => b !== "global")).toBe(true);
+  });
+
+  it("shows every story once across the page", () => {
+    const all = [
+      home.lead!,
+      ...home.top,
+      ...home.regions.flatMap((r) => r.stories),
+      ...home.sectors.flatMap((r) => r.stories),
+      ...home.deals.flatMap((r) => r.stories),
+      ...home.sports,
+      ...home.trending,
+    ].map((c) => c.slug);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("never shows a story older than the homepage window in rails or top slots", () => {
+    const old = wire.find(
+      (c) => c.eventTime === new Date(NOW - 40 * 3_600_000).toISOString(),
+    )!;
+    const shown = [home.lead, ...home.top, ...home.regions.flatMap((r) => r.stories)];
+    expect(shown.map((c) => c?.slug)).not.toContain(old.slug);
+  });
+
+  it("deal rails keep their section window; sports puts the business of sport first", () => {
+    expect(home.deals.map((d) => d.rail.id)).toContain("privateequity");
+    expect(home.sports[0]?.topics).toContain("sports_business");
+  });
+
+  it("an editor's pick keeps the lead", () => {
+    const pick = s({ region: "QA" }, 2);
+    const h = buildHomeV2([...wire, pick], {
+      now: NOW,
+      featured: { cluster: pick, label: "Editor's pick" },
+    });
+    expect(h.lead?.slug).toBe(pick.slug);
+    expect(h.leadLabel).toBe("Editor's pick");
+    expect(h.top).toHaveLength(TOP_COUNT);
+  });
+
+  it("omits empty rails rather than padding them", () => {
+    expect(home.regions.every((r) => r.stories.length > 0)).toBe(true);
+  });
+});

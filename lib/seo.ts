@@ -149,6 +149,36 @@ export function newsArticleLd(a: NewsArticleInput): Record<string, unknown> {
   };
 }
 
+/**
+ * An AI-written analysis or overview (global repositioning §8.2): schema.org
+ * AnalysisNewsArticle, a NewsArticle subtype, at its /analysis URL.
+ */
+export function analysisArticleLd(a: {
+  headline: string;
+  description?: string | null;
+  path: string;
+  datePublished: string;
+  sources: string[];
+  imageUrl?: string | null;
+}): Record<string, unknown> {
+  const url = canonical(a.path);
+  return {
+    "@type": ["NewsArticle", "AnalysisNewsArticle"],
+    headline: a.headline,
+    ...(a.description ? { description: a.description } : {}),
+    datePublished: a.datePublished,
+    dateModified: a.datePublished,
+    articleSection: "Analysis",
+    url,
+    mainEntityOfPage: url,
+    isAccessibleForFree: true,
+    image: [a.imageUrl ?? ogImage(a.headline, "analysis")],
+    author: { "@id": `${SITE_URL}/#organization` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    ...(a.sources.length > 0 ? { isBasedOn: a.sources } : {}),
+  };
+}
+
 export interface CorporationInput {
   name: string;
   ticker: string;

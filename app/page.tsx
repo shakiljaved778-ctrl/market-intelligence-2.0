@@ -28,6 +28,8 @@ import { liveEditorialIds } from "@/content/editorial";
 import { buildHomepage, photoFirst, withUniqueCovers } from "@/lib/news/homepage";
 import { listRecaps } from "@/lib/narrative/read";
 import { readGccIndices, type IndexLevel } from "@/lib/market/indices";
+import { HomeV2 } from "@/components/home/HomeV2";
+import { flag } from "@/lib/flags";
 
 function StatTile({
   value,
@@ -115,6 +117,12 @@ const DAY_MS = 86_400_000;
 export const metadata = { alternates: { canonical: canonical("/") } };
 
 export default async function BoardPage() {
+  // Global repositioning (Phase 5): the new homepage, behind the globalV2
+  // kill switch; with it off, the page below is unchanged.
+  if (flag("globalV2")) {
+    const [currency, clusters] = await Promise.all([getDisplayCurrency(), readWire()]);
+    return <HomeV2 clusters={clusters} currency={currency} />;
+  }
   const [currency, clusters, summary, allVideos] = await Promise.all([
     getDisplayCurrency(),
     readWire(),

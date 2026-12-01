@@ -1,0 +1,169 @@
+import {
+  REGION_RAILS,
+  SECTOR_RAILS,
+  type RegionRail,
+  type SectorRail,
+} from "@/content/home-rails";
+import { maxAgeHours } from "@/lib/curation/freshness";
+import { visibleSections } from "@/lib/curation/section";
+import {
+  geoTags,
+  logDeviations,
+  MIX_CONFIG,
+  mixedTop,
+  withinHours,
+  type Bucket,
+  type MixConfig,
+} from "@/lib/news/mix";
+import type { WireCluster } from "@/lib/news/read";
+
+/**
+ * Homepage v2 (global repositioning Phase 5, brief §7.1). PURE: from the
+ * ranked wire to every story slot, in page order, each story once:
+ *
+ *  3. lead + TOP_COUNT top stories — the content mix (6 h, then up to 24 h);
+ *     a current editor's pick keeps the lead;
+ *  6. regional rails (Global, Qatar, UAE, Saudi, Middle East) by primary geo tag;
+ *  7. sector rails (Banking & Finance, Energy & Commodities, Companies &
+ *     Earnings, Economy & Policy, Tech & AI);
+ *  8. deal rails (Private Equity, Investment Banking, Venture Capital);
+ *  9. Sports, business-of-sport first;
+ * 11. Trending: the most widely covered stories not shown above.
+ *
+ * Rails 6, 7 and 11 use the homepage window (24 h); deal rails reach back
+ * DEAL_MAX_AGE_H (deal news is rarer) and Sports keeps its section window. A
+ * rail with nothing fresh is omitted — never padded with older stories.
+ */
+export const TOP_COUNT = 4;
+export const RAIL_SIZE = 4;
+export const DEAL_RAIL_SIZE = 3;
+export const SPORTS_SIZE = 4;
+export const TRENDING_SIZE = 5;
+/** Deal news is rarer: deal rails reach back a week (as the earlier Deals band did). */
+export const DEAL_MAX_AGE_H = 168;
+
+export const DEAL_SECTIONS: readonly { id: string; label: string }[] = [
+  { id: "privateequity", label: "Private Equity" },
+  { id: "ibanking", label: "Investment Banking" },
+  { id: "venture", label: "Venture Capital" },
+];
+
+export interface Rail<R> {
+  rail: R;
+  stories: WireCluster[];
+}
+
+export interface HomeV2 {
+  lead: WireCluster | null;
+  leadLabel: string | null;
+  top: WireCluster[];
+  bucketOf: Map<WireCluster, Bucket>;
+  regions: Rail<RegionRail>[];
+  sectors: Rail<SectorRail>[];
+  deals: Rail<{ id: string; label: string }>[];
+  sports: WireCluster[];
+  trending: WireCluster[];
+}
+
+const HOUR = 3_600_000;
+const ageH = (c: WireCluster, now: number) => (now - Date.parse(c.eventTime)) / HOUR;
+
+export function buildHomeV2(
+  ranked: WireCluster[],
+  opts: {
+    now: number;
+    featured?: { cluster: WireCluster; label: string } | null;
+    config?: MixConfig;
+  },
+): HomeV2 {
+  const cfg = opts.config ?? MIX_CONFIG;
+  const now = opts.now;
+  const visible = new Set(visibleSections().map((s) => s.id));
+  const pool = ranked.filter((c) => visible.has(c.section) && c.section !== "eureka");
+  const used = new Set<string>();
+  const fresh = (c: WireCluster) => !used.has(c.slug);
+  const take = (list: WireCluster[]) => {
+    for (const c of list) used.add(c.slug);
+    return list;
+  };
+
+  const pick =
+    opts.featured &&
+    ageH(opts.featured.cluster, now) <= cfg.freshness.homepageMaxAgeHours
+      ? opts.featured
+      : null;
+  const preplaced: Bucket[] = pick ? [geoTags(pick.cluster).primary] : [];
+  const mixed = mixedTop(
+    pool.filter((c) => c.slug !== pick?.cluster.slug),
+    TOP_COUNT + (pick ? 0 : 1),
+    { now, preplaced, config: cfg },
+  );
+  logDeviations("home top", mixed.deviations);
+  const lead = pick?.cluster ?? mixed.picks[0] ?? null;
+  const top = take(
+    pick ? mixed.picks.slice(0, TOP_COUNT) : mixed.picks.slice(1, TOP_COUNT + 1),
+  );
+  if (lead) used.add(lead.slug);
+
+  const day = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now);
+  const regions = REGION_RAILS.map((rail) => ({
+    rail,
+    stories: take(
+      day
+        .filter((c) => fresh(c) && geoTags(c).primary === rail.bucket)
+        .slice(0, RAIL_SIZE),
+    ),
+  })).filter((r) => r.stories.length > 0);
+
+  const sectors = SECTOR_RAILS.map((rail) => ({
+    rail,
+    stories: take(day.filter((c) => fresh(c) && rail.match(c)).slice(0, RAIL_SIZE)),
+  })).filter((r) => r.stories.length > 0);
+
+  const sectionWindow = (id: string) => (c: WireCluster) => {
+    const h = maxAgeHours(id);
+    return h === null || ageH(c, now) <= h;
+  };
+  const deals = DEAL_SECTIONS.map((rail) => ({
+    rail,
+    stories: take(
+      pool
+        .filter(
+          (c) => fresh(c) && c.section === rail.id && ageH(c, now) <= DEAL_MAX_AGE_H,
+        )
+        .slice(0, DEAL_RAIL_SIZE),
+    ),
+  })).filter((r) => r.stories.length > 0);
+
+  const sportsPool = pool.filter(
+    (c) => fresh(c) && c.section === "sports" && sectionWindow("sports")(c),
+  );
+  const sports = take(
+    [
+      ...sportsPool.filter((c) => c.topics.includes("sports_business")),
+      ...sportsPool.filter((c) => !c.topics.includes("sports_business")),
+    ].slice(0, SPORTS_SIZE),
+  );
+
+  const trending = take(
+    day
+      .filter(fresh)
+      .sort(
+        (a, b) =>
+          b.sourceCount - a.sourceCount || b.importanceScore - a.importanceScore,
+      )
+      .slice(0, TRENDING_SIZE),
+  );
+
+  return {
+    lead,
+    leadLabel: pick?.label ?? null,
+    top,
+    bucketOf: mixed.bucketOf,
+    regions,
+    sectors,
+    deals,
+    sports,
+    trending,
+  };
+}
