@@ -128,3 +128,37 @@ describe("ProviderRegistry", () => {
     expect(registry.breakerState("mixed", "candles").openUntil).toBe(0);
   });
 });
+
+describe("crypto symbols", () => {
+  const isCrypto = (s: string) => s === "BTC";
+
+  it("are priced only by a crypto provider, never a same-ticker fund", async () => {
+    const equities = new FakeProvider("finnhub", "answer");
+    const coins = new FakeProvider("coingecko", "answer", ["quote", "crypto"]);
+    const registry = new ProviderRegistry([equities, coins], Date.now, { isCrypto });
+    const q = await registry.quote("BTC");
+    expect(q?.provider).toBe("coingecko");
+    expect(equities.quoteCalls).toBe(0);
+  });
+
+  it("get no price at all when no crypto provider answers", async () => {
+    const equities = new FakeProvider("finnhub", "answer");
+    const coins = new FakeProvider("coingecko", "null", ["quote", "crypto"]);
+    const registry = new ProviderRegistry([equities, coins], Date.now, { isCrypto });
+    expect(await registry.quote("BTC")).toBeNull();
+    expect(equities.quoteCalls).toBe(0);
+  });
+
+  it("leave other symbols on the usual order", async () => {
+    const equities = new FakeProvider("finnhub", "answer");
+    const coins = new FakeProvider("coingecko", "answer", ["quote", "crypto"]);
+    const registry = new ProviderRegistry([equities, coins], Date.now, { isCrypto });
+    expect((await registry.quote("SPY"))?.provider).toBe("finnhub");
+  });
+
+  it("the production registry treats BTC and ETH as crypto", async () => {
+    const { instrumentBySymbol } = await import("@/content/instruments");
+    expect(instrumentBySymbol("BTC")?.assetClass).toBe("crypto");
+    expect(instrumentBySymbol("ETH")?.assetClass).toBe("crypto");
+  });
+});

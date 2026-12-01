@@ -24,6 +24,7 @@ export class FixtureProvider implements MarketDataProvider {
     "profile",
     "search",
     "fundamentals",
+    "crypto", // demo-only sample prices cover the crypto rows too
   ];
   readonly budget: ProviderBudget = {};
 

@@ -37,13 +37,28 @@ interface BreakerState {
   halfOpen: boolean;
 }
 
+export interface RegistryOptions {
+  /**
+   * Symbols that are crypto assets. They resolve ONLY through providers that
+   * declare the "crypto" capability (CoinGecko): Finnhub answers "BTC", "ETH"
+   * and "XRP" with US-listed funds that share the ticker, which were stored and
+   * shown as Bitcoin at $25.75, Ethereum at $15.55 and XRP at $10.32 (QA,
+   * 2026-12-01; owner-approved fix).
+   */
+  isCrypto?: (symbol: string) => boolean;
+}
+
 export class ProviderRegistry {
   private breakers = new Map<string, BreakerState>();
+  private readonly isCrypto: (symbol: string) => boolean;
 
   constructor(
     private readonly providers: readonly MarketDataProvider[],
     private readonly now: () => number = Date.now,
-  ) {}
+    options: RegistryOptions = {},
+  ) {
+    this.isCrypto = options.isCrypto ?? (() => false);
+  }
 
   private breaker(id: string): BreakerState {
     let b = this.breakers.get(id);
@@ -84,11 +99,16 @@ export class ProviderRegistry {
     }
   }
 
-  /** Ordered providers that declare `cap`, are configured, and are not tripped. */
-  private candidates(cap: Capability): MarketDataProvider[] {
+  /**
+   * Ordered providers that declare `cap`, are configured, and are not tripped.
+   * For a crypto symbol, only providers that also declare "crypto".
+   */
+  private candidates(cap: Capability, symbol?: string): MarketDataProvider[] {
+    const cryptoOnly = symbol !== undefined && this.isCrypto(symbol);
     return this.providers.filter(
       (p) =>
         p.capabilities.includes(cap) &&
+        (!cryptoOnly || p.capabilities.includes("crypto")) &&
         p.isConfigured() &&
         this.available(breakerKey(p.id, cap)),
     );
@@ -96,10 +116,11 @@ export class ProviderRegistry {
 
   private async resolve<T>(
     cap: Capability,
+    symbol: string,
     op: (p: MarketDataProvider) => Promise<T | null>,
     isAnswer: (value: T | null) => boolean,
   ): Promise<T | null> {
-    for (const provider of this.candidates(cap)) {
+    for (const provider of this.candidates(cap, symbol)) {
       try {
         const value = await op(provider);
         this.recordSuccess(breakerKey(provider.id, cap));
@@ -115,6 +136,7 @@ export class ProviderRegistry {
   quote(symbol: string): Promise<Quote | null> {
     return this.resolve<Quote>(
       "quote",
+      symbol,
       (p) => p.quote(symbol),
       (v) => v !== null,
     );
@@ -123,6 +145,7 @@ export class ProviderRegistry {
   profile(symbol: string): Promise<CompanyProfile | null> {
     return this.resolve<CompanyProfile>(
       "profile",
+      symbol,
       (p) => p.profile(symbol),
       (v) => v !== null,
     );
@@ -131,6 +154,7 @@ export class ProviderRegistry {
   fundamentals(symbol: string): Promise<Fundamentals | null> {
     return this.resolve<Fundamentals>(
       "fundamentals",
+      symbol,
       (p) => (p.fundamentals ? p.fundamentals(symbol) : Promise.resolve(null)),
       (v) => v !== null,
     );
@@ -144,7 +168,7 @@ export class ProviderRegistry {
     symbol: string,
     range: Range,
   ): Promise<{ candles: Candle[]; provider: string } | null> {
-    for (const provider of this.candidates("candles")) {
+    for (const provider of this.candidates("candles", symbol)) {
       try {
         const candles = await provider.candles(symbol, range);
         this.recordSuccess(breakerKey(provider.id, "candles"));
@@ -161,6 +185,7 @@ export class ProviderRegistry {
   async candles(symbol: string, range: Range): Promise<Candle[]> {
     const result = await this.resolve<Candle[]>(
       "candles",
+      symbol,
       (p) => p.candles(symbol, range),
       (v) => Array.isArray(v) && v.length > 0,
     );
