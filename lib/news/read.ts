@@ -23,6 +23,7 @@ import { cleanText } from "@/lib/curation/normalize";
 import { HashEmbedder } from "@/lib/curation/embed";
 import { demoNow, shiftFixtureDate } from "@/lib/demo/clock";
 import { titleSimilarity, DEFAULT_JACCARD_THRESHOLD } from "@/lib/curation/dedupe";
+import { dekRepeatsHeadline, displayHeadline } from "@/lib/news/headline";
 import { runPipeline, type SluggedCluster } from "@/lib/curation/pipeline";
 import {
   computeImportance,
@@ -50,6 +51,16 @@ import {
  */
 /** A ranked cluster enriched with its editorial section + cover image. */
 export interface WireCluster extends SluggedCluster {
+  /**
+   * The source's own headline (stored, untouched). `title` is what readers
+   * see: the same text when it meets the headline rule, else its checked short
+   * form or a trimmed form (lib/news/headline.ts). Logic that classifies a
+   * story reads `sourceTitle ?? title`.
+   */
+  sourceTitle?: string;
+  /** AI short headline and the source headline it was made from. */
+  shortTitle?: string | null;
+  shortTitleFor?: string | null;
   section: string;
   /** GCC country, "GCC", or "GLOBAL" (lib/curation/region.ts). */
   region: Region;
@@ -203,6 +214,11 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
       sourceRegion: sourceRegion(row.primarySourceId),
     }),
     dek: row.primaryDek === null ? null : cleanText(row.primaryDek),
+    shortTitle: row.shortTitle ?? null,
+    shortTitleFor:
+      row.shortTitleFor === null || row.shortTitleFor === undefined
+        ? null
+        : cleanText(row.shortTitleFor),
     imageUrl: row.imageUrl,
     imageCredit: row.imageCredit,
   };
@@ -499,6 +515,27 @@ async function readWireRows(): Promise<DbWireRow[] | null> {
 }
 
 /**
+ * What readers see (owner rule, 2026-12-01): the headline within the rule —
+ * the checked AI short form or a trimmed one — and no summary line that only
+ * repeats the headline. Applied after every filter, which read the source
+ * headline; the source headline stays on the story as `sourceTitle`.
+ */
+function presented(l: LoadedCluster): LoadedCluster {
+  const c = l.cluster;
+  const source = c.sourceTitle ?? c.title;
+  const title = displayHeadline(
+    source,
+    { text: c.shortTitle ?? null, madeFor: c.shortTitleFor ?? null },
+    c.dek,
+  );
+  const dek =
+    dekRepeatsHeadline(source, c.dek) || dekRepeatsHeadline(title, c.dek)
+      ? null
+      : c.dek;
+  return { ...l, cluster: { ...c, sourceTitle: source, title, dek } };
+}
+
+/**
  * Load the whole ranked wire once per request (React `cache` dedupes the calls
  * from readWire / readCluster / readSectionSummaries in a single render).
  *
@@ -534,7 +571,7 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
   }
 
   if (live.length === 0 && isDemoMode())
-    return (await computeDemoWire()).filter(isAllowedStory);
+    return (await computeDemoWire()).filter(isAllowedStory).map(presented);
 
   const liveSlugs = new Set(live.map((l) => l.cluster.slug));
   const [eureka, editorial] = await Promise.all([
@@ -552,7 +589,8 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
     ]
       .filter(isSubstantive)
       .filter(isAllowedStory)
-      .sort(byImportance),
+      .sort(byImportance)
+      .map(presented),
   );
 });
 

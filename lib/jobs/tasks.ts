@@ -1079,6 +1079,14 @@ export async function clusterTask(): Promise<JobSummary> {
         console.error("[cluster] Mizaan Original failed:", err);
       }
     }
+    // Short headlines (owner rule, 2026-12-01: at most 12 words). Additive and
+    // self-contained (lib/jobs/headlines.ts); a failure never stops the job.
+    try {
+      const { headlineTask } = await import("@/lib/jobs/headlines");
+      console.log(`[cluster] headlines: ${await headlineTask()}`);
+    } catch (err) {
+      console.error("[cluster] headlines failed:", err);
+    }
     // Mizaan Edge analysis (global repositioning Phase 4, owner decision
     // 2026-11-30): 2-4 verified pieces a day, alongside the Original. Additive
     // and self-contained (lib/jobs/analysis.ts); a failure never stops the job.

@@ -1,4 +1,9 @@
 import {
+  HEADLINE_MAX_CHARS,
+  HEADLINE_MAX_WORDS,
+  withinHeadlineLimit,
+} from "@/lib/news/headline";
+import {
   dropSentencesWith,
   originalExclusions,
   speculativePhrases,
@@ -486,8 +491,11 @@ export function verifyAnalysis(
       dropped: forecasts,
     };
 
-  if (parsed.title.split(/\s+/).length > 16)
-    issues.push("headline longer than 16 words");
+  // Site headline rule (owner, 2026-12-01; lib/news/headline.ts).
+  if (!withinHeadlineLimit(parsed.title))
+    issues.push(
+      `headline longer than ${HEADLINE_MAX_WORDS} words or ${HEADLINE_MAX_CHARS} characters`,
+    );
   if (parsed.takeaways.length !== 3)
     issues.push(`needs exactly 3 takeaways (has ${parsed.takeaways.length})`);
   for (const h of requiredHeadings(ctx.lens))

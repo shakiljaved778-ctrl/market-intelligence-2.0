@@ -38,6 +38,9 @@ export interface DbWireRow {
   primaryDek: string | null;
   /** AI-written brief persisted by the cluster job, if generated. */
   brief: { md: string; model: string } | null;
+  /** AI short headline and the source headline it was made from (2026-12-01). */
+  shortTitle?: string | null;
+  shortTitleFor?: string | null;
   /** Pexels cover photo persisted by the cluster job, if resolved. */
   imageUrl: string | null;
   imageCredit: { credit: string; creditUrl: string } | null;
@@ -147,6 +150,8 @@ async function readClusters(filter: {
       sourceCount: clusters.sourceCount,
       briefMd: clusters.briefMd,
       briefModel: clusters.briefModel,
+      shortTitle: clusters.shortTitle,
+      shortTitleFor: clusters.shortTitleFor,
       coverUrl: clusters.coverUrl,
       coverCredit: clusters.coverCredit,
       coverCreditUrl: clusters.coverCreditUrl,
@@ -219,6 +224,8 @@ async function readClusters(filter: {
       primarySourceId: primary.sourceSlug,
       primaryDek: primary.dek,
       brief: c.briefMd ? { md: c.briefMd, model: c.briefModel ?? "groq" } : null,
+      shortTitle: c.shortTitle ?? null,
+      shortTitleFor: c.shortTitleFor ?? null,
       imageUrl: c.coverUrl ?? null,
       imageCredit: c.coverUrl
         ? {
