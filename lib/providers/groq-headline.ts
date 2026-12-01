@@ -1,3 +1,4 @@
+import { cleanText } from "@/lib/curation/normalize";
 import { groqDraft } from "@/lib/providers/groq";
 import {
   SHORT_HEADLINE_TARGET_WORDS,
@@ -22,10 +23,14 @@ export interface HeadlineSource {
 
 const SYSTEM = [
   "You shorten news headlines for a global finance news site.",
-  `For each numbered headline, write ONE shorter headline of at most ${SHORT_HEADLINE_TARGET_WORDS} words that keeps its main fact.`,
+  `For each numbered item, write ONE shorter headline of at most ${SHORT_HEADLINE_TARGET_WORDS} words.`,
+  "Keep the headline's own subject and main fact: shorten it, do not replace it with a different detail from the summary.",
+  "Keep the key figure and the date when the headline has them (an amount, a percentage, 'on November 27'), so two similar stories stay distinct; drop secondary detail instead.",
   "Use only facts in that item's headline and summary: no new names, numbers, dates, causes or outcomes, and keep the direction of any move.",
   'You may shorten names: "Fed" for the Federal Reserve, "US" for the United States, "SEC", "ECB", "IMF".',
-  "Sentence case (capitalise only the first word and proper names); no clickbait, no question, no quotes, no full stop at the end, no emojis.",
+  "Write a grammatical headline: keep commas between names and keep small words (in, of, by, and) that the meaning needs.",
+  "Sentence case: capitalise only the first word and proper names, even when the source capitalises every word.",
+  "No clickbait, no question, no quotes, no full stop at the end, no emojis.",
   "Output exactly one line per item, in order, formatted 'N. headline', and nothing else.",
 ].join(" ");
 
@@ -33,7 +38,7 @@ function userPrompt(items: readonly HeadlineSource[]): string {
   return items
     .map(
       (it, i) =>
-        `${i + 1}. Headline: ${cleanHeadline(it.title)}${it.dek ? `\n   Summary: ${cleanHeadline(it.dek).slice(0, 400)}` : ""}`,
+        `${i + 1}. Headline: ${cleanHeadline(cleanText(it.title))}${it.dek ? `\n   Summary: ${cleanHeadline(cleanText(it.dek)).slice(0, 400)}` : ""}`,
     )
     .join("\n");
 }

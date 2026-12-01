@@ -37,6 +37,14 @@ describe("headline rule", () => {
     );
   });
 
+  it("the trim drops bracketed acronyms and the year before cutting words", () => {
+    expect(
+      trimHeadline(
+        "Result of the Overnight Variable Rate Repo (VRR) auction held on November 30, 2026",
+      ),
+    ).toBe("Result of the Overnight Variable Rate Repo auction held on November 30");
+  });
+
   it("a checked AI short headline is shown for a long source headline", () => {
     const short = {
       text: "Fed lets banks use intermediaries for FedNow payments",
@@ -80,6 +88,54 @@ describe("AI short headline checks", () => {
     expect(shortHeadlineIssues("Will FedNow change banking?", src).join()).toContain(
       "question",
     );
+  });
+});
+
+describe("sentence case", () => {
+  it("rejects a title-cased rewrite but keeps proper names", () => {
+    const src = {
+      title: "QNB Group Named Best Private Bank in the Middle East by Global Finance",
+    };
+    expect(
+      shortHeadlineIssues(
+        "QNB Group Named Best Private Bank Middle East Global Finance",
+        src,
+      ).join(),
+    ).toContain("sentence case");
+    expect(
+      shortHeadlineIssues("QNB Group named best private bank in Middle East", src),
+    ).toEqual([]);
+  });
+});
+
+describe("what keeps similar stories distinct", () => {
+  it("a short headline keeps the source's date and amount", () => {
+    const rbi = {
+      title:
+        "RBI to conduct Second Overnight Variable Rate Repo (VRR) auction under LAF on November 30, 2026",
+    };
+    expect(
+      shortHeadlineIssues("RBI to conduct second overnight VRR auction", rbi).join(),
+    ).toContain("date");
+    expect(
+      shortHeadlineIssues(
+        "RBI to hold second overnight VRR auction on November 30",
+        rbi,
+      ),
+    ).toEqual([]);
+    const auction = {
+      title:
+        "Underwriting Auction for sale of Government Securities for &#8377;33,000 crore on November 27, 2026",
+    };
+    expect(
+      shortHeadlineIssues(
+        "Underwriting auction for government securities on November 27",
+        auction,
+      ).join(),
+    ).toContain("amount");
+    expect(
+      shortHeadlineIssues("₹33,000 crore securities auction on November 27", auction),
+    ).toEqual([]);
   });
 });
 

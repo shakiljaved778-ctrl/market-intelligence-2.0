@@ -1,4 +1,5 @@
 import { checkExclusion } from "@/lib/curation/exclusions";
+import { cleanText } from "@/lib/curation/normalize";
 
 /**
  * Headline rule (owner decision, 2026-12-01 — "keep the headlines crisp and
@@ -19,6 +20,9 @@ export const HEADLINE_MAX_CHARS = 80;
 export const SHORT_HEADLINE_TARGET_WORDS = 10;
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
+
+const MONTHS =
+  "January|February|March|April|May|June|July|August|September|October|November|December";
 
 /** Trademark marks and doubled spaces add length and nothing else. */
 export function cleanHeadline(s: string): string {
@@ -48,7 +52,13 @@ const DANGLING = new Set(
  * connecting word, with an ellipsis to show it was cut.
  */
 export function trimHeadline(raw: string): string {
-  const t = cleanHeadline(raw);
+  const full = cleanHeadline(raw);
+  if (withinHeadlineLimit(full)) return full;
+  // First drop what adds length but no meaning: a bracketed acronym after its
+  // spelled-out name ("Variable Rate Repo (VRR)") and the year after a date.
+  const t = full
+    .replace(/\s*\((?:[A-Z][A-Za-z0-9&-]{1,7})\)/g, "")
+    .replace(new RegExp(`\\b((?:${MONTHS})\\s+\\d{1,2}),\\s*\\d{4}\\b`, "gi"), "$1");
   if (withinHeadlineLimit(t)) return t;
   for (const sep of [" — ", " – ", " - ", ": ", "; ", ", "]) {
     const i = t.indexOf(sep);
@@ -122,6 +132,21 @@ const ALIASES: Record<string, string[]> = {
 const FACT_WORDS =
   /^(rise|rises|rose|risen|gain|gains|gained|jump|jumps|jumped|surge|surges|surged|climb|climbs|climbed|soar|soars|soared|rally|rallies|rallied|fall|falls|fell|fallen|drop|drops|dropped|slump|slumps|slumped|plunge|plunges|plunged|sink|sinks|sank|cut|cuts|hike|hikes|hiked|raise|raises|raised|lower|lowers|lowered|record|beat|beats|miss|misses|missed|loss|losses|profit|profits|bankrupt|bankruptcy|fraud|ban|bans|banned|sues|sued|fine|fined|fines|approve|approves|approved|reject|rejects|rejected|halt|halts|halted|delay|delays|delayed)$/;
 
+/** "November 27" or "27 November" in a headline. */
+const DATE_RE = new RegExp(
+  `\\b(?:(?:${MONTHS})\\s+\\d{1,2}|\\d{1,2}\\s+(?:${MONTHS}))\\b`,
+  "i",
+);
+/** A money amount: "$4.5 billion", "₹33,000 crore", "QAR 2bn". */
+const AMOUNT_RE = /(?:[$€£¥₹]|\b(?:USD|QAR|SAR|AED|EUR|GBP|Rs\.?)\s?)(\d[\d,.]*)/;
+
+/** Words that sentence case never capitalises mid-headline. */
+const COMMON_WORDS = new Set(
+  "a an the of in on at by for to from with and or but as into over after before amid named names name reach reaches reached announce announces announced unveil unveils unveiled complete completes completed close closes closed launch launches launched say says said hold holds held win wins won become becomes became join joins joined report reports reported".split(
+    " ",
+  ),
+);
+
 function stem(w: string): string {
   return w.replace(/(ies|es|s|ed|ing)$/, "").slice(0, 5);
 }
@@ -138,7 +163,7 @@ export function shortHeadlineIssues(
 ): string[] {
   const issues: string[] = [];
   const s = cleanHeadline(short).replace(/^["'“]|["'”]$/g, "");
-  const src = ` ${cleanHeadline(`${source.title} ${source.dek ?? ""}`).toLowerCase()} `;
+  const src = ` ${cleanHeadline(cleanText(`${source.title} ${source.dek ?? ""}`)).toLowerCase()} `;
   if (!s) return ["empty headline"];
   if (/\n/.test(short)) issues.push("more than one line");
   if (words(s).length > HEADLINE_MAX_WORDS)
@@ -169,6 +194,22 @@ export function shortHeadlineIssues(
     if (FACT_WORDS.test(lower) && !src.includes(stem(lower)))
       issues.push(`"${w}" is not stated in the source`);
   });
+  // Keep what tells similar stories apart (QA run 2026-12-01: two RBI auctions
+  // on different days became the same headline): the source headline's date
+  // and its amount.
+  const title = cleanText(source.title);
+  const date = DATE_RE.exec(title);
+  if (date && !new RegExp(date[0].replace(/\s+/g, "\\s+"), "i").test(s))
+    issues.push(`keep the date "${date[0]}"`);
+  const amount = AMOUNT_RE.exec(title)?.[1]?.replace(/[.,]$/, "");
+  if (amount && !s.includes(amount)) issues.push(`keep the amount (${amount})`);
+  // Sentence case: common words are never capitalised after the first word
+  // ("QNB Group Named Best Private Bank…", QA run 2026-12-01).
+  const titleCased = tokens
+    .slice(1)
+    .filter((t) => COMMON_WORDS.has(t.toLowerCase()) && /^[A-Z]/.test(t));
+  if (titleCased.length > 0)
+    issues.push(`use sentence case ("${titleCased.slice(0, 3).join('", "')}")`);
   if (checkExclusion({ texts: [s] }).excluded) issues.push("excluded topic");
   return [...new Set(issues)];
 }
