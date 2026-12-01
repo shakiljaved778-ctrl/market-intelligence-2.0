@@ -6,6 +6,7 @@ import { FixtureProvider } from "./fixture";
 import { FmpProvider } from "./fmp";
 import { PolygonProvider } from "./polygon";
 import { isDemoMode } from "@/lib/demo/mode";
+import { instrumentBySymbol } from "@/content/instruments";
 import { ProviderRegistry } from "./registry";
 import type { MarketDataProvider } from "./types";
 
@@ -18,6 +19,8 @@ import type { MarketDataProvider } from "./types";
  * be cached or persisted.
  *
  * Quotes:  Finnhub → FMP → Polygon(EOD) → EODHD → CoinGecko(crypto)
+ *          (crypto symbols: CoinGecko only — equity feeds answer BTC/ETH with
+ *          same-ticker funds)
  *          → AlphaVantage(last-resort)
  * Candles: Polygon → EODHD → AlphaVantage(daily)
  * Fundamentals: FMP only (the sole provider that declares the capability).
@@ -40,7 +43,10 @@ export function getRegistry(): ProviderRegistry {
     new AlphaVantageProvider(), // last-resort equities fallback (tight free tier)
   ];
   if (isDemoMode()) providers.push(new FixtureProvider()); // demo only
-  singleton = new ProviderRegistry(providers);
+  // Crypto symbols are priced by CoinGecko only (see RegistryOptions.isCrypto).
+  singleton = new ProviderRegistry(providers, Date.now, {
+    isCrypto: (s) => instrumentBySymbol(s)?.assetClass === "crypto",
+  });
   return singleton;
 }
 
