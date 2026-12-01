@@ -16,14 +16,11 @@ import {
  */
 export const HEADLINES_PER_CALL = 10;
 /**
- * Llama 3.3 70B first: a non-reasoning model that writes short lines well and
- * has its own daily allowance, so headlines do not compete with the articles
- * for gpt-oss-120b (QA, 2026-12-01: gpt-oss-20b's rewrites read poorly).
+ * Models tried first for headlines: the usual order (lib/providers/groq.ts),
+ * best model first. (Llama 3.3 70B is not available to this account: QA,
+ * 2026-12-01, HTTP 404.)
  */
-export const HEADLINE_MODELS = [
-  "llama-3.3-70b-versatile",
-  "openai/gpt-oss-120b",
-] as const;
+export const HEADLINE_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] as const;
 
 export interface HeadlineSource {
   title: string;
@@ -37,7 +34,7 @@ const SYSTEM = [
   "Keep the key figure and the date when the headline has them (an amount, a percentage, 'on November 27'), so two similar stories stay distinct; drop secondary detail instead.",
   "Use only facts in that item's headline and summary: no new names, numbers, dates, causes or outcomes, and keep the direction of any move.",
   'You may shorten names: "Fed" for the Federal Reserve, "US" for the United States, "SEC", "ECB", "IMF".',
-  "Write a grammatical headline: keep commas between names and keep small words (in, of, by, and) that the meaning needs.",
+  "Write a grammatical headline: keep commas between names, keep small words (in, of, by, for, and) that the meaning needs, and keep verb forms whole ('RBI to hold an auction', not 'RBI hold auction').",
   "Sentence case: capitalise only the first word and proper names, even when the source capitalises every word.",
   "No clickbait, no question, no quotes, no full stop at the end, no emojis.",
   "Output exactly one line per item, in order, formatted 'N. headline', and nothing else.",
