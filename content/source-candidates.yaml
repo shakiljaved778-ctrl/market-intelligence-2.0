@@ -721,3 +721,33 @@ candidates:
     name: PR Newswire — RSS index
     url: https://www.prnewswire.com/rss/
     region: GLOBAL
+  # Wall Street round, 2026-12-01 (owner request: Fed, fiscal policy, IPOs,
+  # deals, earnings of large US companies). Fiscal-policy and IPO candidates.
+  - id: treasury-press-page
+    name: U.S. Treasury — Press releases (page)
+    url: https://home.treasury.gov/news/press-releases
+    region: US
+  - id: treasury-press-feed
+    name: U.S. Treasury — Press releases feed (guess)
+    url: https://home.treasury.gov/news/press-releases/feed
+    region: US
+  - id: cbo-home
+    name: Congressional Budget Office — home (feed links)
+    url: https://www.cbo.gov/
+    region: US
+  - id: cbo-publications-rss
+    name: Congressional Budget Office — publications feed (guess)
+    url: https://www.cbo.gov/publications/all/rss.xml
+    region: US
+  - id: fed-monetary-feed
+    name: U.S. Federal Reserve — Monetary policy press releases
+    url: https://www.federalreserve.gov/feeds/press_monetary.xml
+    region: US
+  - id: fiscal-service-news
+    name: U.S. Bureau of the Fiscal Service — news (page)
+    url: https://www.fiscal.treasury.gov/news/
+    region: US
+  - id: whitehouse-omb
+    name: White House OMB — briefing room (page)
+    url: https://www.whitehouse.gov/omb/
+    region: US

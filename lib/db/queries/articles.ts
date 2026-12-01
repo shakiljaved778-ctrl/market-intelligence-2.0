@@ -78,6 +78,20 @@ export async function persistArticles(
   return stored;
 }
 
+/**
+ * Of these URLs, the ones already stored as articles (Wall Street sources,
+ * 2026-12-01: an EDGAR filing already stored is not re-read). Read-only.
+ */
+export async function dbKnownArticleUrls(urls: string[]): Promise<Set<string>> {
+  const db = getDb();
+  if (!db || urls.length === 0) return new Set();
+  const rows = await db
+    .select({ url: articles.url })
+    .from(articles)
+    .where(inArray(articles.url, urls));
+  return new Set(rows.map((r) => r.url));
+}
+
 /** Recent articles for the cluster stage, joined to their source tier/trust. */
 export async function dbRecentArticles(
   sinceHours = 48,

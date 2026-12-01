@@ -46,6 +46,7 @@ describe("homepage v2", () => {
 
   it("shows every story once across the page", () => {
     const all = [
+      ...home.wallStreet.map((p) => p.cluster),
       home.lead!,
       ...home.top,
       ...home.regions.flatMap((r) => r.stories),
@@ -83,5 +84,27 @@ describe("homepage v2", () => {
 
   it("omits empty rails rather than padding them", () => {
     expect(home.regions.every((r) => r.stories.length > 0)).toBe(true);
+  });
+
+  it("Wall Street stories come first, outside the mix, and are not repeated below", () => {
+    const fed = s({
+      sourceIds: ["fed-press"],
+      title: "Federal Reserve issues FOMC statement",
+      importanceScore: 0.01,
+    });
+    const earnings = s({
+      title: "Nvidia quarterly results",
+      topics: ["earnings"],
+      tickers: ["NVDA"],
+      importanceScore: 0.02,
+    });
+    const h = buildHomeV2([...wire, fed, earnings], { now: NOW });
+    expect(h.wallStreet.map((p) => p.cluster.slug)).toEqual([earnings.slug, fed.slug]);
+    expect(h.wallStreet.map((p) => p.kind)).toEqual(["earnings", "fed"]);
+    const below = [h.lead, ...h.top, ...h.trending].map((c) => c?.slug);
+    expect(below).not.toContain(fed.slug);
+    expect(below).not.toContain(earnings.slug);
+    // The mix still fills the top stories from what is left.
+    expect(h.top).toHaveLength(TOP_COUNT);
   });
 });

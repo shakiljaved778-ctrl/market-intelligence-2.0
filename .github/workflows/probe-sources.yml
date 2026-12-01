@@ -10,6 +10,9 @@ on:
     paths:
       - "content/source-candidates.yaml"
       - "scripts/probe-sources.ts"
+      - "scripts/probe-edgar.ts"
+      - "scripts/probe-wall-street.ts"
+      - "lib/curation/edgar.ts"
       - ".github/workflows/probe-sources.yml"
   workflow_dispatch:
 
@@ -33,3 +36,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Probe candidate sources
         run: pnpm exec tsx scripts/probe-sources.ts
+      - name: Probe SEC EDGAR paths (Wall Street sources)
+        run: pnpm exec tsx scripts/probe-edgar.ts
+      - name: Wall Street sources, end to end (read-only)
+        run: pnpm exec tsx scripts/probe-wall-street.ts

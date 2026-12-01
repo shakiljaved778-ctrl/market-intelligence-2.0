@@ -444,10 +444,12 @@ export async function ingestTask(): Promise<JobSummary> {
   // never body text (§9 Stage 1, §10).
   const { ingestAll } = await import("@/lib/curation/ingest");
   const { loadSources } = await import("@/lib/curation/config");
-  const { ensureSources, persistArticles } = await import("@/lib/db/queries/articles");
+  const { dbKnownArticleUrls, ensureSources, persistArticles } = await import(
+    "@/lib/db/queries/articles"
+  );
 
   const sources = loadSources();
-  const result = await ingestAll(sources);
+  const result = await ingestAll(sources, { knownUrls: dbKnownArticleUrls });
   const sourceMap = await ensureSources(sources);
   const stored = await persistArticles(result.articles, sourceMap);
   return { itemsIn: result.articles.length, itemsOut: stored };

@@ -143,3 +143,221 @@ export function parseDailyIndex(text: string): FilingEntry[] {
   }
   return out;
 }
+
+/*
+ * Wall Street sources (owner request, 2026-12-01): 8-K current reports from
+ * S&P 500 companies (earnings, acquisitions, officer changes…) and 424B4 final
+ * prospectuses (an offering has priced). Same daily form index, same rules:
+ * a factual headline from the filing's own index facts, never more.
+ */
+export const EDGAR_8K_SOURCE = "sec-edgar-8k";
+export const EDGAR_424B4_SOURCE = "sec-edgar-424b4";
+
+export interface IndexRow {
+  form: string;
+  company: string;
+  cik: number;
+  /** YYYYMMDD */
+  date: string;
+  /** Accession number, e.g. 0000320193-26-000101. */
+  accession: string;
+}
+
+/** PURE: every well-formed row of a daily form index (any form type). */
+export function parseIndexRows(text: string): IndexRow[] {
+  const out: IndexRow[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m =
+      /^(\S+(?: \S+)?)\s{2,}(.+?)\s{2,}(\d{1,10})\s{2,}(\d{8})\s{2,}(edgar\/data\/\S+\.txt)\s*$/.exec(
+        line,
+      );
+    if (!m) continue;
+    const [, form, company, cik, date, file] = m as unknown as string[];
+    out.push({
+      form: form as string,
+      company: company as string,
+      cik: Number(cik),
+      date: date as string,
+      accession: (file as string)
+        .split("/")
+        .pop()!
+        .replace(/\.txt$/, ""),
+    });
+  }
+  return out;
+}
+
+/** Link to a filing's index page on sec.gov. */
+export function filingIndexUrl(cik: number, accession: string): string {
+  return `https://www.sec.gov/Archives/edgar/data/${cik}/${accession.replace(/-/g, "")}/${accession}-index.htm`;
+}
+
+/** The filing's SGML header (form, items, acceptance time), a few KB. */
+export function filingHeaderUrl(cik: number, accession: string): string {
+  return `https://www.sec.gov/Archives/edgar/data/${cik}/${accession.replace(/-/g, "")}/${accession}.hdr.sgml`;
+}
+
+const noonNewYork = (d: string) =>
+  `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T17:00:00Z`;
+
+/** PURE: 424B4 final prospectuses from one daily index (amendments skipped). */
+export function parse424B4(text: string): FilingEntry[] {
+  return parseIndexRows(text)
+    .filter((r) => r.form === "424B4")
+    .map((r) => {
+      const name = tidyCompanyName(r.company);
+      return {
+        headline: `${name} files final prospectus for a US securities offering`,
+        dek: `${name} filed its final prospectus (Form 424B4) with the U.S. Securities and Exchange Commission, the filing made once an offering has priced. The filing on EDGAR has the price and size.`,
+        url: filingIndexUrl(r.cik, r.accession),
+        publishedAt: noonNewYork(r.date),
+      };
+    });
+}
+
+/**
+ * 8-K items Mizaan reports, most significant first (a filing with several
+ * items gets the headline of the first one listed here). Wording follows the
+ * SEC's own item titles. Items not listed (votes, Reg FD, "other events",
+ * exhibits) are skipped.
+ */
+export const EIGHT_K_ITEMS: readonly {
+  item: string;
+  title: string;
+  headline: (co: string) => string;
+}[] = [
+  {
+    item: "1.03",
+    title: "Bankruptcy or Receivership",
+    headline: (co) => `${co} reports bankruptcy or receivership`,
+  },
+  {
+    item: "4.02",
+    title: "Non-Reliance on Previously Issued Financial Statements",
+    headline: (co) =>
+      `${co} says earlier financial statements should no longer be relied on`,
+  },
+  {
+    item: "2.01",
+    title: "Completion of Acquisition or Disposition of Assets",
+    headline: (co) => `${co} completes an acquisition or disposition of assets`,
+  },
+  {
+    item: "2.02",
+    title: "Results of Operations and Financial Condition",
+    headline: (co) => `${co} files earnings release with the SEC`,
+  },
+  {
+    item: "3.01",
+    title: "Notice of Delisting or Failure to Satisfy a Listing Rule",
+    headline: (co) => `${co} reports a delisting notice or listing-rule failure`,
+  },
+  {
+    item: "2.06",
+    title: "Material Impairments",
+    headline: (co) => `${co} reports a material impairment`,
+  },
+  {
+    item: "2.05",
+    title: "Costs Associated with Exit or Disposal Activities",
+    headline: (co) => `${co} reports exit or restructuring costs`,
+  },
+  {
+    item: "1.01",
+    title: "Entry into a Material Definitive Agreement",
+    headline: (co) => `${co} enters into a material definitive agreement`,
+  },
+  {
+    item: "5.02",
+    title: "Departure or Appointment of Directors or Officers",
+    headline: (co) => `${co} reports a change of directors or officers`,
+  },
+];
+
+/** New York's UTC offset (hours, negative) on a given UTC instant. */
+function newYorkOffsetHours(utc: Date): number {
+  const name = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    timeZoneName: "shortOffset",
+  })
+    .formatToParts(utc)
+    .find((p) => p.type === "timeZoneName")?.value;
+  const m = /GMT([+-]\d+)/.exec(name ?? "");
+  return m ? Number(m[1]) : -5;
+}
+
+/**
+ * PURE: the item numbers and acceptance time from a filing's SGML header.
+ * <ACCEPTANCE-DATETIME> is New York time (YYYYMMDDHHMMSS); returned as UTC ISO.
+ */
+export function parseFilingHeader(sgml: string): {
+  items: string[];
+  acceptedAt: string | null;
+} {
+  const items = [...sgml.matchAll(/<ITEMS>\s*([0-9]\.[0-9]{2})/g)].map(
+    (m) => m[1] as string,
+  );
+  const t = /<ACCEPTANCE-DATETIME>\s*(\d{14})/.exec(sgml)?.[1];
+  let acceptedAt: string | null = null;
+  if (t) {
+    const asUtc = Date.UTC(
+      Number(t.slice(0, 4)),
+      Number(t.slice(4, 6)) - 1,
+      Number(t.slice(6, 8)),
+      Number(t.slice(8, 10)),
+      Number(t.slice(10, 12)),
+      Number(t.slice(12, 14)),
+    );
+    const offset = newYorkOffsetHours(new Date(asUtc));
+    acceptedAt = new Date(asUtc - offset * 3_600_000).toISOString();
+  }
+  return { items: [...new Set(items)], acceptedAt };
+}
+
+/**
+ * PURE: headline and dek for an S&P 500 company's 8-K, from its items, or null
+ * when none of its items is one Mizaan reports.
+ */
+export function eightKText(
+  company: string,
+  ticker: string,
+  items: readonly string[],
+): { headline: string; dek: string } | null {
+  const hit = EIGHT_K_ITEMS.find((i) => items.includes(i.item));
+  if (!hit) return null;
+  const co = `${company} (${ticker})`;
+  const others = EIGHT_K_ITEMS.filter((i) => i !== hit && items.includes(i.item)).map(
+    (i) => `Item ${i.item}, ${i.title}`,
+  );
+  return {
+    headline: hit.headline(co),
+    dek: `${company} filed a current report (Form 8-K, Item ${hit.item}: ${hit.title}) with the U.S. Securities and Exchange Commission.${others.length ? ` It also reports ${others.join("; ")}.` : ""} The filing on EDGAR has the details.`,
+  };
+}
+
+/**
+ * EDGAR's XBRL RSS feed: the latest 200 filings carrying XBRL (every 8-K since
+ * cover pages became inline XBRL), refreshed through the day — so an 8-K shows
+ * within the hour instead of waiting for that day's index. Under /Archives/,
+ * which robots.txt allows (probe, 2026-12-01).
+ */
+export const EDGAR_XBRL_RSS_URL = "https://www.sec.gov/Archives/edgar/xbrlrss.all.xml";
+
+/** PURE: filings listed in the XBRL RSS feed, as index rows. */
+export function parseXbrlRss(xml: string): IndexRow[] {
+  const out: IndexRow[] = [];
+  for (const item of xml.split("<item>").slice(1)) {
+    const field = (name: string) =>
+      new RegExp(`<edgar:${name}>([^<]*)</edgar:${name}>`).exec(item)?.[1]?.trim() ??
+      "";
+    const form = field("formType");
+    const company = field("companyName");
+    const cik = Number(field("cikNumber"));
+    const accession = field("accessionNumber");
+    const d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(field("filingDate"));
+    if (!form || !company || !cik || !/^\d{10}-\d{2}-\d{6}$/.test(accession) || !d)
+      continue;
+    out.push({ form, company, cik, date: `${d[3]}${d[1]}${d[2]}`, accession });
+  }
+  return out;
+}
