@@ -125,5 +125,15 @@
     "budgetary effects",
     "appropriations",
     "tariff"
+  ],
+  "companySections": [
+    "markets",
+    "economy",
+    "ibanking",
+    "privateequity",
+    "venture",
+    "technology",
+    "realestate",
+    "crypto"
   ]
 }

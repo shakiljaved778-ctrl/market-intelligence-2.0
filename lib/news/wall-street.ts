@@ -55,6 +55,12 @@ export interface WallStreetConfig {
   /** A fiscal source's item counts only when it is about the budget (the CBO also publishes on defence programmes, staff and events). */
   fiscalSourceTerms: string[];
   economyTerms: string[];
+  /**
+   * Sections where a company-name match is trusted. The ticker dictionary also
+   * matches ordinary words ("Amazon" the river, 2026-12-01), so outside these
+   * sections a story counts as company news only through an SEC filing.
+   */
+  companySections: string[];
   /** US markers for economic data ("US" is safe in a headline next to a data term). */
   usEconomyTerms: string[];
   usTerms: string[];
@@ -136,7 +142,9 @@ export function wallStreetKind(
   const src = c.sourceIds ?? [];
   const tickers = c.tickers ?? [];
   const topics = c.topics ?? [];
-  const largeCap = tickers.some((t) => isLargeCapTicker(t));
+  const fromFilings = has(cfg.sources.filings, src);
+  const business = fromFilings || cfg.companySections.includes(c.section);
+  const largeCap = business && tickers.some((t) => isLargeCapTicker(t));
   const listed = largeCap || k.exchange.test(text);
   const usContext = listed || k.us.test(text);
 
@@ -157,7 +165,6 @@ export function wallStreetKind(
   if (k.economy.test(text) && (US_WORD.test(text) || k.usEconomy.test(text)))
     return "economy";
 
-  const fromFilings = has(cfg.sources.filings, src);
   if (topics.includes("earnings") && (fromFilings || listed)) return "earnings";
 
   if (has(cfg.sources.ipo, src)) return "ipo";
@@ -166,7 +173,8 @@ export function wallStreetKind(
   if (topics.includes("mergers") && (fromFilings || listed)) return "deal";
 
   const threshold = cfg.moverThresholdPct;
-  if (tickers.some((t) => Math.abs(movers.get(t) ?? 0) >= threshold)) return "mover";
+  if (business && tickers.some((t) => Math.abs(movers.get(t) ?? 0) >= threshold))
+    return "mover";
 
   if (fromFilings || largeCap) return "company";
   if (k.markets.test(text)) return "markets";

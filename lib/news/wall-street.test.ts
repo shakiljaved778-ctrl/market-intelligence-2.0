@@ -156,6 +156,28 @@ describe("Wall Street kinds", () => {
     );
   });
 
+  it("a company-name match outside business sections is not company news", () => {
+    // Live, 2026-12-01: "Amazon" the river matched AMZN in a science story.
+    const amazon = {
+      title: "How to save the Congo Basin's forests from the fate of the Amazon",
+      tickers: ["AMZN"],
+    };
+    expect(wallStreetKind(s({ ...amazon, section: "science" }))).toBeNull();
+    expect(
+      wallStreetKind(s({ ...amazon, section: "science" }), new Map([["AMZN", 5]])),
+    ).toBeNull();
+    expect(wallStreetKind(s({ ...amazon, section: "markets" }))).toBe("company");
+    expect(
+      wallStreetKind(
+        s({
+          section: "world",
+          sourceIds: ["sec-edgar-8k"],
+          title: "Amazon.com (AMZN) files",
+        }),
+      ),
+    ).toBe("company");
+  });
+
   it("Gulf, Eureka and sports stories are never in the block", () => {
     const fed = { title: "Fed cuts interest rate", sourceIds: ["fed-press"] };
     expect(wallStreetKind(s({ ...fed, region: "QA" }))).toBeNull();
