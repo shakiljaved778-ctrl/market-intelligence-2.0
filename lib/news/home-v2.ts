@@ -16,11 +16,20 @@ import {
   type MixConfig,
 } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
+import {
+  selectWallStreet,
+  WALL_STREET_CONFIG,
+  type WallStreetConfig,
+  type WallStreetPick,
+} from "@/lib/news/wall-street";
 
 /**
  * Homepage v2 (global repositioning Phase 5, brief §7.1). PURE: from the
  * ranked wire to every story slot, in page order, each story once:
  *
+ *  2. Wall Street (owner request, 2026-12-01): the biggest US market news,
+ *     after the Mizaan Original — picked FIRST and outside the content mix
+ *     (lib/news/wall-street.ts); the mix applies to everything below it;
  *  3. lead + TOP_COUNT top stories — the content mix (6 h, then up to 24 h);
  *     a current editor's pick keeps the lead;
  *  6. regional rails (Global, Qatar, UAE, Saudi, Middle East) by primary geo tag;
@@ -54,6 +63,7 @@ export interface Rail<R> {
 }
 
 export interface HomeV2 {
+  wallStreet: WallStreetPick[];
   lead: WireCluster | null;
   leadLabel: string | null;
   top: WireCluster[];
@@ -74,6 +84,9 @@ export function buildHomeV2(
     now: number;
     featured?: { cluster: WireCluster; label: string } | null;
     config?: MixConfig;
+    /** Latest signed % move per ticker (stored quotes), for "big mover" stories. */
+    movers?: ReadonlyMap<string, number>;
+    wallStreetConfig?: WallStreetConfig;
   },
 ): HomeV2 {
   const cfg = opts.config ?? MIX_CONFIG;
@@ -92,9 +105,18 @@ export function buildHomeV2(
     ageH(opts.featured.cluster, now) <= cfg.freshness.homepageMaxAgeHours
       ? opts.featured
       : null;
+  // Wall Street first, outside the mix; an editor's pick keeps its lead slot.
+  const wallStreet = selectWallStreet(pool, {
+    now,
+    movers: opts.movers,
+    exclude: new Set(pick ? [pick.cluster.slug] : []),
+    config: opts.wallStreetConfig ?? WALL_STREET_CONFIG,
+  });
+  take(wallStreet.map((p) => p.cluster));
+
   const preplaced: Bucket[] = pick ? [geoTags(pick.cluster).primary] : [];
   const mixed = mixedTop(
-    pool.filter((c) => c.slug !== pick?.cluster.slug),
+    pool.filter((c) => c.slug !== pick?.cluster.slug && fresh(c)),
     TOP_COUNT + (pick ? 0 : 1),
     { now, preplaced, config: cfg },
   );
@@ -156,6 +178,7 @@ export function buildHomeV2(
   );
 
   return {
+    wallStreet,
     lead,
     leadLabel: pick?.label ?? null,
     top,

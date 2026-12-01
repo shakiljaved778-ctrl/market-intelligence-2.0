@@ -5,12 +5,14 @@ import { LiveTicker } from "@/components/news/LiveTicker";
 import { NewsletterSignup } from "@/components/news/NewsletterSignup";
 import { OriginalCard } from "@/components/news/OriginalCard";
 import { StoryCard } from "@/components/news/StoryCard";
+import { WallStreetList, WallStreetMovers } from "@/components/home/WallStreet";
 import { storyAgeLabel } from "@/lib/curation/freshness";
 import { MarketsNow } from "@/components/market/MarketsNow";
 import { liveEditorialIds } from "@/content/editorial";
 import { instrumentBySymbol } from "@/content/instruments";
 import type { DisplayCurrency } from "@/lib/currency/peg";
 import { readCalendars } from "@/lib/market/calendar";
+import { readUniverse } from "@/lib/market/read";
 import { formatAsOf } from "@/lib/market/provenance";
 import { readBreaking } from "@/lib/news/breaking-read";
 import { pickFeatured } from "@/lib/news/featured";
@@ -19,6 +21,12 @@ import { liveTicker } from "@/lib/news/live";
 import { BUCKET_LABELS, MIX_CONFIG } from "@/lib/news/mix";
 import { readLatestOriginal } from "@/lib/news/originals";
 import type { WireCluster } from "@/lib/news/read";
+import {
+  KIND_LABELS,
+  storiesForMovers,
+  WALL_STREET_CONFIG,
+  wallStreetMovers,
+} from "@/lib/news/wall-street";
 
 const DOHA_DAY = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Qatar",
@@ -114,12 +122,31 @@ export async function HomeV2({
   const now = new Date();
   const t = now.getTime();
   const pick = pickFeatured(clusters);
-  const home = buildHomeV2(clusters, { now: t, featured: pick });
-  const [breaking, original, calendar] = await Promise.all([
+  const [breaking, original, calendar, universe] = await Promise.all([
     readBreaking(clusters, t),
     readLatestOriginal(t),
     readCalendars(t).catch(() => null),
+    readUniverse().catch(() => []),
   ]);
+  // Current moves only: an older quote's change is not today's move.
+  const quotes = universe.map((r) => ({ ...r, asOf: r.quote.asOf }));
+  const since = t - WALL_STREET_CONFIG.moverMaxAgeHours * 3_600_000;
+  const moves = new Map(
+    quotes
+      .filter((q) => Date.parse(q.asOf) >= since)
+      .map((q) => [q.symbol, q.changePct]),
+  );
+  const home = buildHomeV2(clusters, { now: t, featured: pick, movers: moves });
+  const moverRows = wallStreetMovers(quotes, t);
+  const moverStories = storiesForMovers(
+    moverRows.map((r) => r.symbol),
+    clusters,
+    t,
+  );
+  // The Mizaan Original leads (owner decision, 2026-12-01); without a current
+  // one, the most important Wall Street story takes the lead card.
+  const wsLead = original ? null : (home.wallStreet[0]?.cluster ?? null);
+  const wsList = wsLead ? home.wallStreet.slice(1) : home.wallStreet;
   const live = liveTicker(clusters, liveEditorialIds(t), t, MIX_CONFIG);
   const label = (c: WireCluster) => BUCKET_LABELS[home.bucketOf.get(c) ?? "global"];
   const earnings = (calendar?.earnings ?? []).slice(0, 6);
@@ -143,18 +170,42 @@ export async function HomeV2({
       {breaking ? <BreakingBanner item={breaking} /> : null}
       <LiveTicker items={live} now={now} />
 
+      {/* Lead: the Mizaan Original, then Wall Street (outside the content mix) */}
+      <section aria-labelledby="wall-street-heading" className="mb-10">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {original || wsLead ? (
+            <div className="lg:col-span-7">
+              {original ? (
+                <OriginalCard original={original} priority />
+              ) : wsLead ? (
+                <>
+                  <p className="t-micro text-ink-3 mb-2">
+                    {home.wallStreet[0] ? KIND_LABELS[home.wallStreet[0].kind] : ""}
+                  </p>
+                  <StoryCard cluster={wsLead} variant="lead" priority />
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          <div className={original || wsLead ? "lg:col-span-5" : "lg:col-span-12"}>
+            <SectionHead id="wall-street-heading" title="Wall Street" />
+            <WallStreetList picks={wsList} />
+          </div>
+        </div>
+      </section>
+
+      <WallStreetMovers rows={moverRows} stories={moverStories} />
+
       {/* 3. Lead + top stories (content mix) */}
       <section aria-labelledby="top-stories-heading" className="mb-10">
-        <h2 id="top-stories-heading" className="sr-only">
-          Top stories
-        </h2>
+        <SectionHead id="top-stories-heading" title="Top stories" />
         {home.lead ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <p className="t-micro text-ink-3 mb-2">
                 {home.leadLabel ?? label(home.lead)}
               </p>
-              <StoryCard cluster={home.lead} variant="lead" priority />
+              <StoryCard cluster={home.lead} variant="lead" />
             </div>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-5">
               {home.top.map((c) => (
@@ -184,12 +235,8 @@ export async function HomeV2({
           link="All analysis"
         />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {original ? (
-            <div className="lg:col-span-5">
-              <OriginalCard original={original} />
-            </div>
-          ) : null}
-          <div className={original ? "lg:col-span-7" : "lg:col-span-12"}>
+          {/* The Original leads the page above; the band keeps analysis + briefings. */}
+          <div className="lg:col-span-12">
             <EdgeBand heading={false} />
             <ul className="text-ink-2 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
               <li>
