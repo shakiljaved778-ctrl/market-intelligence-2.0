@@ -1,0 +1,38 @@
+name: qa-headlines
+
+# Short-headline QA (owner decision 2026-12-01): shortens this week's long
+# headlines through the real prompt and checks and prints the results.
+# READ-ONLY (no database writes). Runs only on pushes to the work branch that
+# touch the QA script, and by hand.
+on:
+  push:
+    branches: [claude/wonderful-davinci-3fxwpg]
+    paths:
+      - "scripts/qa-headlines.ts"
+      - ".github/workflows/qa-headlines.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: qa-headlines
+  cancel-in-progress: false
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Sample short headlines (read-only)
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+        run: pnpm tsx scripts/qa-headlines.ts
