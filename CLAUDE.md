@@ -144,6 +144,16 @@ releases); quoting ≤ 25 words from any single article, quoted, attributed, lin
   articles. Never add the `qcb-news` source or the QNA Qatar/General/Analysis
   feeds.
 
+**English only (owner decision, 2026-12-02).** Mizaan publishes in English.
+Feeds that also carry translated copies of a release (PR Newswire's category
+feeds sent Russian, German, French and Spanish copies) are filtered by
+`lib/curation/language.ts` — deterministic, no model: a non-Latin script, or
+several function words of another European language and fewer English ones.
+It applies at ingest (dropped and logged as `notEnglish`) and at read time
+(`isAllowedStory`: hidden from every list, feed and sitemap; the story page
+404s). Words shared with English or found in names ("de", "la", "al", "se",
+"com", "van"…) are kept out of the word lists so Gulf and company names pass.
+
 ## Dual currency (§7)
 
 Storage is always **USD**. QAR is presentation only, pegged **3.64 QAR = 1 USD**

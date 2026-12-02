@@ -23,6 +23,7 @@ import {
 import { cacheGet, cachePut } from "@/lib/cache/swr";
 import { largeCapByCik } from "@/content/us-large-caps";
 import { evaluateQuality } from "./quality";
+import { nonEnglishLanguage } from "./language";
 import { classify } from "./classify";
 import { scoreSections } from "./section";
 import { isAllowed } from "./robots";
@@ -345,8 +346,17 @@ export async function ingestAll(
   const tierOf = new Map(sources.map((s) => [s.id, s.tier]));
   let excluded = 0;
   let dropped = 0;
+  let notEnglish = 0;
   const unique = dedupe(collected);
   const articles = unique.filter((a) => {
+    // English only (owner decision, 2026-12-02): feeds also carry translated
+    // copies of a release (lib/curation/language.ts). Every drop is logged.
+    const lang = nonEnglishLanguage(`${a.headline} ${a.dek ?? ""}`);
+    if (lang) {
+      notEnglish += 1;
+      console.log(`[ingest] not English (${lang}): "${a.headline}"`);
+      return false;
+    }
     const ex = checkExclusion({
       texts: [a.headline, a.dek],
       sourceRegion: regionOf.get(a.sourceId) ?? null,
@@ -381,6 +391,7 @@ export async function ingestAll(
       itemsFetched: collected.length,
       duplicates: collected.length - unique.length,
       excluded,
+      notEnglish,
       droppedLowQuality: dropped,
       kept: articles.length,
       durationMs: Date.now() - started,
