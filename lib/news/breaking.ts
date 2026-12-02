@@ -91,7 +91,8 @@ export function breakingItem(
     };
 
   const rate = fresh.find(
-    (c) => c.topics.includes("monetary_policy") && RATE_RE.test(c.title),
+    (c) =>
+      c.topics.includes("monetary_policy") && RATE_RE.test(c.sourceTitle ?? c.title),
   );
   if (rate)
     return {
@@ -119,7 +120,8 @@ export function breakingItem(
     (c) =>
       isGccRegion(c.region) &&
       c.topics.some((t) => DEAL_TOPICS.includes(t)) &&
-      (statedUsdBillions(`${c.title} ${c.dek ?? ""}`) ?? 0) >= cfg.gccDealMinUsdBn,
+      (statedUsdBillions(`${c.sourceTitle ?? c.title} ${c.dek ?? ""}`) ?? 0) >=
+        cfg.gccDealMinUsdBn,
   );
   if (deal)
     return {

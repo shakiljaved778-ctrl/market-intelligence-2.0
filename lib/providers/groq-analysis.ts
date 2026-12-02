@@ -45,7 +45,7 @@ function system(lens: Lens): string {
     "You are a senior markets analyst at a global finance and investment news site with a Gulf edge.",
     "Write ONE original analysis of 350-550 words from the reports and market data given.",
     "Output format, exactly:",
-    "line 1: '# ' and a factual, specific headline of at most 14 words in sentence case (capitalise only the first word and proper names; no clickbait, no question);",
+    "line 1: '# ' and a factual, specific headline of at most 12 words in sentence case (capitalise only the first word and proper names; no clickbait, no question);",
     "then 'Takeaways:' and exactly three lines each starting '- ' (one sentence each);",
     "then these sections, each starting '## Heading' followed by one or two short paragraphs:",
     "'## What happened' (the facts, attributed to the outlets named);",

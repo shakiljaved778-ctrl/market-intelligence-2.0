@@ -31,6 +31,12 @@ export default function AiDisclosurePage() {
           from stored data, not from the AI.
         </li>
         <li>
+          Shortens <strong>headlines</strong> longer than 12 words, from that headline
+          and its summary only. A shortened headline is shown only if a check finds
+          every name, number and outcome in the source; otherwise the source headline is
+          trimmed. Each report&rsquo;s own headline stays listed on the story page.
+        </li>
+        <li>
           The model is <strong>gpt-oss-120b</strong> (OpenAI&rsquo;s open-weight model),
           run on <strong>Groq</strong>. If it is unavailable, the job falls back to
           gpt-oss-20b or Meta&rsquo;s Llama 3.3 70B or 3.1 8B. The model used is

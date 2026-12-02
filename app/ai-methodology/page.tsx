@@ -29,6 +29,13 @@ export default function AiMethodologyPage() {
           happened, why it matters, a Gulf impact lens (for global stories) or a global
           lens (for Gulf stories), and what to watch next.
         </li>
+        <li>
+          <strong>Short headlines</strong>: a source headline longer than 12 words is
+          shown in a shorter form. The AI shortens it using only that headline and its
+          summary; a check confirms every name, number and outcome is in the source, or
+          the source headline is trimmed instead. The source&rsquo;s own headline is
+          listed with its report on the story page.
+        </li>
       </ul>
       <p>
         All are written by open-weight models run on Groq, in scheduled jobs, and
