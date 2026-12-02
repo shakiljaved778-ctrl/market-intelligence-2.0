@@ -138,7 +138,8 @@ export function wallStreetKind(
   if (c.region !== "GLOBAL" || c.section === "eureka" || c.section === "sports")
     return null;
   const k = compiled(cfg);
-  const text = `${c.title} ${c.dek ?? ""}`;
+  const title = c.sourceTitle ?? c.title;
+  const text = `${title} ${c.dek ?? ""}`;
   const src = c.sourceIds ?? [];
   const tickers = c.tickers ?? [];
   const topics = c.topics ?? [];
@@ -157,7 +158,7 @@ export function wallStreetKind(
     return "fed";
 
   if (has(cfg.sources.fiscal, src)) {
-    if (k.fiscalSource.test(c.title)) return "fiscal";
+    if (k.fiscalSource.test(title)) return "fiscal";
   } else if (k.fiscal.test(text) && k.us.test(text)) return "fiscal";
 
   // US economic data: the BLS and Census feeds, or a US data release by name.

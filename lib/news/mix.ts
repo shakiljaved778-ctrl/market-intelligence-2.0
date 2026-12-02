@@ -141,11 +141,11 @@ export interface GeoTags {
   secondary: Bucket[];
 }
 
-type Geo = Pick<WireCluster, "region" | "title" | "dek">;
+type Geo = Pick<WireCluster, "region" | "title" | "dek" | "sourceTitle">;
 
 /** PURE: primary and secondary mix buckets for a story. */
 export function geoTags(c: Geo): GeoTags {
-  const text = `${c.title}\n${c.dek ?? ""}`;
+  const text = `${c.sourceTitle ?? c.title}\n${c.dek ?? ""}`;
   const mentions = (Object.keys(ME_TERMS) as Exclude<Bucket, "global">[])
     .map((b) => ({ b, at: firstMention(text, ME_TERMS[b]) }))
     .filter((m) => m.at >= 0)

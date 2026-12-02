@@ -188,6 +188,24 @@ figures). Hairline rules + surface elevation, not shadows.
 Story headlines are bold sans (Inter, `font-sans font-bold`) — owner decision,
 2026-11-27; Newsreader stays for section titles and recap prose.
 
+## Headline rule (owner decision, 2026-12-01 — applies everywhere, going forward)
+
+- **A displayed headline is at most 12 words and 80 characters**
+  (`HEADLINE_MAX_WORDS` / `HEADLINE_MAX_CHARS`, `lib/news/headline.ts`), in
+  sentence case, no clickbait.
+- **The line under a headline never repeats it** (`dekRepeatsHeadline`): when a
+  feed sends its title as the description, no summary line is shown.
+- The source's own headline is **stored untouched** (`clusters.title`) and listed
+  with its report on the story page. A longer one is shown as its AI short form
+  (`clusters.short_title`, Groq in the cluster job, `lib/jobs/headlines.ts`) only
+  when `shortHeadlineIssues` finds no name, number or outcome missing from the
+  source; otherwise as `trimHeadline`. The swap happens once, in
+  `lib/news/read.ts` (`presented`); logic that classifies a story reads
+  `sourceTitle ?? title`.
+- Every new headline producer (AI prompts, filing headlines, authored content)
+  must meet the rule; `lib/news/headline-site.test.ts` fails the build if a
+  served headline does not.
+
 ## Curation engine tuning (§9) — recorded per the Phase 4 gate
 
 **Embeddings.** Default is `HashEmbedder` (deterministic, offline, 384-dim) so the

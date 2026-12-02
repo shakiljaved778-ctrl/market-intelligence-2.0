@@ -121,6 +121,12 @@ export const clusters = pgTable(
       jsonb("cover_gallery").$type<
         { url: string; alt: string; credit: string; creditUrl: string }[]
       >(),
+    // Short headline (owner rule, 2026-12-01: headlines at most 12 words). The
+    // source's own headline stays in `title`, untouched; this AI-written short
+    // form is shown only while `short_title_for` equals the current `title`
+    // (a re-clustered story with a new lead headline gets a new one).
+    shortTitle: text("short_title"),
+    shortTitleFor: text("short_title_for"),
   },
   (t) => [
     uniqueIndex("clusters_slug_uq").on(t.slug),
