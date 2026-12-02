@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { cleanText } from "@/lib/curation/normalize";
 import { shortHeadlineIssues, withinHeadlineLimit } from "@/lib/news/headline";
+import { clustersNeedingShortTitle } from "@/lib/db/queries/headlines";
 
 type Row = {
   title: string;
@@ -65,6 +66,13 @@ async function main(): Promise<void> {
   console.log(
     `\nlong headlines (3 days): ${rows.length}; ok ${ok}; failed ${failed}; made for older title ${stale}; not attempted ${never}`,
   );
+  // The job's own selection query (read-only): what the next run would take.
+  const next = await clustersNeedingShortTitle(30);
+  const longNext = next.filter((c) => !withinHeadlineLimit(cleanText(c.title)));
+  console.log(
+    `\nnext run's candidates: ${next.length} selected, ${longNext.length} over the limit`,
+  );
+  for (const c of next.slice(0, 10)) console.log(`  - ${c.title}`);
 }
 
 main().then(
