@@ -37,6 +37,21 @@ describe("headline rule", () => {
     );
   });
 
+  it("the trim never cuts inside a list of names", () => {
+    const out = trimHeadline(
+      "FIFA U-17 World Cup: Japan, Serbia, Mali and Senegal Reach Round of 16",
+    );
+    expect(out).not.toBe("FIFA U-17 World Cup: Japan");
+    expect(out).toContain("Serbia");
+    expect(withinHeadlineLimit(out)).toBe(true);
+    // A comma that starts a clause is still a natural break.
+    expect(
+      trimHeadline(
+        "Federal Reserve Board finalizes FedNow intermediary rule, the Federal Reserve’s instant payments infrastructure",
+      ),
+    ).toBe("Federal Reserve Board finalizes FedNow intermediary rule");
+  });
+
   it("the trim drops bracketed acronyms and the year before cutting words", () => {
     expect(
       trimHeadline(

@@ -60,10 +60,19 @@ export function trimHeadline(raw: string): string {
     .replace(/\s*\((?:[A-Z][A-Za-z0-9&-]{1,7})\)/g, "")
     .replace(new RegExp(`\\b((?:${MONTHS})\\s+\\d{1,2}),\\s*\\d{4}\\b`, "gi"), "$1");
   if (withinHeadlineLimit(t)) return t;
-  for (const sep of [" — ", " – ", " - ", ": ", "; ", ", "]) {
+  for (const sep of [" — ", " – ", " - ", ": ", "; "]) {
     const i = t.indexOf(sep);
     if (i <= 0) continue;
     const head = t.slice(0, i).trim();
+    if (words(head).length >= 5 && withinHeadlineLimit(head)) return head;
+  }
+  // A comma only where a new clause starts (", the …", ", which …"), never
+  // inside a list: "FIFA U-17 World Cup: Japan, Serbia, Mali and Senegal…"
+  // was cut to "…: Japan" (live, 2026-12-02).
+  for (const m of t.matchAll(
+    /, (?=(?:the|a|an|which|who|as|after|while|with|amid|including|following|despite|but|according|its|their)\s)/gi,
+  )) {
+    const head = t.slice(0, m.index).trim();
     if (words(head).length >= 5 && withinHeadlineLimit(head)) return head;
   }
   const out: string[] = [];
