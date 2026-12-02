@@ -23,6 +23,7 @@ import { cleanText } from "@/lib/curation/normalize";
 import { HashEmbedder } from "@/lib/curation/embed";
 import { demoNow, shiftFixtureDate } from "@/lib/demo/clock";
 import { titleSimilarity, DEFAULT_JACCARD_THRESHOLD } from "@/lib/curation/dedupe";
+import { nonEnglishLanguage } from "@/lib/curation/language";
 import { runPipeline, type SluggedCluster } from "@/lib/curation/pipeline";
 import {
   computeImportance,
@@ -236,6 +237,9 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
  */
 function isAllowedStory(l: LoadedCluster): boolean {
   const c = l.cluster;
+  // English only (owner decision, 2026-12-02): a story stored before the rule
+  // existed in another language is hidden everywhere, never edited.
+  if (nonEnglishLanguage(`${c.title} ${c.dek ?? ""}`)) return false;
   return !isExcluded({
     texts: [c.title, c.dek, ...l.members.flatMap((m) => [m.headline, m.dek])],
     sourceRegion: l.sourceRegion,
