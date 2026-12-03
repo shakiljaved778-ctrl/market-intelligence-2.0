@@ -12,6 +12,21 @@ function placeOf(region: Region | undefined): string | null {
 import { SectionTag } from "./SectionTag";
 import { SignalScore } from "@/components/ui/SignalScore";
 import { InstrumentChip } from "@/components/ui/InstrumentChip";
+import { flag } from "@/lib/flags";
+import { importanceSummary } from "@/lib/news/score-text";
+
+/**
+ * v3 L9 (`trustV3`): who made what the card shows. "AI-assisted" only when an
+ * AI brief or AI headline is shown; a source's own headline is credited to the
+ * wire desk, which selects and ranks it. PURE.
+ */
+export function cardByline(c: Pick<WireCluster, "aiAssisted" | "sourceCount">): string {
+  const n = c.sourceCount;
+  const from = n > 1 ? `Built from ${n} sources` : "From 1 source";
+  return c.aiAssisted
+    ? `Mizaan AI Desk · AI-assisted · ${from}`
+    : `Mizaan Wire Desk · ${from}`;
+}
 
 function absolute(iso: string): string {
   try {
@@ -42,6 +57,14 @@ export function StoryCard({
   /** The page's largest image (its LCP): its cover loads first. */
   priority?: boolean;
 }) {
+  const trust = flag("trustV3");
+  const explanation =
+    trust && cluster.importance
+      ? importanceSummary(cluster.importance, cluster.sourceCount)
+      : undefined;
+  const byline = trust ? (
+    <p className="text-ink-3 mt-1.5 text-[11px]">{cardByline(cluster)}</p>
+  ) : null;
   const time = (
     <span className="text-ink-3" title={absolute(cluster.eventTime)}>
       {storyAgeLabel(cluster.section, cluster.eventTime)}
@@ -72,11 +95,16 @@ export function StoryCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <SectionTag section={cluster.section} region={cluster.region} />
-            <SignalScore score={cluster.importanceScore} showValue={false} />
+            <SignalScore
+              score={cluster.importanceScore}
+              showValue={false}
+              explanation={explanation}
+            />
           </div>
           <h3 className="text-ink mt-1.5 line-clamp-2 font-sans text-[15px] leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline">
             {cluster.title}
           </h3>
+          {byline}
         </div>
       </Link>
     );
@@ -117,6 +145,7 @@ export function StoryCard({
         >
           {cluster.title}
         </h3>
+        {byline}
         {cluster.dek ? (
           <p
             className={`text-ink-2 mt-2 text-[14px] leading-relaxed ${
@@ -127,7 +156,7 @@ export function StoryCard({
           </p>
         ) : null}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-          <SignalScore score={cluster.importanceScore} />
+          <SignalScore score={cluster.importanceScore} explanation={explanation} />
           {cluster.tickers.slice(0, isLead ? 5 : 3).map((t) => (
             <InstrumentChip key={t} symbol={t} asLink={false} />
           ))}

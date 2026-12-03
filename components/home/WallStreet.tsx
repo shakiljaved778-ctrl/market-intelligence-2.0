@@ -4,7 +4,16 @@ import { PriceStamp } from "@/components/market/Provenance";
 import { storyAgeLabel } from "@/lib/curation/freshness";
 import type { MarketRow } from "@/lib/market/read";
 import type { WireCluster } from "@/lib/news/read";
-import { KIND_LABELS, type WallStreetPick } from "@/lib/news/wall-street";
+import { KIND_LABELS, moversRule, type WallStreetPick } from "@/lib/news/wall-street";
+import { INSTRUMENTS } from "@/content/instruments";
+import { isLargeCapTicker } from "@/content/us-large-caps";
+import { flag } from "@/lib/flags";
+import { cardByline } from "@/components/news/StoryCard";
+
+/** S&P 500 members Mizaan prices: the movers universe. */
+const TRACKED_LARGE_CAPS = INSTRUMENTS.filter(
+  (i) => i.assetClass === "equity" && isLargeCapTicker(i.symbol),
+).length;
 
 /**
  * The Wall Street block (owner request, 2026-12-01): the biggest US market
@@ -32,9 +41,13 @@ export function WallStreetList({ picks }: { picks: WallStreetPick[] }) {
             {c.title}
           </Link>
           <p className="text-ink-3 mt-1 text-[11px]">
-            <span className="text-signal-strong tnum">
-              {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"}
-            </span>{" "}
+            {flag("trustV3") ? (
+              <>{cardByline(c)}</>
+            ) : (
+              <span className="text-signal-strong tnum">
+                {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"}
+              </span>
+            )}{" "}
             · {storyAgeLabel(c.section, c.eventTime)}
           </p>
         </li>
@@ -91,10 +104,14 @@ export function WallStreetMovers({
           );
         })}
       </ul>
-      <p className="text-ink-4 mt-3 text-[11px]">
-        Largest moves among the S&amp;P 500 shares Mizaan tracks, from stored quotes
-        with their source and time. Not investment advice.
-      </p>
+      {flag("trustV3") ? (
+        <p className="text-ink-4 mt-3 text-[11px]">{moversRule(TRACKED_LARGE_CAPS)}</p>
+      ) : (
+        <p className="text-ink-4 mt-3 text-[11px]">
+          Largest moves among the S&amp;P 500 shares Mizaan tracks, from stored quotes
+          with their source and time. Not investment advice.
+        </p>
+      )}
     </section>
   );
 }

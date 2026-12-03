@@ -25,7 +25,9 @@ function Row({ r }: { r: NowRow }) {
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-ink text-[13px] font-medium">{r.label}</span>
           {r.via ? <span className="text-ink-3 text-[11px]">{r.via}</span> : null}
-          {r.latency ? (
+          {r.stateLabel ? (
+            <span className="t-micro text-ink-4">{r.stateLabel}</span>
+          ) : r.latency ? (
             <span className="t-micro text-ink-4">{LATENCY[r.latency]}</span>
           ) : null}
         </span>

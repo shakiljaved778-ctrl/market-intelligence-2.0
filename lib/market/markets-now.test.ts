@@ -220,3 +220,56 @@ describe("Markets Now configuration", () => {
     for (const s of nowSymbols().quotes) expect(TRACKED_SYMBOLS).toContain(s);
   });
 });
+
+describe("Markets Now trust labels (v3 Phase 1, trustV3)", () => {
+  // 02:00 UTC 3 Dec 2026: Tokyo is open (11:00 JST); New York closed at 16:00 on 2 Dec.
+  const T = Date.parse("2026-12-03T02:00:00Z");
+  const inputs: NowInputs = {
+    ...EMPTY,
+    quotes: new Map([
+      ["EWJ", quote("EWJ", 70, 0.5, "2026-12-02T21:00:00Z")],
+      ["SPY", quote("SPY", 600, -3, "2026-12-02T21:00:00Z")],
+    ]),
+  };
+
+  it("off: rows and chips are exactly as before", () => {
+    const off = buildMarketsNow(MARKETS_NOW, inputs, "USD", T);
+    const on = buildMarketsNow(MARKETS_NOW, inputs, "USD", T, { trust: false });
+    expect(on).toEqual(off);
+    const asia = off.find((t) => t.id === "asia")!;
+    expect(asia.rows.find((r) => r.key === "EWJ")!.via).toBe("MSCI Japan · via EWJ");
+    expect(asia.rows.every((r) => r.stateLabel === null)).toBe(true);
+  });
+
+  it("L1: a fund row is labelled 'ETF proxy', never as the index", () => {
+    const tabs = buildMarketsNow(MARKETS_NOW, inputs, "USD", T, { trust: true });
+    const us = tabs.find((t) => t.id === "us")!;
+    expect(us.rows.find((r) => r.key === "SPY")!.via).toBe("ETF proxy · SPY");
+    const asia = tabs.find((t) => t.id === "asia")!;
+    expect(asia.rows.find((r) => r.key === "EWJ")!.via).toBe(
+      "ETF proxy · MSCI Japan via EWJ",
+    );
+    // A real rate or peg is not a proxy.
+    const fx = tabs.find((t) => t.id === "fx")!;
+    expect(fx.rows.find((r) => r.key === "USDQAR")!.via).toBe("official peg");
+  });
+
+  it("L2: the Tokyo chip shows Tokyo's state; the US fund's label shows the US close", () => {
+    const tabs = buildMarketsNow(MARKETS_NOW, inputs, "USD", T, { trust: true });
+    const asia = tabs.find((t) => t.id === "asia")!;
+    expect(asia.sessions[0]).toMatchObject({
+      label: "Tokyo market",
+      stateLabel: "Open",
+    });
+    expect(asia.rows.find((r) => r.key === "EWJ")!.stateLabel).toBe("At close");
+    // A row without a value carries no state label.
+    expect(asia.rows.find((r) => r.key === "EWH")!.stateLabel).toBeNull();
+  });
+
+  it("every ETF-backed quote row in the config names its proxy", () => {
+    for (const t of MARKETS_NOW)
+      for (const i of t.items)
+        if (i.source.kind === "quote" && i.via?.includes("via "))
+          expect(i.proxy, i.key).toBe(i.via.match(/via ([A-Z]+)/)![1]);
+  });
+});

@@ -1,3 +1,5 @@
+import { flag } from "@/lib/flags";
+import { proxyLabel } from "@/lib/market/markets-now";
 import { INDEX_TRACKERS } from "@/content/index-board";
 import { readSeries } from "@/lib/economy/read";
 import { readCommodityRows, readCryptoRows, readFxRows } from "@/lib/market/levels";
@@ -61,7 +63,10 @@ export async function readIndexBoard(
     cards.push({
       key: t.symbol,
       label: t.label,
-      via: t.via ?? `via ${t.symbol} ETF`,
+      // v3 L1 (`trustV3`): a fund's price is labelled "ETF proxy", never as the index.
+      via: flag("trustV3")
+        ? proxyLabel(t.via ?? null, t.symbol)
+        : (t.via ?? `via ${t.symbol} ETF`),
       value: formatMoney(p.value.priceUsd, currency),
       changePct: p.value.changePct,
       stamp: p,

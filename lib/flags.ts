@@ -12,7 +12,8 @@ export type FlagName =
   | "gccPegs"
   | "calendar"
   | "chartOfDay"
-  | "globalV2";
+  | "globalV2"
+  | "trustV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -49,5 +50,11 @@ export function flag(name: FlagName): boolean {
       // the sticky market tape. ON unless "0" — a kill switch, since the work
       // reaches production only after the owner approves the merge.
       return onUnlessOff(process.env.NEXT_PUBLIC_FLAG_GLOBAL_V2);
+    case "trustV3":
+      // v3 Phase 1, data trust (owner brief, 3 Dec 2026): "ETF proxy" labels,
+      // market-state labels, ticker dedupe, explained scores, durable
+      // calendars and card bylines. OFF unless "1": v3 flags default off in
+      // production until the owner approves.
+      return on(process.env.NEXT_PUBLIC_FLAG_TRUST_V3);
   }
 }

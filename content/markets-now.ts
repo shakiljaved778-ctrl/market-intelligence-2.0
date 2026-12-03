@@ -33,6 +33,11 @@ export interface NowItem {
   label: string;
   /** Qualifier under the label, e.g. "via SPY ETF". */
   via?: string;
+  /**
+   * The fund whose price stands in for this market (v3 L1): the row is an
+   * "ETF proxy", not the index level. Absent for a real level or a rate.
+   */
+  proxy?: string;
   source: NowSource;
 }
 
@@ -58,24 +63,28 @@ export const MARKETS_NOW: readonly NowTab[] = [
         key: "SPY",
         label: "S&P 500",
         via: "via SPY ETF",
+        proxy: "SPY",
         source: { kind: "quote", symbol: "SPY" },
       },
       {
         key: "DIA",
         label: "Dow Jones",
         via: "via DIA ETF",
+        proxy: "DIA",
         source: { kind: "quote", symbol: "DIA" },
       },
       {
         key: "QQQ",
         label: "Nasdaq 100",
         via: "via QQQ ETF",
+        proxy: "QQQ",
         source: { kind: "quote", symbol: "QQQ" },
       },
       {
         key: "IWM",
         label: "Russell 2000",
         via: "via IWM ETF",
+        proxy: "IWM",
         source: { kind: "quote", symbol: "IWM" },
       },
       {
@@ -98,12 +107,14 @@ export const MARKETS_NOW: readonly NowTab[] = [
         key: "EWU",
         label: "UK",
         via: "MSCI UK · via EWU",
+        proxy: "EWU",
         source: { kind: "quote", symbol: "EWU" },
       },
       {
         key: "EWG",
         label: "Germany",
         via: "MSCI Germany · via EWG",
+        proxy: "EWG",
         source: { kind: "quote", symbol: "EWG" },
       },
       { key: "CAC", label: "CAC 40", source: { kind: "gap", reason: NO_SOURCE } },
@@ -123,18 +134,21 @@ export const MARKETS_NOW: readonly NowTab[] = [
         key: "EWJ",
         label: "Japan",
         via: "MSCI Japan · via EWJ",
+        proxy: "EWJ",
         source: { kind: "quote", symbol: "EWJ" },
       },
       {
         key: "EWH",
         label: "Hong Kong",
         via: "MSCI Hong Kong · via EWH",
+        proxy: "EWH",
         source: { kind: "quote", symbol: "EWH" },
       },
       {
         key: "INDA",
         label: "India",
         via: "MSCI India · via INDA",
+        proxy: "INDA",
         source: { kind: "quote", symbol: "INDA" },
       },
       {
@@ -226,6 +240,7 @@ export const MARKETS_NOW: readonly NowTab[] = [
         key: "GLD",
         label: "Gold",
         via: "via GLD ETF",
+        proxy: "GLD",
         source: { kind: "quote", symbol: "GLD" },
       },
       { key: "SILVER", label: "Silver", source: { kind: "gap", reason: NO_SOURCE } },
@@ -263,6 +278,7 @@ export const MARKETS_NOW: readonly NowTab[] = [
         key: "UUP",
         label: "US dollar",
         via: "Dollar index fund · via UUP",
+        proxy: "UUP",
         source: { kind: "quote", symbol: "UUP" },
       },
     ],

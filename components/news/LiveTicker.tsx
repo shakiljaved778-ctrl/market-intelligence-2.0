@@ -40,7 +40,16 @@ function Item({
   );
 }
 
-export function LiveTicker({ items, now }: { items: LiveItem[]; now: Date }) {
+export function LiveTicker({
+  items,
+  now,
+  loop = true,
+}: {
+  items: LiveItem[];
+  now: Date;
+  /** v3 L3: a short list is shown still, so it does not repeat every few seconds. */
+  loop?: boolean;
+}) {
   if (items.length === 0) return null;
   return (
     <div
@@ -52,25 +61,35 @@ export function LiveTicker({ items, now }: { items: LiveItem[]; now: Date }) {
         <span className="live-dot inline-block" aria-hidden />
         Live
       </span>
-      <div className="ticker-tape min-w-0 flex-1">
-        <div className="ticker-track">
+      {loop ? (
+        <div className="ticker-tape min-w-0 flex-1">
+          <div className="ticker-track">
+            <span className="flex">
+              {items.map((item) => (
+                <Item key={item.cluster.slug} item={item} now={now} tabbable />
+              ))}
+            </span>
+            <span className="flex" aria-hidden data-ticker-dup>
+              {items.map((item) => (
+                <Item
+                  key={`dup-${item.cluster.slug}`}
+                  item={item}
+                  now={now}
+                  tabbable={false}
+                />
+              ))}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="min-w-0 flex-1 overflow-x-auto">
           <span className="flex">
             {items.map((item) => (
               <Item key={item.cluster.slug} item={item} now={now} tabbable />
             ))}
           </span>
-          <span className="flex" aria-hidden data-ticker-dup>
-            {items.map((item) => (
-              <Item
-                key={`dup-${item.cluster.slug}`}
-                item={item}
-                now={now}
-                tabbable={false}
-              />
-            ))}
-          </span>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WireCluster } from "@/lib/news/read";
-import { LIVE_TICKER_SIZE, liveTicker } from "./live";
+import { LIVE_TICKER_SIZE, headlineKey, liveTicker } from "./live";
 
 const NOW = Date.parse("2026-11-19T18:00:00.000Z");
 const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
@@ -45,5 +45,31 @@ describe("liveTicker", () => {
   it("is capped", () => {
     const ranked = Array.from({ length: 20 }, (_, i) => story(`s${i}`, i * 0.2));
     expect(liveTicker(ranked, new Set(), NOW)).toHaveLength(LIVE_TICKER_SIZE);
+  });
+
+  it("v3 L3: with trustV3 a story shown above the fold, a shared report or a repeated headline appears once", () => {
+    const ranked = [
+      story("wall-street-lead", 1, [1]),
+      story("fed-a", 1.5, [2]),
+      story("fed-b", 2, [2, 3]),
+      { ...story("rbi-a", 2.5, [4]), title: "RBI to hold VRR auction" },
+      { ...story("rbi-b", 3, [5]), title: "RBI to hold VRR auction." },
+      story("other", 3.5, [6]),
+    ];
+    const plain = liveTicker(ranked, new Set(), NOW).map((i) => i.cluster.slug);
+    expect(plain).toHaveLength(6);
+    const strict = liveTicker(ranked, new Set(), NOW, undefined, {
+      exclude: new Set(["wall-street-lead"]),
+    }).map((i) => i.cluster.slug);
+    expect(strict).toEqual(["fed-a", "rbi-a", "other"]);
+  });
+
+  it("headlineKey ignores case and punctuation only", () => {
+    expect(headlineKey("RBI to hold VRR auction.")).toBe(
+      headlineKey("rbi to hold VRR auction"),
+    );
+    expect(headlineKey("RBI to hold VRR auction")).not.toBe(
+      headlineKey("RBI issues guidance"),
+    );
   });
 });
