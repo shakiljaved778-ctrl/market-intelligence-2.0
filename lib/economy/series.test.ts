@@ -49,3 +49,17 @@ describe("readMacroSeries", () => {
     expect(series[1]?.observations.at(-1)?.value).toBe(4.1);
   });
 });
+
+describe("v3 Phase 2 world series", () => {
+  it("names keep acronyms and every id is unique", async () => {
+    const { SERIES, seriesInGroup } = await import("./series");
+    const world = seriesInGroup("world");
+    expect(world.find((s) => s.id === "WB:USA:NY.GDP.MKTP.CD")?.name).toBe(
+      "United States GDP (current USD)",
+    );
+    expect(world.find((s) => s.id === "WB:USA:FP.CPI.TOTL.ZG")?.name).toBe(
+      "United States inflation (consumer prices)",
+    );
+    expect(new Set(SERIES.map((s) => s.id)).size).toBe(SERIES.length);
+  });
+});

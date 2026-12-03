@@ -13,6 +13,8 @@ on:
       - "scripts/probe-edgar.ts"
       - "scripts/probe-wall-street.ts"
       - "lib/curation/edgar.ts"
+      - "scripts/probe-data-series.ts"
+      - "lib/economy/series.ts"
       - ".github/workflows/probe-sources.yml"
   workflow_dispatch:
 
@@ -40,3 +42,8 @@ jobs:
         run: pnpm exec tsx scripts/probe-edgar.ts
       - name: Wall Street sources, end to end (read-only)
         run: pnpm exec tsx scripts/probe-wall-street.ts
+      - name: v3 Phase 2 data series (read-only, FRED + World Bank)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: pnpm exec tsx scripts/probe-data-series.ts
