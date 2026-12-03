@@ -80,6 +80,12 @@ export function loadEntities(): EntityConfig[] {
   return z.array(EntitySchema).parse(raw.entities ?? []);
 }
 
+/** v3 Phase 3: entities for the entity index only (never the clustering boost). */
+export function loadExtraEntities(): EntityConfig[] {
+  const raw = read("entity-extra.yaml") as { entities?: unknown };
+  return z.array(EntitySchema).parse(raw.entities ?? []);
+}
+
 export function loadTopics(): Record<string, string[]> {
   const raw = read("topics.yaml") as { topics?: unknown };
   return z.record(z.string(), z.array(z.string())).parse(raw.topics ?? {});

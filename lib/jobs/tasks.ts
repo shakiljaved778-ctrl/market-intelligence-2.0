@@ -533,6 +533,15 @@ export async function clusterTask(): Promise<JobSummary> {
   const ranked = await runPipeline(recent, { tiers, tickerMovePct }, getEmbedder());
   const stored = await persistClusters(ranked);
 
+  // v3 Phase 3 (part B): index the entities of recent stories. Additive and
+  // isolated: a failure here never stops the cluster job.
+  try {
+    const { syncStoryEntities } = await import("@/lib/jobs/entities");
+    console.log(`[cluster] entity links stored: ${await syncStoryEntities()}`);
+  } catch (err) {
+    console.error("[cluster] entity index failed:", err);
+  }
+
   // Enrich clusters (§13): an AI brief (Groq) and a cover photo (Pexels), each
   // gated on its own key and only for clusters that don't already have one, so a
   // story costs at most one call per provider. Both are persisted on the cluster
