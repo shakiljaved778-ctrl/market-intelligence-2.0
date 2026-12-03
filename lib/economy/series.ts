@@ -3,7 +3,12 @@
  * only — every VALUE comes from the provider named here, fetched by the macro
  * job and stored in `macro_obs`. Nothing on a page is typed in by hand.
  */
-export type SeriesGroup = "macro" | "commodity" | "curve";
+/**
+ * "world" (v3 Phase 2, 3 Dec 2026): series read only by the new /data and
+ * /markets dashboards (flag `dataV3`), so the existing /economy tiles, the
+ * commodity rows and the yield curve are unchanged by their arrival.
+ */
+export type SeriesGroup = "macro" | "commodity" | "curve" | "world";
 
 export interface SeriesConfig {
   /** Stable id used in URLs and storage, e.g. "FRED:DGS10". */
@@ -39,7 +44,7 @@ const M = 365 * 6; // monthly: six years (five charted + twelve months for YoY)
 const A = 365 * 30; // annual
 
 /** The six GCC economies: World Bank ISO3 code, our region code, display name. */
-const GCC_WB: [string, string, string][] = [
+export const GCC_WB: [string, string, string][] = [
   ["QAT", "QA", "Qatar"],
   ["SAU", "SA", "Saudi Arabia"],
   ["ARE", "AE", "UAE"],
@@ -101,6 +106,130 @@ function gccWorldBankSeries(): SeriesConfig[] {
     })),
   );
 }
+
+/** Monthly IMF commodity prices and the ECB deposit rate, via FRED (v3 Phase 2). */
+const WORLD_FRED: SeriesConfig[] = [
+  ["PCOPPUSDM", "Copper", "USD/t"],
+  ["PALUMUSDM", "Aluminium", "USD/t"],
+  ["PWHEAMTUSDM", "Wheat", "USD/t"],
+  ["PNGASEUUSDM", "Natural gas, Europe (TTF)", "USD/MMBtu"],
+  ["PNGASJPUSDM", "LNG, Japan import price", "USD/MMBtu"],
+].map(([code, name, unit]) => ({
+  id: `FRED:${code}`,
+  provider: "fred" as const,
+  code: code!,
+  name: name!,
+  unit: unit!,
+  frequency: "monthly" as const,
+  region: "Global",
+  source: "FRED (IMF primary commodity prices)",
+  groups: ["world" as const],
+  decimals: 2,
+  historyDays: M,
+}));
+
+const ECB_RATE: SeriesConfig = {
+  id: "FRED:ECBDFR",
+  provider: "fred",
+  code: "ECBDFR",
+  name: "ECB deposit facility rate",
+  unit: "%",
+  frequency: "daily",
+  region: "EU",
+  source: "FRED (European Central Bank)",
+  groups: ["world"],
+  decimals: 2,
+  historyDays: D,
+};
+
+/** Economies on the /data/economy dashboards besides the GCC (World Bank ISO3). */
+export const WORLD_ECONOMIES: [string, string, string][] = [
+  ["USA", "US", "United States"],
+  ["EMU", "EU", "Euro area"],
+  ["GBR", "UK", "United Kingdom"],
+  ["CHN", "CN", "China"],
+  ["IND", "IN", "India"],
+  ["JPN", "JP", "Japan"],
+];
+
+/** World Bank indicators on the country dashboards (annual). */
+export const DASHBOARD_INDICATORS: {
+  code: string;
+  label: string;
+  unit: string;
+  transform?: "bn";
+  decimals: number;
+}[] = [
+  {
+    code: "NY.GDP.MKTP.CD",
+    label: "GDP (current USD)",
+    unit: "USD bn",
+    transform: "bn",
+    decimals: 0,
+  },
+  { code: "NY.GDP.MKTP.KD.ZG", label: "Real GDP growth", unit: "%", decimals: 1 },
+  {
+    code: "FP.CPI.TOTL.ZG",
+    label: "Inflation (consumer prices)",
+    unit: "%",
+    decimals: 1,
+  },
+  {
+    code: "SL.UEM.TOTL.ZS",
+    label: "Unemployment (ILO estimate)",
+    unit: "%",
+    decimals: 1,
+  },
+  {
+    code: "BN.CAB.XOKA.GD.ZS",
+    label: "Current account balance",
+    unit: "% of GDP",
+    decimals: 1,
+  },
+];
+
+/** GCC indicators not already tracked by gccWorldBankSeries. */
+const GCC_EXTRA = ["SL.UEM.TOTL.ZS", "BN.CAB.XOKA.GD.ZS"];
+
+function worldBankDashboardSeries(): SeriesConfig[] {
+  const make = (
+    iso3: string,
+    region: string,
+    country: string,
+    code: string,
+  ): SeriesConfig => {
+    const ind = DASHBOARD_INDICATORS.find((i) => i.code === code)!;
+    return {
+      id: `WB:${iso3}:${code}`,
+      provider: "worldbank",
+      code,
+      country: iso3,
+      name: `${country} ${ind.label.charAt(0).toLowerCase()}${ind.label.slice(1)}`,
+      unit: ind.unit,
+      frequency: "annual",
+      region,
+      source: "World Bank",
+      groups: ["world"],
+      ...(ind.transform ? { transform: ind.transform } : {}),
+      decimals: ind.decimals,
+      historyDays: A,
+    };
+  };
+  return [
+    ...WORLD_ECONOMIES.flatMap(([iso3, region, country]) =>
+      DASHBOARD_INDICATORS.map((ind) => make(iso3, region, country, ind.code)),
+    ),
+    ...GCC_WB.flatMap(([iso3, region, country]) =>
+      GCC_EXTRA.map((code) => make(iso3, region, country, code)),
+    ),
+  ];
+}
+
+const WORLD_SERIES: SeriesConfig[] = [
+  ...WORLD_FRED,
+  ECB_RATE,
+  ...worldBankDashboardSeries(),
+];
 
 export const SERIES: SeriesConfig[] = [
   {
@@ -293,6 +422,10 @@ export const SERIES: SeriesConfig[] = [
   },
   // GCC national accounts and prices — World Bank open data (annual, no key).
   ...gccWorldBankSeries(),
+  // v3 Phase 2 (dataV3): monthly commodity prices, the ECB rate and country
+  // dashboards. Ids were checked from the Actions runner
+  // (scripts/probe-data-series.ts) because the build sandbox cannot reach FRED.
+  ...WORLD_SERIES,
 ];
 
 export function seriesConfig(id: string): SeriesConfig | null {
