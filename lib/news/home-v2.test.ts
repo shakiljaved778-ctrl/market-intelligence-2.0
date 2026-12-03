@@ -108,3 +108,39 @@ describe("homepage v2", () => {
     expect(h.top).toHaveLength(TOP_COUNT);
   });
 });
+
+describe("homepage v2 with contentV3 (v3 L4, L7)", () => {
+  it("sport stays out of the mixed top stories and the region rails; energy needs the headline", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_CONTENT_V3", "1");
+    vi.resetModules();
+    const { buildHomeV2: build } = await import("./home-v2");
+    const wire = [
+      ...Array.from({ length: 6 }, () => s({})),
+      // Qatar sport ranked above Qatar finance.
+      s({ section: "sports", region: "QA", title: "Al Sadd win the Emir Cup" }),
+      s({ section: "sports", region: "QA", title: "Qatar to host basketball final" }),
+      s({ region: "QA", title: "QNB profit rises in third quarter" }),
+      s({
+        section: "world",
+        title: "Australia's 'cave dweller' MP refuses to leave",
+        dek: "He opposes oil and gas approvals.",
+      }),
+      s({ title: "Brent crude falls on demand worries", topics: ["energy"] }),
+    ];
+    const home = build(wire, { now: NOW });
+    const mixedAndRegions = [
+      home.lead!,
+      ...home.top,
+      ...home.regions.flatMap((r) => r.stories),
+    ];
+    expect(mixedAndRegions.some((c) => c.section === "sports")).toBe(false);
+    expect(home.sports.map((c) => c.title)).toContain("Al Sadd win the Emir Cup");
+    const energy = home.sectors.find((r) => r.rail.id === "energy")?.stories ?? [];
+    expect(energy.map((c) => c.title)).not.toContain(
+      "Australia's 'cave dweller' MP refuses to leave",
+    );
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+});

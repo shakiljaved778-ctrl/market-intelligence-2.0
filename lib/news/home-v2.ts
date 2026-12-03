@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import {
   REGION_RAILS,
   SECTOR_RAILS,
@@ -93,6 +94,10 @@ export function buildHomeV2(
   const now = opts.now;
   const visible = new Set(visibleSections().map((s) => s.id));
   const pool = ranked.filter((c) => visible.has(c.section) && c.section !== "eureka");
+  // v3 L7 (contentV3): sport fills the Sports rail only — it does not count
+  // towards the regional finance mix or fill the region rails.
+  const financeMix = flag("contentV3");
+  const mixable = (c: WireCluster) => !financeMix || c.section !== "sports";
   const used = new Set<string>();
   const fresh = (c: WireCluster) => !used.has(c.slug);
   const take = (list: WireCluster[]) => {
@@ -116,7 +121,7 @@ export function buildHomeV2(
 
   const preplaced: Bucket[] = pick ? [geoTags(pick.cluster).primary] : [];
   const mixed = mixedTop(
-    pool.filter((c) => c.slug !== pick?.cluster.slug && fresh(c)),
+    pool.filter((c) => c.slug !== pick?.cluster.slug && fresh(c) && mixable(c)),
     TOP_COUNT + (pick ? 0 : 1),
     { now, preplaced, config: cfg },
   );
@@ -132,7 +137,7 @@ export function buildHomeV2(
     rail,
     stories: take(
       day
-        .filter((c) => fresh(c) && geoTags(c).primary === rail.bucket)
+        .filter((c) => fresh(c) && mixable(c) && geoTags(c).primary === rail.bucket)
         .slice(0, RAIL_SIZE),
     ),
   })).filter((r) => r.stories.length > 0);

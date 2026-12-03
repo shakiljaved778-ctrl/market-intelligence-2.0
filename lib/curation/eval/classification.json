@@ -1,0 +1,325 @@
+{
+  "$comment": "v3 Phase 3 classification eval (L4). Hand-labelled by Claude on 3 Dec 2026 from live misfiles and edge cases; the owner should review and extend it towards 300 real headlines. Each case lists topics that MUST and MUST NOT be assigned. tier = the main report's source tier.",
+  "cases": [
+    {
+      "id": "live-sec-ms",
+      "headline": "SEC Charges Morgan Stanley Entities With Security-Based Swap Reporting Violations",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "live-sec-iac",
+      "headline": "Opening Remarks at the Investor Advisory Committee Meeting",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "live-cave",
+      "headline": "Australia's 'cave dweller' MP refuses to leave parliament",
+      "dek": "The independent said he would keep fighting the government over oil and gas approvals.",
+      "tier": "outlet",
+      "has": [],
+      "not": ["energy"]
+    },
+    {
+      "id": "sec-settles",
+      "headline": "Asset manager settles SEC charges over misleading performance claims",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "sec-fined",
+      "headline": "Broker fined $5 million for failing to supervise traders",
+      "dek": null,
+      "tier": "wire",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "ftc-sues",
+      "headline": "FTC sues to block grocery merger",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "doj-indict",
+      "headline": "Former bank executive indicted over loan fraud",
+      "dek": null,
+      "tier": "wire",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "sanction",
+      "headline": "Treasury sanctions shipping network moving Iranian oil",
+      "dek": null,
+      "tier": "primary",
+      "has": ["regulation", "energy"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "earn-apple",
+      "headline": "Apple quarterly revenue beats estimates on iPhone demand",
+      "dek": null,
+      "tier": "wire",
+      "has": ["earnings"],
+      "not": ["regulation"]
+    },
+    {
+      "id": "earn-profit",
+      "headline": "Qatar National Bank profit rises 7% in third quarter",
+      "dek": null,
+      "tier": "outlet",
+      "has": ["earnings"],
+      "not": []
+    },
+    {
+      "id": "earn-guidance",
+      "headline": "Nvidia raises revenue guidance as data-centre sales surge",
+      "dek": null,
+      "tier": "wire",
+      "has": ["earnings"],
+      "not": []
+    },
+    {
+      "id": "earn-results-lawsuit",
+      "headline": "Bank's quarterly results hit by lawsuit settlement costs",
+      "dek": null,
+      "tier": "wire",
+      "has": ["earnings"],
+      "not": []
+    },
+    {
+      "id": "earn-8k",
+      "headline": "Morgan Stanley 8-K: Results of Operations and Financial Condition",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["earnings"],
+      "not": []
+    },
+    {
+      "id": "reg-speech",
+      "headline": "Statement on the proposed amendments to Form PF",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "reg-antitrust",
+      "headline": "EU opens antitrust investigation into cloud deals",
+      "dek": null,
+      "tier": "wire",
+      "has": ["regulation"],
+      "not": []
+    },
+    {
+      "id": "energy-opec",
+      "headline": "OPEC+ agrees to extend oil output cuts into 2027",
+      "dek": null,
+      "tier": "wire",
+      "has": ["energy"],
+      "not": []
+    },
+    {
+      "id": "energy-brent",
+      "headline": "Brent crude falls 3% on demand worries",
+      "dek": null,
+      "tier": "wire",
+      "has": ["energy"],
+      "not": []
+    },
+    {
+      "id": "energy-lng",
+      "headline": "QatarEnergy signs 15-year natural gas supply deal",
+      "dek": null,
+      "tier": "outlet",
+      "has": ["energy"],
+      "not": []
+    },
+    {
+      "id": "energy-dek-only-rates",
+      "headline": "Fed holds rates steady, signals patience",
+      "dek": "Officials noted that energy prices and oil had eased.",
+      "tier": "regulator",
+      "has": [],
+      "not": ["energy", "earnings"]
+    },
+    {
+      "id": "energy-dek-only-football",
+      "headline": "Al Sadd beat Al Duhail in Qatar Stars League",
+      "dek": "The match was played at the stadium built by the oil and gas company.",
+      "tier": "outlet",
+      "has": [],
+      "not": ["energy"]
+    },
+    {
+      "id": "energy-dek-only-tech",
+      "headline": "Microsoft unveils new AI chips for its data centres",
+      "dek": "The chips use less energy prices than rivals, crude estimates suggest.",
+      "tier": "wire",
+      "has": [],
+      "not": ["energy"]
+    },
+    {
+      "id": "energy-barrel",
+      "headline": "Saudi Aramco raises January crude prices for Asia",
+      "dek": null,
+      "tier": "wire",
+      "has": ["energy"],
+      "not": []
+    },
+    {
+      "id": "politics-no-energy",
+      "headline": "Parliament passes budget after late-night vote",
+      "dek": "Opposition members criticised spending on oil subsidies.",
+      "tier": "outlet",
+      "has": [],
+      "not": ["energy"]
+    },
+    {
+      "id": "mp-fuel",
+      "headline": "Minister defends fuel tax rise",
+      "dek": null,
+      "tier": "outlet",
+      "has": [],
+      "not": ["energy", "earnings"]
+    },
+    {
+      "id": "ipo-plain",
+      "headline": "Talabat sets IPO price range on Dubai bourse",
+      "dek": null,
+      "tier": "wire",
+      "has": ["ipo"],
+      "not": ["regulation"]
+    },
+    {
+      "id": "merger-plain",
+      "headline": "Chevron completes acquisition of Hess",
+      "dek": null,
+      "tier": "wire",
+      "has": ["mergers"],
+      "not": ["regulation"]
+    },
+    {
+      "id": "fed-decision",
+      "headline": "Federal Reserve cuts interest rates by a quarter point",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["monetary_policy", "regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "cpi",
+      "headline": "US consumer prices rise 0.3% in October",
+      "dek": null,
+      "tier": "primary",
+      "has": ["inflation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "sec-bars",
+      "headline": "SEC bars former adviser from industry",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "cease",
+      "headline": "Regulator issues cease-and-desist order to crypto lender",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation", "crypto"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "sports-business",
+      "headline": "Manchester City revenue hits record as sponsorship deals grow",
+      "dek": null,
+      "tier": "outlet",
+      "has": ["earnings"],
+      "not": ["regulation"]
+    },
+    {
+      "id": "earn-loss",
+      "headline": "Intel swings to quarterly loss, shares fall",
+      "dek": null,
+      "tier": "wire",
+      "has": ["earnings"],
+      "not": []
+    },
+    {
+      "id": "penalty-earn-none",
+      "headline": "Airline hit with record penalty over refund delays",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "eps-headline",
+      "headline": "Oracle EPS tops forecasts; cloud growth accelerates",
+      "dek": null,
+      "tier": "wire",
+      "has": ["earnings"],
+      "not": []
+    },
+    {
+      "id": "regulator-results",
+      "headline": "Federal Reserve Board announces results of bank stress tests",
+      "dek": null,
+      "tier": "regulator",
+      "has": ["regulation"],
+      "not": []
+    },
+    {
+      "id": "gas-headline",
+      "headline": "European natural gas prices jump on cold snap",
+      "dek": null,
+      "tier": "wire",
+      "has": ["energy"],
+      "not": []
+    },
+    {
+      "id": "oil-company-earn",
+      "headline": "Exxon profit falls as crude prices slide",
+      "dek": null,
+      "tier": "wire",
+      "has": ["earnings", "energy"],
+      "not": []
+    },
+    {
+      "id": "sues-oil",
+      "headline": "State sues oil majors over climate disclosures",
+      "dek": null,
+      "tier": "outlet",
+      "has": ["regulation", "energy"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "settlement-pharma",
+      "headline": "Drugmaker agrees $1bn settlement over opioid claims",
+      "dek": null,
+      "tier": "wire",
+      "has": ["regulation"],
+      "not": ["earnings"]
+    },
+    {
+      "id": "ai-plain",
+      "headline": "OpenAI launches new reasoning model for developers",
+      "dek": null,
+      "tier": "outlet",
+      "has": [],
+      "not": ["energy", "earnings", "regulation"]
+    }
+  ]
+}
