@@ -32,6 +32,8 @@ import {
   type RankContext,
 } from "@/lib/curation/rank";
 import { loadSources } from "@/lib/curation/config";
+import { refineTopics } from "@/lib/curation/refine";
+import { flag } from "@/lib/flags";
 import { excludedTermsIn, isExcluded } from "@/lib/curation/exclusions";
 import { classifyRegion, isGccRegion, type Region } from "@/lib/curation/region";
 import { getQuotes } from "@/lib/market/service";
@@ -192,6 +194,14 @@ function sourceRegion(sourceId: string | null | undefined): string | null {
 
 /** Build a cluster from a persisted (live) row. Live articles carry no stored
  * image, so the UI draws the deterministic SVG cover. */
+let tierById: Map<string, string> | null = null;
+/** The tier of a source from content/sources.yaml (memoised). */
+function sourceTier(id: string | null): string | null {
+  if (!id) return null;
+  if (!tierById) tierById = new Map(loadSources().map((s) => [s.id, s.tier]));
+  return tierById.get(id) ?? null;
+}
+
 function dbLoaded(row: DbWireRow): LoadedCluster {
   // Tickers are RE-DERIVED at read time from the member headlines and deks with
   // the current matcher, rather than trusted from storage: rows written before
@@ -204,7 +214,15 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
     slug: row.slug,
     title: cleanText(row.title),
     tickers,
-    topics: row.topics,
+    // v3 L4 (contentV3): topics from the main report only, with the
+    // enforcement and energy rules (lib/curation/refine.ts).
+    topics: flag("contentV3")
+      ? refineTopics({
+          headline: row.title,
+          dek: row.primaryDek,
+          sourceTier: sourceTier(row.primarySourceId),
+        })
+      : row.topics,
     entities: row.entities,
     sourceIds: row.sourceIds,
     sourceCount: row.sourceCount,

@@ -14,7 +14,8 @@ export type FlagName =
   | "chartOfDay"
   | "globalV2"
   | "trustV3"
-  | "dataV3";
+  | "dataV3"
+  | "contentV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -62,5 +63,10 @@ export function flag(name: FlagName): boolean {
       // /crypto, /gcc, the /data pages, quote-page header and screener
       // filters. OFF unless "1" until the owner approves.
       return on(process.env.NEXT_PUBLIC_FLAG_DATA_V3);
+    case "contentV3":
+      // v3 Phase 3, fresher and more relevant content: topics from the main
+      // report with enforcement/energy rules (L4), sport kept out of the
+      // regional quotas (L7). OFF unless "1" until the owner approves.
+      return on(process.env.NEXT_PUBLIC_FLAG_CONTENT_V3);
   }
 }

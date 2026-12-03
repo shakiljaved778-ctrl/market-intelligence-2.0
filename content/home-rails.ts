@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import { isFinancialSection } from "@/lib/curation/section";
 import { geoTags, type Bucket } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
@@ -138,9 +139,14 @@ export const SECTOR_RAILS: readonly SectorRail[] = [
     label: "Energy & Commodities",
     blurb: "Oil, gas, LNG, metals and the companies that produce and trade them.",
     href: "/sector/energy",
+    // v3 L4 (contentV3): the headline must name the commodity — a word in the
+    // summary is not enough (an Australian politics story reached this rail).
     match: (c) =>
-      c.topics.includes("energy") ||
-      (isFinancialSection(c.section) && COMMODITY_RE.test(text(c))),
+      flag("contentV3")
+        ? COMMODITY_RE.test(c.sourceTitle ?? c.title) &&
+          (c.topics.includes("energy") || isFinancialSection(c.section))
+        : c.topics.includes("energy") ||
+          (isFinancialSection(c.section) && COMMODITY_RE.test(text(c))),
   },
   {
     id: "companies",
