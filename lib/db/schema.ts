@@ -452,3 +452,16 @@ export const jobRuns = pgTable("job_runs", {
  */
 
 export const enableVectorExtension = sql`CREATE EXTENSION IF NOT EXISTS vector;`;
+
+/**
+ * Durable copies of job outputs that pages read (v3 Phase 1, L8, 3 Dec 2026).
+ * Without a shared KV store each server instance has its own memory cache, so
+ * a value only kept in KV (the earnings and IPO calendars) reads as empty on
+ * most instances. The job writes the same copy here; pages fall back to it.
+ * One row per key, replaced on each refresh. Additive table.
+ */
+export const snapshots = pgTable("snapshots", {
+  key: text("key").primaryKey(),
+  payload: jsonb("payload").notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+});

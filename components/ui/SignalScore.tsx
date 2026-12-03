@@ -15,11 +15,17 @@ export function SignalScore({
   showValue = true,
   asLink = false,
   className,
+  explanation,
 }: {
   score: number;
   showValue?: boolean;
   asLink?: boolean;
   className?: string;
+  /**
+   * v3 L6 (`trustV3`): this story's own breakdown in words
+   * (lib/news/score-text.ts). Shown on hover and read by screen readers.
+   */
+  explanation?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const filled = Math.max(1, Math.min(5, Math.round(clamped / 20)));
@@ -27,8 +33,9 @@ export function SignalScore({
   const body = (
     <span
       className={`text-signal-strong inline-flex items-center gap-1.5 ${className ?? ""}`}
-      title={asLink ? undefined : `${TOOLTIP}`}
+      title={asLink ? undefined : (explanation ?? TOOLTIP)}
     >
+      {explanation ? <span className="sr-only">{explanation}</span> : null}
       <span aria-hidden className="text-[11px] leading-none">
         ◆
       </span>
@@ -63,7 +70,7 @@ export function SignalScore({
     return (
       <Link
         href="/methodology"
-        title={TOOLTIP}
+        title={explanation ?? TOOLTIP}
         aria-label={`Importance ${clamped} of 100. How it's computed`}
         className="focus-visible:outline-brand rounded-[2px]"
       >

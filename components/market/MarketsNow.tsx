@@ -4,6 +4,7 @@ import { MARKETS_NOW } from "@/content/markets-now";
 import type { DisplayCurrency } from "@/lib/currency/peg";
 import { buildMarketsNow, lastUpdated } from "@/lib/market/markets-now";
 import { readMarketsNowInputs } from "@/lib/market/markets-now-read";
+import { flag } from "@/lib/flags";
 
 const DOHA_TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Qatar",
@@ -19,11 +20,15 @@ const DOHA_TIME = new Intl.DateTimeFormat("en-GB", {
  */
 export async function MarketsNow({ currency }: { currency: DisplayCurrency }) {
   const now = Date.now();
+  const trust = flag("trustV3");
   const tabs = buildMarketsNow(
     MARKETS_NOW,
     await readMarketsNowInputs(),
     currency,
     now,
+    {
+      trust,
+    },
   );
   const updated = lastUpdated(tabs);
   return (
@@ -48,12 +53,23 @@ export async function MarketsNow({ currency }: { currency: DisplayCurrency }) {
         </p>
       </div>
       <MarketsNowTabs tabs={tabs} />
-      <p className="text-ink-4 mt-2 text-[11px]">
-        Index rows marked &ldquo;via&rdquo; show the price of a fund that tracks the
-        market, not the index level. &ldquo;Delayed&rdquo; values are not real-time;
-        &ldquo;Daily&rdquo; values are the latest daily observation. &ldquo;—&rdquo;
-        means Mizaan&rsquo;s current sources do not supply that instrument.
-      </p>
+      {trust ? (
+        <p className="text-ink-4 mt-2 text-[11px]">
+          Rows marked &ldquo;ETF proxy&rdquo; show the price of a US-listed fund that
+          tracks the market, not the index level, so their label follows the US
+          market&rsquo;s hours. The market line on each tab is that exchange&rsquo;s own
+          state. &ldquo;Daily&rdquo; values are the latest daily observation.
+          &ldquo;—&rdquo; means Mizaan&rsquo;s current sources do not supply that
+          instrument.
+        </p>
+      ) : (
+        <p className="text-ink-4 mt-2 text-[11px]">
+          Index rows marked &ldquo;via&rdquo; show the price of a fund that tracks the
+          market, not the index level. &ldquo;Delayed&rdquo; values are not real-time;
+          &ldquo;Daily&rdquo; values are the latest daily observation. &ldquo;—&rdquo;
+          means Mizaan&rsquo;s current sources do not supply that instrument.
+        </p>
+      )}
     </section>
   );
 }

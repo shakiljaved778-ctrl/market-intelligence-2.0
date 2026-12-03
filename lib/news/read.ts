@@ -27,7 +27,6 @@ import { nonEnglishLanguage } from "@/lib/curation/language";
 import { dekRepeatsHeadline, displayHeadline } from "@/lib/news/headline";
 import { runPipeline, type SluggedCluster } from "@/lib/curation/pipeline";
 import {
-  computeImportance,
   explainImportance,
   type ImportanceBreakdown,
   type RankContext,
@@ -68,6 +67,17 @@ export interface WireCluster extends SluggedCluster {
   dek: string | null;
   imageUrl: string | null;
   imageCredit: { credit: string; creditUrl: string } | null;
+  /**
+   * v3 L6: the importance score taken apart, from the same re-rank that set
+   * `importanceScore` (so the card can never disagree with it). Absent for
+   * stories not re-ranked at read time (authored, editorial, demo).
+   */
+  importance?: ImportanceBreakdown;
+  /**
+   * v3 L9: true when what readers see was written by AI — a stored AI brief or
+   * the AI short headline. A source's own headline and summary are not.
+   */
+  aiAssisted?: boolean;
 }
 
 export interface ClusterMember {
@@ -433,7 +443,9 @@ async function rerankNow(list: LoadedCluster[]): Promise<LoadedCluster[]> {
   if (list.length === 0) return list;
   const ctx = await rankContextFor(list.map((l) => l.cluster));
   for (const l of list) {
-    l.cluster.importanceScore = computeImportance(l.cluster, ctx);
+    const b = explainImportance(l.cluster, ctx);
+    l.cluster.importanceScore = b.total;
+    l.cluster.importance = b;
   }
   return list;
 }
@@ -536,7 +548,10 @@ function presented(l: LoadedCluster): LoadedCluster {
     dekRepeatsHeadline(source, c.dek) || dekRepeatsHeadline(title, c.dek)
       ? null
       : c.dek;
-  return { ...l, cluster: { ...c, sourceTitle: source, title, dek } };
+  // AI-written: a stored brief on a live story, or the AI short headline shown.
+  const aiAssisted =
+    c.aiAssisted === true || (c.shortTitle != null && title === c.shortTitle);
+  return { ...l, cluster: { ...c, sourceTitle: source, title, dek, aiAssisted } };
 }
 
 /**
@@ -564,7 +579,11 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
       // twice — the stronger of the pair is the one kept. If the live quotes
       // used for ranking cannot be read, the stored scores stand: a ranking
       // input must never empty the wire.
-      let loaded = rows.map(dbLoaded);
+      // A live story's body is its stored AI brief (authored and demo bodies are not).
+      let loaded = rows.map(dbLoaded).map((l) => {
+        l.cluster.aiAssisted = l.body !== null;
+        return l;
+      });
       try {
         loaded = await rerankNow(loaded);
       } catch (err) {

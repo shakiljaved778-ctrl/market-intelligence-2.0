@@ -1,4 +1,6 @@
 import { cacheGet, cachePut } from "@/lib/cache/swr";
+import { getSnapshot, putSnapshot } from "@/lib/db/queries/snapshots";
+import { flag } from "@/lib/flags";
 import { INSTRUMENTS } from "@/content/instruments";
 import {
   finnhubEarningsCalendar,
@@ -62,7 +64,10 @@ export async function refreshCalendars(now: number = Date.now()): Promise<number
     ),
   ]);
   if (earn === null && ipo === null) return 0;
-  const prev = await cacheGet<StoredCalendar>(CALENDAR_KEY);
+  const prev =
+    (await cacheGet<StoredCalendar>(CALENDAR_KEY)) ??
+    (await getSnapshot<StoredCalendar>(CALENDAR_KEY))?.payload ??
+    null;
   const stored: StoredCalendar = {
     fetchedAt: new Date(now).toISOString(),
     source: "Finnhub",
@@ -73,6 +78,8 @@ export async function refreshCalendars(now: number = Date.now()): Promise<number
     ipos: ipo ? iposInWindow(ipo, now) : (prev?.ipos ?? null),
   };
   await cachePut(CALENDAR_KEY, 3 * 24 * 60 * 60, stored);
+  // v3 L8: also a durable copy, so instances without a shared KV can read it.
+  await putSnapshot(CALENDAR_KEY, stored, new Date(now));
   return (stored.earnings?.length ?? 0) + (stored.ipos?.length ?? 0);
 }
 
@@ -80,7 +87,11 @@ export async function refreshCalendars(now: number = Date.now()): Promise<number
 export async function readCalendars(
   now: number = Date.now(),
 ): Promise<StoredCalendar | null> {
-  const c = await cacheGet<StoredCalendar>(CALENDAR_KEY);
+  let c = await cacheGet<StoredCalendar>(CALENDAR_KEY);
+  // v3 L8 (`trustV3`): without a shared KV most instances have no copy in
+  // memory; read the durable one the job wrote to Postgres.
+  if (!c && flag("trustV3"))
+    c = (await getSnapshot<StoredCalendar>(CALENDAR_KEY))?.payload ?? null;
   if (!c) return null;
   const today = day(now);
   return {

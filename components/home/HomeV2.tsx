@@ -11,13 +11,18 @@ import { MarketsNow } from "@/components/market/MarketsNow";
 import { liveEditorialIds } from "@/content/editorial";
 import { instrumentBySymbol } from "@/content/instruments";
 import type { DisplayCurrency } from "@/lib/currency/peg";
-import { readCalendars } from "@/lib/market/calendar";
+import {
+  EARNINGS_AHEAD_DAYS,
+  IPO_AHEAD_DAYS,
+  readCalendars,
+} from "@/lib/market/calendar";
 import { readUniverse } from "@/lib/market/read";
 import { formatAsOf } from "@/lib/market/provenance";
 import { readBreaking } from "@/lib/news/breaking-read";
 import { pickFeatured } from "@/lib/news/featured";
 import { buildHomeV2 } from "@/lib/news/home-v2";
-import { liveTicker } from "@/lib/news/live";
+import { LIVE_MIN_LOOP, liveTicker } from "@/lib/news/live";
+import { flag } from "@/lib/flags";
 import { BUCKET_LABELS, MIX_CONFIG } from "@/lib/news/mix";
 import { readLatestOriginal } from "@/lib/news/originals";
 import type { WireCluster } from "@/lib/news/read";
@@ -147,7 +152,17 @@ export async function HomeV2({
   // one, the most important Wall Street story takes the lead card.
   const wsLead = original ? null : (home.wallStreet[0]?.cluster ?? null);
   const wsList = wsLead ? home.wallStreet.slice(1) : home.wallStreet;
-  const live = liveTicker(clusters, liveEditorialIds(t), t, MIX_CONFIG);
+  const trust = flag("trustV3");
+  // v3 L3: with trustV3 the ticker skips the Wall Street stories shown just
+  // below it, so a story appears once above the fold.
+  const aboveFold = new Set(home.wallStreet.map((p) => p.cluster.slug));
+  const live = liveTicker(
+    clusters,
+    liveEditorialIds(t),
+    t,
+    MIX_CONFIG,
+    trust ? { exclude: aboveFold } : {},
+  );
   const label = (c: WireCluster) => BUCKET_LABELS[home.bucketOf.get(c) ?? "global"];
   const earnings = (calendar?.earnings ?? []).slice(0, 6);
   const ipos = (calendar?.ipos ?? [])
@@ -168,7 +183,11 @@ export async function HomeV2({
 
       {/* 2. Breaking / Developing */}
       {breaking ? <BreakingBanner item={breaking} /> : null}
-      <LiveTicker items={live} now={now} />
+      <LiveTicker
+        items={live}
+        now={now}
+        loop={!trust || live.length >= LIVE_MIN_LOOP}
+      />
 
       {/* Lead: the Mizaan Original, then Wall Street (outside the content mix) */}
       <section aria-labelledby="wall-street-heading" className="mb-10">
@@ -346,46 +365,58 @@ export async function HomeV2({
 
       {/* 10. Calendars (stored data only) and 11. Trending */}
       <div className="border-hairline mb-10 grid grid-cols-1 gap-8 border-t pt-8 lg:grid-cols-12">
-        <section aria-labelledby="calendar-heading" className="lg:col-span-6">
-          <SectionHead
-            id="calendar-heading"
-            title="Calendar"
-            href="/briefing/outlook"
-            link="Week ahead"
-          />
-          {earnings.length === 0 && ipos.length === 0 ? (
-            <p className="text-ink-3 text-[13px]">
-              The earnings and IPO calendars appear here once the data job has stored
-              them.
+        {/* v3 L8 (trustV3): with no stored calendar at all the module is
+            hidden rather than shown as an empty box. */}
+        {trust && !calendar ? null : (
+          <section aria-labelledby="calendar-heading" className="lg:col-span-6">
+            <SectionHead
+              id="calendar-heading"
+              title="Calendar"
+              href="/briefing/outlook"
+              link="Week ahead"
+            />
+            {earnings.length === 0 && ipos.length === 0 ? (
+              trust && calendar ? (
+                <p className="text-ink-3 text-[13px]">
+                  No earnings from covered companies in the next {EARNINGS_AHEAD_DAYS}{" "}
+                  days and no US IPOs in the next {IPO_AHEAD_DAYS} days. Checked{" "}
+                  {formatAsOf(calendar.fetchedAt)}.
+                </p>
+              ) : (
+                <p className="text-ink-3 text-[13px]">
+                  The earnings and IPO calendars appear here once the data job has
+                  stored them.
+                </p>
+              )
+            ) : (
+              <ul className="text-ink-2 space-y-1.5 text-[13px]">
+                {earnings.map((e) => (
+                  <li key={`${e.symbol}-${e.date}`}>
+                    <span className="tnum text-ink-3">{dateLabel(e.date)}</span> ·
+                    Earnings ·{" "}
+                    <Link href={`/quote/${e.symbol}`} className="hover:text-brand">
+                      {e.symbol} {instrumentBySymbol(e.symbol)?.name ?? ""}
+                    </Link>
+                  </li>
+                ))}
+                {ipos.map((i) => (
+                  <li key={`${i.symbol ?? i.name}-${i.date}`}>
+                    <span className="tnum text-ink-3">{dateLabel(i.date)}</span> · IPO ·{" "}
+                    {i.name ?? i.symbol}
+                    {i.exchange ? ` (${i.exchange})` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-ink-4 mt-3 text-[11px]">
+              {calendar
+                ? `US listings · Source Finnhub · fetched ${formatAsOf(calendar.fetchedAt)}. `
+                : ""}
+              Economic data releases and GCC IPOs need a licensed calendar Mizaan does
+              not have yet.
             </p>
-          ) : (
-            <ul className="text-ink-2 space-y-1.5 text-[13px]">
-              {earnings.map((e) => (
-                <li key={`${e.symbol}-${e.date}`}>
-                  <span className="tnum text-ink-3">{dateLabel(e.date)}</span> ·
-                  Earnings ·{" "}
-                  <Link href={`/quote/${e.symbol}`} className="hover:text-brand">
-                    {e.symbol} {instrumentBySymbol(e.symbol)?.name ?? ""}
-                  </Link>
-                </li>
-              ))}
-              {ipos.map((i) => (
-                <li key={`${i.symbol ?? i.name}-${i.date}`}>
-                  <span className="tnum text-ink-3">{dateLabel(i.date)}</span> · IPO ·{" "}
-                  {i.name ?? i.symbol}
-                  {i.exchange ? ` (${i.exchange})` : ""}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-ink-4 mt-3 text-[11px]">
-            {calendar
-              ? `US listings · Source Finnhub · fetched ${formatAsOf(calendar.fetchedAt)}. `
-              : ""}
-            Economic data releases and GCC IPOs need a licensed calendar Mizaan does not
-            have yet.
-          </p>
-        </section>
+          </section>
+        )}
         {home.trending.length > 0 ? (
           <section aria-labelledby="trending-heading" className="lg:col-span-6">
             <SectionHead id="trending-heading" title="Trending" />

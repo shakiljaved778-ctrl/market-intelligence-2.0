@@ -3,6 +3,7 @@ import { GCC_PEGS } from "@/content/gcc-pegs";
 import { QAR_PER_USD, pegReviewedOn, type DisplayCurrency } from "@/lib/currency/peg";
 import { formatMoney } from "@/lib/format/currency";
 import { sessionFor, type SessionState } from "@/lib/format/session";
+import { marketChipLabel, marketState, priceStateLabel } from "@/lib/market-state";
 import { stampText, type StampInput } from "@/lib/market/provenance";
 import type { Priced } from "@/lib/market/service";
 import type { Quote } from "@/lib/providers/types";
@@ -37,6 +38,14 @@ export interface NowRow {
   /** Recent daily values for a sparkline; empty when none are stored. */
   trend: number[];
   demo: boolean;
+  /** The fund standing in for the market (v3 L1), when the row is a proxy. */
+  proxy: string | null;
+  /**
+   * v3 (`trustV3`): the label for this value from the state of the market it
+   * trades on ("At close", "Before the open · last close"…). Null when off,
+   * for rows without a market (rates, pegs, daily series) and for gaps.
+   */
+  stateLabel: string | null;
 }
 
 export interface NowSession {
@@ -99,6 +108,8 @@ function empty(item: NowItem, gap: string): NowRow {
     gap,
     trend: [],
     demo: false,
+    proxy: item.proxy ?? null,
+    stateLabel: null,
   };
 }
 
@@ -292,17 +303,58 @@ export function buildRow(
   }
 }
 
-/** PURE: every tab with its session chips and rows. */
+/** PURE: "via SPY ETF" → "ETF proxy · SPY"; "MSCI UK · via EWU" → "ETF proxy · MSCI UK via EWU". */
+export function proxyLabel(via: string | null, proxy: string): string {
+  const base = (via ?? "").replace(/\s*·?\s*via\s+[A-Z]+(\s+ETF)?\s*$/, "").trim();
+  return base ? `ETF proxy · ${base} via ${proxy}` : `ETF proxy · ${proxy}`;
+}
+
+/** The market a quote row's price trades on: a coin trades 24/7, the rest are US-listed. */
+export function venueOf(item: NowItem): string | null {
+  if (item.source.kind !== "quote") return null;
+  return item.source.provider === "coingecko" ? "CRYPTO" : "NYSE";
+}
+
+/** v3 trust labels (L1, L2) on a built row. PURE. */
+function withTrust(row: NowRow, item: NowItem, now: number): NowRow {
+  const venue = venueOf(item);
+  return {
+    ...row,
+    via: row.proxy ? proxyLabel(row.via, row.proxy) : row.via,
+    stateLabel:
+      venue && row.value !== null
+        ? priceStateLabel(venue, row.asOf, row.latency, new Date(now))
+        : null,
+  };
+}
+
+/**
+ * PURE: every tab with its session chips and rows. With `trust` (the v3
+ * `trustV3` flag) the chips come from the market-state engine and name their
+ * market, proxies are labelled "ETF proxy" and each price carries the state of
+ * the market it trades on (v3 L1, L2).
+ */
 export function buildMarketsNow(
   tabs: readonly NowTab[],
   inputs: NowInputs,
   currency: DisplayCurrency,
   now: number,
+  opts: { trust?: boolean } = {},
 ): NowTabData[] {
   return tabs.map((t) => ({
     id: t.id,
     label: t.label,
     sessions: t.exchanges.map((e) => {
+      if (opts.trust) {
+        const st = marketState(e.code, new Date(now));
+        const info = sessionFor(e.code, new Date(now));
+        return {
+          code: e.code,
+          label: marketChipLabel(e.label),
+          state: info.state,
+          stateLabel: st.label,
+        };
+      }
       const info = sessionFor(e.code, new Date(now));
       return {
         code: e.code,
@@ -311,7 +363,10 @@ export function buildMarketsNow(
         stateLabel: info.label,
       };
     }),
-    rows: t.items.map((i) => buildRow(i, inputs, currency, now)),
+    rows: t.items.map((i) => {
+      const row = buildRow(i, inputs, currency, now);
+      return opts.trust ? withTrust(row, i, now) : row;
+    }),
   }));
 }
 

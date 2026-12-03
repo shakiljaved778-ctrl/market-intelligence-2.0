@@ -276,3 +276,22 @@ export function storiesForMovers(
   }
   return out;
 }
+
+/**
+ * PURE: the movers strip's rule in words (v3 L6, `trustV3`): the universe,
+ * the ranking, the cut-off and how old a price can be. `tracked` is how many
+ * S&P 500 members Mizaan prices (content/instruments.ts).
+ */
+export function moversRule(
+  tracked: number,
+  cfg: WallStreetConfig = WALL_STREET_CONFIG,
+): string {
+  return (
+    `How this list is made: the ${tracked} S&P 500 companies Mizaan prices, ranked by ` +
+    `the size of their latest daily move, up or down; the top ${cfg.moversCount} are shown. ` +
+    "S&P 500 membership is the only size test. Prices are stored quotes re-priced in " +
+    "turn, about every one to two hours in the US session, so a move can lag the market; " +
+    `each row shows its source and time, and quotes older than ${cfg.moverMaxAgeHours} hours are left out. ` +
+    "Not investment advice."
+  );
+}

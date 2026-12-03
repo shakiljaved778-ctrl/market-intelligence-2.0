@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WireCluster } from "./read";
 import {
+  moversRule,
   selectWallStreet,
   storiesForMovers,
   wallStreetKind,
@@ -228,5 +229,15 @@ describe("Wall Street movers", () => {
     const m = storiesForMovers(["NVDA", "AAPL"], [older, newer], NOW);
     expect(m.get("NVDA")).toBe(newer);
     expect(m.has("AAPL")).toBe(false);
+  });
+});
+
+describe("moversRule (v3 L6)", () => {
+  it("states the universe, ranking, cut-off and age limit from config", () => {
+    const text = moversRule(61);
+    expect(text).toContain("61 S&P 500 companies");
+    expect(text).toContain(`top ${WALL_STREET_CONFIG.moversCount}`);
+    expect(text).toContain(`older than ${WALL_STREET_CONFIG.moverMaxAgeHours} hours`);
+    expect(text).toContain("Not investment advice");
   });
 });

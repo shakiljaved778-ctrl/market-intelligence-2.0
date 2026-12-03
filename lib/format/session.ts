@@ -131,6 +131,22 @@ function holidayOn(exchange: string, local: Local): ExchangeHoliday | null {
   return HOLIDAYS[exchange]?.find((h) => h.date === date) ?? null;
 }
 
+/** The holiday or early close at this exchange on its local date now, if any. */
+export function holidayAt(
+  exchange: string,
+  now: Date = new Date(),
+): ExchangeHoliday | null {
+  const key = (exchange ?? "").toUpperCase();
+  const hours = EXCHANGES[key];
+  if (!hours) return null;
+  return holidayOn(key, localParts(hours.tz, now));
+}
+
+/** The exchange's IANA time zone, or null for an unknown venue. */
+export function exchangeTz(exchange: string): string | null {
+  return EXCHANGES[(exchange ?? "").toUpperCase()]?.tz ?? null;
+}
+
 interface Local {
   year: number;
   month: number;
