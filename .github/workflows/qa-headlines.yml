@@ -11,6 +11,10 @@ on:
       - "scripts/qa-headlines.ts"
       - ".github/workflows/qa-headlines.yml"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "samples (calls Groq) or status (read-only, no model)"
+        default: samples
 
 concurrency:
   group: qa-headlines
@@ -31,8 +35,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Sample short headlines (read-only)
+        if: ${{ github.event_name == 'push' || inputs.mode != 'status' }}
         env:
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
         run: pnpm tsx scripts/qa-headlines.ts
+      - name: Short-headline status (read-only, no model)
+        if: ${{ inputs.mode == 'status' }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: pnpm tsx scripts/qa-headline-status.ts

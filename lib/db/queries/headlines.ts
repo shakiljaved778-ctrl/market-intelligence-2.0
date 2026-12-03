@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { articles, clusterArticles, clusters } from "@/lib/db/schema";
+import { HEADLINE_MAX_CHARS, HEADLINE_MAX_WORDS } from "@/lib/news/headline";
 
 /**
  * Short headlines (owner rule, 2026-12-01; lib/news/headline.ts). Read and
@@ -14,10 +15,9 @@ export interface HeadlineCandidate {
 }
 
 /**
- * Published stories from the last `windowDays` whose source headline may be
- * over the limit (a cheap length pre-filter; the caller applies the exact
- * rule) and that have no short headline for their CURRENT title yet, most
- * important first.
+ * Published stories from the last `windowDays` whose source headline breaks
+ * the headline rule and that have no short headline for their CURRENT title
+ * yet, most important first. (The caller re-checks the rule after cleaning.)
  */
 export async function clustersNeedingShortTitle(
   limit: number,
@@ -33,7 +33,11 @@ export async function clustersNeedingShortTitle(
       and(
         eq(clusters.status, "published"),
         gte(clusters.eventTime, since),
-        sql`length(${clusters.title}) > 55`,
+        // Exactly the headline rule (lib/news/headline.ts: over 80 characters or
+        // over 12 words). A looser length pre-filter let titles that already
+        // meet the rule — never marked done — fill every batch (2026-12-02:
+        // 106 of 143 long headlines were never reached).
+        sql`(length(${clusters.title}) > ${HEADLINE_MAX_CHARS} or array_length(regexp_split_to_array(btrim(${clusters.title}), '\\s+'), 1) > ${HEADLINE_MAX_WORDS})`,
         or(isNull(clusters.shortTitleFor), ne(clusters.shortTitleFor, clusters.title)),
       ),
     )
