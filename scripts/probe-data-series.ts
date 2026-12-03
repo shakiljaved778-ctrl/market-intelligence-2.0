@@ -8,6 +8,7 @@
 import { seriesInGroup } from "@/lib/economy/series";
 import { fredSeries } from "@/lib/providers/fred";
 import { worldBankSeries } from "@/lib/providers/worldbank";
+import { dbSeriesObservations } from "@/lib/db/queries/market";
 
 /** Keyless check of a FRED id through its public CSV (probe only, read-only). */
 async function fredCsv(id: string): Promise<{ date: string; value: number }[]> {
@@ -44,11 +45,22 @@ async function main(): Promise<void> {
         : await worldBankSeries(cfg.country ?? "", cfg.code);
     const last = obs.at(-1);
     if (obs.length > 0) ok += 1;
+    // The World Bank throttles bursts: space the calls.
+    if (cfg.provider === "worldbank") await new Promise((r) => setTimeout(r, 400));
     console.log(
       `${obs.length > 0 ? "OK  " : "NONE"} ${cfg.id.padEnd(32)} n=${String(obs.length).padStart(4)} last=${last ? `${last.date} ${last.value}` : "-"}  (${cfg.name})`,
     );
   }
   console.log(`\n${ok} of ${list.length} series returned data`);
+  // What the macro job has actually stored (after a deploy), when a database is set.
+  if (process.env.POSTGRES_URL) {
+    const ids = list.map((c) => c.id);
+    const stored = new Map<string, number>();
+    for (const o of await dbSeriesObservations(ids, 365 * 30))
+      stored.set(o.seriesId, (stored.get(o.seriesId) ?? 0) + 1);
+    console.log("\nstored in the database:");
+    for (const id of ids) console.log(`  ${id.padEnd(32)} ${stored.get(id) ?? 0}`);
+  }
   if (!process.env.FRED_API_KEY)
     console.log("note: FRED_API_KEY not set, FRED rows read NONE");
 }

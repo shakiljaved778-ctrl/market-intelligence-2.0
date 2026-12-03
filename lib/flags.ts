@@ -13,7 +13,8 @@ export type FlagName =
   | "calendar"
   | "chartOfDay"
   | "globalV2"
-  | "trustV3";
+  | "trustV3"
+  | "dataV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -56,5 +57,10 @@ export function flag(name: FlagName): boolean {
       // calendars and card bylines. OFF unless "1": v3 flags default off in
       // production until the owner approves.
       return on(process.env.NEXT_PUBLIC_FLAG_TRUST_V3);
+    case "dataV3":
+      // v3 Phase 2, more financial data: /markets/fx, /commodities, /rates,
+      // /crypto, /gcc, the /data pages, quote-page header and screener
+      // filters. OFF unless "1" until the owner approves.
+      return on(process.env.NEXT_PUBLIC_FLAG_DATA_V3);
   }
 }

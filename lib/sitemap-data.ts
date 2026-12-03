@@ -53,6 +53,21 @@ export async function sitemapUrls(name: SitemapName): Promise<UrlEntry[]> {
       // Listed only while its feature flag is on (it 404s otherwise).
       ...(flag("deals") ? ["/deals"] : []),
       ...(flag("calendar") ? ["/calendar"] : []),
+      // v3 Phase 2 data pages (404 while dataV3 is off).
+      ...(flag("dataV3")
+        ? [
+            "/data",
+            "/data/economy",
+            "/data/calendar",
+            "/data/earnings",
+            "/data/ipos",
+            "/markets/gcc",
+            "/markets/fx",
+            "/markets/commodities",
+            "/markets/rates",
+            "/markets/crypto",
+          ]
+        : []),
       // Trust pages (global repositioning §8.1).
       "/editorial-standards",
       "/ai-methodology",

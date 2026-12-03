@@ -45,4 +45,5 @@ jobs:
       - name: v3 Phase 2 data series (read-only, FRED + World Bank)
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
         run: pnpm exec tsx scripts/probe-data-series.ts

@@ -26,6 +26,8 @@ export interface LevelRow {
   cadence: string;
   /** Link target (crypto rows link to their quote page). */
   href?: string;
+  /** v3 Phase 2: the latest value is older than its cadence allows (shown with a "Stale" badge). */
+  stale?: boolean;
   demo: boolean;
 }
 
@@ -42,6 +44,36 @@ const FX_PAIRS: { symbol: string; name: string; quote: string; invert: boolean }
 /** Currencies the FX job must fetch (USD base). */
 export const FX_QUOTE_CURRENCIES = FX_PAIRS.map((p) => p.quote);
 
+/**
+ * More ECB reference rates for the /markets/fx dashboard (v3 Phase 2,
+ * `dataV3`): other majors and emerging-market currencies. All are in the
+ * ECB's daily reference set (Frankfurter). Pages other than the dashboard keep
+ * reading FX_PAIRS only.
+ */
+export const WORLD_FX_PAIRS: {
+  symbol: string;
+  name: string;
+  quote: string;
+  invert: boolean;
+  group: "major" | "em";
+}[] = [
+  { symbol: "AUDUSD", name: "AUD / USD", quote: "AUD", invert: true, group: "major" },
+  { symbol: "USDCAD", name: "USD / CAD", quote: "CAD", invert: false, group: "major" },
+  { symbol: "USDHKD", name: "USD / HKD", quote: "HKD", invert: false, group: "major" },
+  { symbol: "USDSGD", name: "USD / SGD", quote: "SGD", invert: false, group: "major" },
+  { symbol: "USDKRW", name: "USD / KRW", quote: "KRW", invert: false, group: "em" },
+  { symbol: "USDIDR", name: "USD / IDR", quote: "IDR", invert: false, group: "em" },
+  { symbol: "USDBRL", name: "USD / BRL", quote: "BRL", invert: false, group: "em" },
+  { symbol: "USDMXN", name: "USD / MXN", quote: "MXN", invert: false, group: "em" },
+  { symbol: "USDZAR", name: "USD / ZAR", quote: "ZAR", invert: false, group: "em" },
+  { symbol: "USDTRY", name: "USD / TRY", quote: "TRY", invert: false, group: "em" },
+];
+
+/** Every currency the FX job fetches (USD base): the pages' pairs plus the dashboard's. */
+export const ALL_FX_CURRENCIES = [
+  ...new Set([...FX_QUOTE_CURRENCIES, ...WORLD_FX_PAIRS.map((p) => p.quote)]),
+];
+
 export const FX_SOURCE = "ECB reference rate";
 
 function pct(now: number, prev: number | undefined): number | null {
@@ -50,13 +82,21 @@ function pct(now: number, prev: number | undefined): number | null {
 }
 
 /** Pure: build the FX rows from stored USD-base rates (newest first per quote). */
-export function fxRowsFrom(rates: FxRateRow[]): LevelRow[] {
+export function fxRowsFrom(
+  rates: FxRateRow[],
+  pairs: readonly {
+    symbol: string;
+    name: string;
+    quote: string;
+    invert: boolean;
+  }[] = FX_PAIRS,
+): LevelRow[] {
   const byQuote = new Map<string, FxRateRow[]>();
   for (const r of rates) {
     byQuote.set(r.quote, [...(byQuote.get(r.quote) ?? []), r]);
   }
   const rows: LevelRow[] = [];
-  for (const pair of FX_PAIRS) {
+  for (const pair of pairs) {
     const series = (byQuote.get(pair.quote) ?? []).sort((a, b) =>
       a.date < b.date ? 1 : -1,
     );

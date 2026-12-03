@@ -204,7 +204,8 @@ function worldBankDashboardSeries(): SeriesConfig[] {
       provider: "worldbank",
       code,
       country: iso3,
-      name: `${country} ${ind.label.charAt(0).toLowerCase()}${ind.label.slice(1)}`,
+      // Lower-case the first letter unless it starts an acronym ("GDP").
+      name: `${country} ${/^[A-Z]{2}/.test(ind.label) ? ind.label : ind.label.charAt(0).toLowerCase() + ind.label.slice(1)}`,
       unit: ind.unit,
       frequency: "annual",
       region,

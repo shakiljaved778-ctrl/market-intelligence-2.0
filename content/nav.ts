@@ -57,6 +57,19 @@ export function primaryNav(): NavItem[] {
         { href: "/economy", label: "Economic indicators" },
         { href: "/economy/calendar", label: "Economic calendar" },
         ...(flag("calendar") ? [{ href: "/calendar", label: "Earnings & IPOs" }] : []),
+        // v3 Phase 2 data pages (404 while dataV3 is off).
+        ...(flag("dataV3")
+          ? [
+              { href: "/data", label: "All data" },
+              { href: "/markets/gcc", label: "GCC markets" },
+              { href: "/markets/fx", label: "Currencies" },
+              { href: "/markets/commodities", label: "Commodities" },
+              { href: "/markets/rates", label: "Rates" },
+              { href: "/markets/crypto", label: "Crypto" },
+              { href: "/data/economy", label: "Economies" },
+              { href: "/data/calendar", label: "Earnings & IPO calendar" },
+            ]
+          : []),
       ],
     },
     {

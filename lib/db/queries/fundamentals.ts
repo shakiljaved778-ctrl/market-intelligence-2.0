@@ -75,3 +75,39 @@ export async function dbLatestFundamentals(
     };
   });
 }
+
+/**
+ * v3 Phase 2 (screener filters): the latest stored P/E and dividend yield for
+ * every symbol, in one read. Empty with no DB.
+ */
+export async function dbLatestValuations(): Promise<
+  Map<string, { peRatio: number | null; dividendYield: number | null; asOf: string }>
+> {
+  return dbRead("dbLatestValuations", async () => {
+    const db = getDb();
+    const out = new Map<
+      string,
+      { peRatio: number | null; dividendYield: number | null; asOf: string }
+    >();
+    if (!db) return out;
+    const rows = await db
+      .selectDistinctOn([fundamentals.symbol], {
+        symbol: fundamentals.symbol,
+        peRatio: fundamentals.peRatio,
+        dividendYield: fundamentals.dividendYield,
+        provider: fundamentals.provider,
+        ts: fundamentals.ts,
+      })
+      .from(fundamentals)
+      .orderBy(fundamentals.symbol, desc(fundamentals.ts));
+    for (const r of rows) {
+      if (r.provider === "fixture") continue;
+      out.set(r.symbol, {
+        peRatio: r.peRatio,
+        dividendYield: r.dividendYield,
+        asOf: r.ts.toISOString(),
+      });
+    }
+    return out;
+  });
+}

@@ -18,6 +18,10 @@ import { instrumentRecap } from "@/lib/narrative/recap";
 import { formatCompactMoney, formatMoney } from "@/lib/format/currency";
 import { relativeTime } from "@/lib/format/relative-time";
 import { sessionFor } from "@/lib/format/session";
+import { flag } from "@/lib/flags";
+import { readCalendars } from "@/lib/market/calendar";
+import { priceStateLabel } from "@/lib/market-state";
+import { latencyOf } from "@/lib/market/markets-now";
 import { breadcrumbLd, canonical, corporationLd, graph, ogImage } from "@/lib/seo";
 import { exchangeMeta, gccCompany, gccSectorPeers } from "@/lib/market/gcc";
 import { GccCompanyView } from "@/components/market/GccCompanyView";
@@ -192,6 +196,25 @@ export default async function QuotePage({ params }: Params) {
         )
       : null;
 
+  // v3 Phase 2 (dataV3): the price's own market-state label and the next
+  // earnings date from the stored calendar.
+  const dataV3 = flag("dataV3");
+  const priceState =
+    dataV3 && meta
+      ? priceStateLabel(
+          meta.exchange,
+          pricedQuote.asOf,
+          pricedQuote.status === "eod"
+            ? "delayed"
+            : latencyOf(pricedQuote.asOf, pricedQuote.delayMinutes, Date.now()),
+        )
+      : null;
+  const nextEarnings = dataV3
+    ? ((await readCalendars().catch(() => null))?.earnings ?? []).find(
+        (e) => e.symbol.toUpperCase() === sym,
+      )
+    : undefined;
+
   const stats: { label: string; value: string }[] = [
     {
       label: "Open",
@@ -214,6 +237,16 @@ export default async function QuotePage({ params }: Params) {
       label: "Mkt cap",
       value: formatCompactMoney(quote.marketCapUsd ?? null, currency),
     },
+    ...(dataV3
+      ? [
+          {
+            label: "Next earnings",
+            value: nextEarnings
+              ? `${nextEarnings.date}${nextEarnings.hour === "bmo" ? " · before open" : nextEarnings.hour === "amc" ? " · after close" : ""}`
+              : "Not in the next 14 days",
+          },
+        ]
+      : []),
   ];
 
   // BreadcrumbList + Corporation structured data (§6 SEO).
@@ -266,6 +299,11 @@ export default async function QuotePage({ params }: Params) {
                 ) : null}
                 {session.label}
               </span>
+              {priceState ? (
+                <span className="t-micro text-ink-3 mt-1.5 block">
+                  Price: {priceState}
+                </span>
+              ) : null}
               <PriceStamp stamp={pricedQuote} withYear className="mt-1.5 block" />
             </div>
           </div>

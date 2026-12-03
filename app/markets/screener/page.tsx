@@ -5,6 +5,17 @@ import { pageMeta } from "@/lib/seo";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import { summaryStamp } from "@/lib/market/provenance";
+import { flag } from "@/lib/flags";
+import { SavedScreens } from "@/components/data/SavedScreens";
+import { dbLatestValuations } from "@/lib/db/queries/fundamentals";
+import {
+  CAP_OPTIONS,
+  PE_OPTIONS,
+  YIELD_OPTIONS,
+  parseScreen,
+  passesScreen,
+  type Valuations,
+} from "@/lib/market/screen";
 import {
   coverageOf,
   readTrends,
@@ -75,11 +86,19 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
 
   const all = await readUniverse();
   const coverage = coverageOf(all);
+  // v3 Phase 2 (dataV3): sector, region, size, P/E and yield filters.
+  const dataV3 = flag("dataV3");
+  const screen = parseScreen((k) => (dataV3 ? one(sp[k]) : ""));
+  const valuations: Valuations =
+    dataV3 && (screen.maxPe || screen.minYield)
+      ? await dbLatestValuations().catch(() => new Map())
+      : new Map();
   const filtered: MarketRow[] = all.filter((r) => {
     if (assetClass && r.assetClass !== assetClass) return false;
     if (exchange && r.exchange !== exchange) return false;
     if (direction === "gainers" && r.changePct <= 0) return false;
     if (direction === "losers" && r.changePct >= 0) return false;
+    if (dataV3 && !passesScreen(r, screen, valuations)) return false;
     return true;
   });
   filtered.sort((a, b) => {
@@ -102,6 +121,15 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
       sort,
       dir: asc ? "asc" : "desc",
       page: String(page),
+      ...(dataV3
+        ? {
+            sector: screen.sector,
+            region: screen.region,
+            minCap: screen.minCap ? String(screen.minCap) : "",
+            maxPe: screen.maxPe ? String(screen.maxPe) : "",
+            minYield: screen.minYield ? String(screen.minYield) : "",
+          }
+        : {}),
       ...over,
     };
     for (const [k, v] of Object.entries(base)) {
@@ -114,6 +142,9 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
   };
 
   const exchanges = [...new Set(all.map((r) => r.exchange))].sort();
+  const sectors = [
+    ...new Set(all.map((r) => r.sector).filter((x): x is string => Boolean(x))),
+  ].sort();
   const stamp = summaryStamp(filtered.map((r) => r.priced));
   const field =
     "border-line bg-surface text-text-hi focus:border-iris/60 min-h-[44px] rounded-[8px] border px-2 py-1.5 text-[13px] transition-colors";
@@ -190,6 +221,75 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
                 <option value="asc">Low to high</option>
               </select>
             </label>
+            {dataV3 ? (
+              <>
+                <label className="relative flex flex-col gap-1">
+                  <span className="text-text-low text-[12px]">Sector</span>
+                  <select name="sector" defaultValue={screen.sector} className={field}>
+                    <option value="">All</option>
+                    {sectors.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="relative flex flex-col gap-1">
+                  <span className="text-text-low text-[12px]">Region</span>
+                  <select name="region" defaultValue={screen.region} className={field}>
+                    <option value="">All</option>
+                    <option value="us">United States</option>
+                    <option value="gcc">GCC</option>
+                    <option value="other">Rest of world</option>
+                  </select>
+                </label>
+                <label className="relative flex flex-col gap-1">
+                  <span className="text-text-low text-[12px]">Market cap</span>
+                  <select
+                    name="minCap"
+                    defaultValue={String(screen.minCap || "")}
+                    className={field}
+                  >
+                    <option value="">Any</option>
+                    {CAP_OPTIONS.map((c) => (
+                      <option key={c} value={String(c)}>
+                        Over ${c / 1e9}bn
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="relative flex flex-col gap-1">
+                  <span className="text-text-low text-[12px]">P/E (trailing)</span>
+                  <select
+                    name="maxPe"
+                    defaultValue={String(screen.maxPe || "")}
+                    className={field}
+                  >
+                    <option value="">Any</option>
+                    {PE_OPTIONS.map((c) => (
+                      <option key={c} value={String(c)}>
+                        Up to {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="relative flex flex-col gap-1">
+                  <span className="text-text-low text-[12px]">Dividend yield</span>
+                  <select
+                    name="minYield"
+                    defaultValue={String(screen.minYield || "")}
+                    className={field}
+                  >
+                    <option value="">Any</option>
+                    {YIELD_OPTIONS.map((c) => (
+                      <option key={c} value={String(c)}>
+                        At least {c}%
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : null}
             <button
               type="submit"
               className="btn btn-primary relative min-h-[44px] text-[13px]"
@@ -197,6 +297,17 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
               Apply
             </button>
           </form>
+          {dataV3 ? (
+            <>
+              <SavedScreens query={href({ page: "1" }).split("?")[1] ?? ""} />
+              {screen.maxPe || screen.minYield ? (
+                <p className="text-text-low mt-2 text-[11px]">
+                  P/E and dividend yield are the latest stored fundamentals (FMP).
+                  Shares with no stored figure are left out, never counted as zero.
+                </p>
+              ) : null}
+            </>
+          ) : null}
 
           <div className="mt-5 mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-text-low text-[12px]">

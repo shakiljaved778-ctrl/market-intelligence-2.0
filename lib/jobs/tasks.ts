@@ -12,7 +12,7 @@ import { pruneRetention } from "@/lib/db/queries/retention";
 import { SERIES } from "@/lib/economy/series";
 import { refreshCandles } from "@/lib/market/candles";
 import { refreshCalendars } from "@/lib/market/calendar";
-import { FX_QUOTE_CURRENCIES } from "@/lib/market/levels";
+import { ALL_FX_CURRENCIES } from "@/lib/market/levels";
 import { buildSessionClose, nyDate, type SessionRow } from "@/lib/narrative/session";
 import { candleDateSpans } from "@/lib/db/queries/candles";
 import {
@@ -201,7 +201,8 @@ export async function macroTask(): Promise<JobSummary> {
     out += 1;
   }
 
-  const fx = await referenceRates("USD", FX_QUOTE_CURRENCIES, 14);
+  // v3 Phase 2: also the /markets/fx dashboard's currencies (one request).
+  const fx = await referenceRates("USD", ALL_FX_CURRENCIES, 14);
   const fxStored = await persistFxRates(fx.map((r) => ({ ...r, source: "ecb" })));
 
   let videos = { stored: 0, perChannel: "" };
@@ -226,8 +227,8 @@ export async function macroTask(): Promise<JobSummary> {
   }
 
   return {
-    itemsIn: SERIES.length + FX_QUOTE_CURRENCIES.length,
-    itemsOut: out + (fxStored > 0 ? FX_QUOTE_CURRENCIES.length : 0) + videos.stored,
+    itemsIn: SERIES.length + ALL_FX_CURRENCIES.length,
+    itemsOut: out + (fxStored > 0 ? ALL_FX_CURRENCIES.length : 0) + videos.stored,
     detail: {
       videosStored: videos.stored,
       videosPerChannel: videos.perChannel,
