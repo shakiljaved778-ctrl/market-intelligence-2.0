@@ -1,0 +1,9 @@
+{
+  "$comment": "v3 Phase 6 B2 (homeV3): homepage shares when a reader picks a region in the switcher. Each set must sum to 100. 'global' uses the standard mix in content-mix.json. Backfill and freshness rules are unchanged, so a short region passes its slots on and nothing stale fills a gap. Owner can change these numbers here; no code change needed.",
+  "shares": {
+    "middle-east": { "global": 30, "qatar": 20, "uae": 15, "saudi": 15, "mena": 20 },
+    "qatar": { "global": 30, "qatar": 40, "uae": 10, "saudi": 10, "mena": 10 },
+    "uae": { "global": 30, "qatar": 10, "uae": 40, "saudi": 10, "mena": 10 },
+    "saudi": { "global": 30, "qatar": 10, "uae": 10, "saudi": 40, "mena": 10 }
+  }
+}

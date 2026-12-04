@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/States";
 import { SectionNav } from "@/components/layout/SectionNav";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { getDisplayCurrency } from "@/lib/currency/server";
-import { getThemePref, getColorblind } from "@/lib/theme/server";
+import { getThemePref, getColorblind, getCompact } from "@/lib/theme/server";
 import { SITE_URL } from "@/lib/site";
 import { siteLd } from "@/lib/seo";
 import { SITE } from "@/content/site.config";
@@ -72,10 +72,11 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [currency, themePref, colorblind] = await Promise.all([
+  const [currency, themePref, colorblind, compact] = await Promise.all([
     getDisplayCurrency(),
     getThemePref(),
     getColorblind(),
+    getCompact(),
   ]);
   // "system" sets no data-theme attribute, so CSS resolves via prefers-color-scheme.
   const dataTheme = themePref === "system" ? undefined : themePref;
@@ -99,6 +100,7 @@ export default async function RootLayout({
       lang="en"
       data-theme={dataTheme}
       data-cb={colorblind ? "1" : undefined}
+      data-density={compact ? "compact" : undefined}
       className={`${inter.variable} ${jetbrainsMono.variable} ${newsreader.variable} ${plexArabic.variable}`}
       suppressHydrationWarning
     >
@@ -164,7 +166,7 @@ export default async function RootLayout({
         <main id="main" className="mx-auto max-w-[1320px] px-4 pb-20 lg:pb-0">
           {children}
         </main>
-        <Footer colorblind={colorblind} />
+        <Footer colorblind={colorblind} compact={compact} />
         <MobileTabBar />
       </body>
     </html>

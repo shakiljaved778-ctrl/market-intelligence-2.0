@@ -19,7 +19,8 @@ export type FlagName =
   | "analysisV3"
   | "videoV3"
   | "uxV3"
-  | "layoutV3";
+  | "layoutV3"
+  | "homeV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -96,5 +97,11 @@ export function flag(name: FlagName): boolean {
         on(process.env.NEXT_PUBLIC_FLAG_LAYOUT_V3) &&
         on(process.env.NEXT_PUBLIC_FLAG_UX_V3)
       );
+    case "homeV3":
+      // v3 Phase 6 part B2, homepage: markets bar with sparklines, market
+      // state and the reader's watchlist first; a region switcher that
+      // re-weights the homepage mix; a Comfortable/Compact density toggle.
+      // OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_HOME_V3);
   }
 }

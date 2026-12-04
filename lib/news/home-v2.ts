@@ -1,3 +1,4 @@
+import { railsFirst, type RegionPref } from "@/lib/news/region-pref";
 import { flag } from "@/lib/flags";
 import {
   REGION_RAILS,
@@ -88,6 +89,8 @@ export function buildHomeV2(
     /** Latest signed % move per ticker (stored quotes), for "big mover" stories. */
     movers?: ReadonlyMap<string, number>;
     wallStreetConfig?: WallStreetConfig;
+    /** v3 Phase 6 B2 (homeV3): the reader's region; its rail comes first. */
+    regionPref?: RegionPref;
   },
 ): HomeV2 {
   const cfg = opts.config ?? MIX_CONFIG;
@@ -133,14 +136,16 @@ export function buildHomeV2(
   if (lead) used.add(lead.slug);
 
   const day = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now);
-  const regions = REGION_RAILS.map((rail) => ({
-    rail,
-    stories: take(
-      day
-        .filter((c) => fresh(c) && mixable(c) && geoTags(c).primary === rail.bucket)
-        .slice(0, RAIL_SIZE),
-    ),
-  })).filter((r) => r.stories.length > 0);
+  const regions = railsFirst(REGION_RAILS, opts.regionPref ?? "global")
+    .map((rail) => ({
+      rail,
+      stories: take(
+        day
+          .filter((c) => fresh(c) && mixable(c) && geoTags(c).primary === rail.bucket)
+          .slice(0, RAIL_SIZE),
+      ),
+    }))
+    .filter((r) => r.stories.length > 0);
 
   const sectors = SECTOR_RAILS.map((rail) => ({
     rail,

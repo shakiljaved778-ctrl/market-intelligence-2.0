@@ -8,6 +8,7 @@ export type ThemePref = "system" | "dark" | "light";
 
 export const THEME_COOKIE = "mi_theme" as const;
 export const CB_COOKIE = "mi_cb" as const; // colorblind-safe mode
+export const DENSITY_COOKIE = "mi_density" as const; // v3 Phase 6 B2: "compact" | "comfortable"
 
 export const DEFAULT_PREF: ThemePref = "system";
 // Back-compat: a resolved fallback for the rare SSR consumer that needs one.

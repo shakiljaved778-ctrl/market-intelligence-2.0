@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildHomeV2, TOP_COUNT } from "./home-v2";
+import { mixFor } from "./region-pref";
 import type { WireCluster } from "./read";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
@@ -142,5 +143,49 @@ describe("homepage v2 with contentV3 (v3 L4, L7)", () => {
     );
     vi.unstubAllEnvs();
     vi.resetModules();
+  });
+});
+
+describe("homepage region switcher (v3 Phase 6 B2)", () => {
+  // Plenty of fresh Global and Qatar stories, Global ranked first.
+  const wire = [
+    ...Array.from({ length: 8 }, () => s({})),
+    ...Array.from({ length: 6 }, () => s({ region: "QA" })),
+    ...Array.from({ length: 8 }, () => s({ region: "AE" })),
+  ];
+  const slots = (h: ReturnType<typeof buildHomeV2>) =>
+    [h.lead!, ...h.top].map((c) => h.bucketOf.get(c));
+
+  it("Qatar puts more Qatar stories in the top slots than the standard mix", () => {
+    const standard = buildHomeV2(wire, { now: NOW });
+    const qatar = buildHomeV2(wire, {
+      now: NOW,
+      config: mixFor("qatar"),
+      regionPref: "qatar",
+    });
+    const count = (b: (string | undefined)[]) => b.filter((x) => x === "qatar").length;
+    expect(count(slots(qatar))).toBeGreaterThan(count(slots(standard)));
+  });
+
+  it("puts the chosen region's rail first", () => {
+    const uae = buildHomeV2(wire, {
+      now: NOW,
+      config: mixFor("uae"),
+      regionPref: "uae",
+    });
+    expect(uae.regions[0]?.rail.bucket).toBe("uae");
+  });
+
+  it("Global is exactly the standard homepage", () => {
+    const a = buildHomeV2(wire, { now: NOW });
+    const b = buildHomeV2(wire, {
+      now: NOW,
+      config: mixFor("global"),
+      regionPref: "global",
+    });
+    expect([b.lead, ...b.top].map((c) => c?.slug)).toEqual(
+      [a.lead, ...a.top].map((c) => c?.slug),
+    );
+    expect(b.regions.map((r) => r.rail.id)).toEqual(a.regions.map((r) => r.rail.id));
   });
 });
