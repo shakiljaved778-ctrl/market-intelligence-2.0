@@ -38,6 +38,8 @@ import { CoverArt } from "@/components/news/CoverArt";
 import { StoryGallery } from "@/components/news/StoryGallery";
 import { isGccRegion, regionLabel } from "@/lib/curation/region";
 import { ReadingProgress } from "@/components/news/ReadingProgress";
+import { storyKeyNumber } from "@/lib/og/story-key";
+import { HowMade } from "@/components/news/HowMade";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { SaveButton } from "@/components/my/SaveButton";
 import { NewsletterSignup } from "@/components/news/NewsletterSignup";
@@ -48,6 +50,7 @@ import {
   canonical,
   graph,
   newsArticleLd,
+  languageAlternates,
   ogImage,
   personLd,
 } from "@/lib/seo";
@@ -65,12 +68,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { cluster } = detail;
   const description = (cluster.dek ?? cluster.title).slice(0, 150);
   const section = sectionMeta(cluster.section).label;
-  const image = ogImage(cluster.title, section);
+  // v3 Phase 7A (seoV3): the share card adds a stored market move + mini chart.
+  const image = ogImage(cluster.title, section, await storyKeyNumber(cluster));
   const url = canonical(`/news/${slug}`);
   return {
     title: cluster.title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, ...languageAlternates(`/news/${slug}`) },
     openGraph: {
       type: "article",
       title: cluster.title,
@@ -427,6 +431,13 @@ export default async function ClusterPage({ params }: Params) {
                 from any source. Informational only, not investment advice; verify
                 against the originals.
               </p>
+              {flag("seoV3") ? (
+                <HowMade
+                  model={body.model}
+                  sources={members.length}
+                  eventTime={cluster.eventTime}
+                />
+              ) : null}
             </article>
           ) : null}
 
@@ -442,7 +453,7 @@ export default async function ClusterPage({ params }: Params) {
 
           <StoryGallery photos={gallery} />
 
-          <h2 className="t-micro text-ink-3 mb-3">
+          <h2 id="sources" className="t-micro text-ink-3 mb-3 scroll-mt-24">
             Sources · {members.length} {members.length === 1 ? "report" : "reports"}
           </h2>
           <ol className="border-hairline border-t">

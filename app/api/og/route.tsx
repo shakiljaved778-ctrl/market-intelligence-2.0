@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { formatMove, parseKeyNumber, sparkPoints } from "@/lib/og/key-number";
 
 // Dynamic OG image. Terminal-Night canvas, capital-M mark (◆ signal vertex),
 // editorial title. Brand system, not a stock photo. Title + kicker from query.
@@ -8,6 +9,20 @@ export function GET(request: Request) {
   const url = new URL(request.url);
   const title = (url.searchParams.get("title") ?? "Signal over noise.").slice(0, 120);
   const kicker = url.searchParams.get("kicker") ?? "market intelligence";
+  // v3 Phase 7A (seoV3): an optional stored market move + mini chart, passed
+  // in by the story page; anything malformed draws no number at all.
+  const key = parseKeyNumber(url.searchParams);
+  const up = (key?.pct ?? 0) >= 0.005;
+  const down = (key?.pct ?? 0) <= -0.005;
+  const moveColor = up ? "#2fc48a" : down ? "#ff6a5c" : "#868d98";
+  const asOf = key
+    ? new Date(`${key.date}T12:00:00Z`).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "";
 
   return new ImageResponse(
     (
@@ -18,8 +33,10 @@ export function GET(request: Request) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background:
-            "radial-gradient(60% 80% at 82% 2%, #16213a 0%, transparent 60%), #0a0d12",
+          // Satori rejects a colour mixed into the background shorthand (every
+          // card rendered 0 bytes, found 2026-12-04): colour and glow are split.
+          backgroundColor: "#0a0d12",
+          backgroundImage: "radial-gradient(circle at 82% 2%, #16213a 0%, #0a0d12 60%)",
           padding: "72px",
           fontFamily: "serif",
         }}
@@ -94,9 +111,61 @@ export function GET(request: Request) {
             {title}
           </div>
         </div>
-        <div style={{ color: "#868d98", fontSize: 20, fontFamily: "sans-serif" }}>
-          Global markets and finance news · Gulf edge · cited sources.
-        </div>
+        {key ? (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 24,
+              fontFamily: "sans-serif",
+            }}
+          >
+            <div style={{ display: "flex", color: "#b4bac4", fontSize: 26 }}>
+              {key.label}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                color: moveColor,
+                fontSize: 34,
+                fontWeight: 600,
+              }}
+            >
+              {/* Direction drawn as a shape: a text glyph would need a font
+                  download at render time. Sign and colour carry it too. */}
+              {up || down ? (
+                <svg width="22" height="20" viewBox="0 0 22 20">
+                  <polygon
+                    points={up ? "11,1 21,19 1,19" : "1,1 21,1 11,19"}
+                    fill={moveColor}
+                  />
+                </svg>
+              ) : null}
+              {formatMove(key.pct).replace(/^[▲▼–]\s/, "")}
+            </div>
+            {key.spark.length > 1 ? (
+              <svg width="220" height="56" viewBox="0 0 220 56">
+                <polyline
+                  points={sparkPoints(key.spark, 220, 56, 4)}
+                  fill="none"
+                  stroke={moveColor}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : null}
+            <div style={{ display: "flex", color: "#868d98", fontSize: 20 }}>
+              as of {asOf}
+            </div>
+          </div>
+        ) : (
+          <div style={{ color: "#868d98", fontSize: 20, fontFamily: "sans-serif" }}>
+            Global markets and finance news · Gulf edge · cited sources.
+          </div>
+        )}
       </div>
     ),
     {
