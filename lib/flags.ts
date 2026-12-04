@@ -16,6 +16,7 @@ export type FlagName =
   | "trustV3"
   | "dataV3"
   | "contentV3"
+  | "analysisV3"
   | "videoV3";
 
 function on(value: string | undefined): boolean {
@@ -69,6 +70,11 @@ export function flag(name: FlagName): boolean {
       // report with enforcement/energy rules (L4), sport kept out of the
       // regional quotas (L7). OFF unless "1" until the owner approves.
       return on(process.env.NEXT_PUBLIC_FLAG_CONTENT_V3);
+    case "analysisV3":
+      // v3 Phase 4, analysis engine: computed analysis panel on story pages
+      // (confidence, key numbers, disagreements, what's next, how it was
+      // made) and the briefings inline in Mizaan Edge. OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_ANALYSIS_V3);
     case "videoV3":
       // v3 Phase 5, video: /videos rails, the homepage Watch rail and
       // official videos linked from stories. OFF unless "1".

@@ -18,6 +18,8 @@ import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
+import { AnalysisPanel } from "@/components/news/AnalysisPanel";
+import { storyPanel } from "@/lib/analysis/story-panel-read";
 import { VideoGrid } from "@/components/video/VideoGrid";
 import { loadVideoChannels } from "@/lib/videos/channels";
 import { videosForStory } from "@/lib/videos/hub";
@@ -97,6 +99,8 @@ export default async function ClusterPage({ params }: Params) {
         tickers: cluster.tickers,
       }).slice(0, 8)
     : [];
+  // v3 Phase 4 (analysisV3): the computed analysis panel.
+  const panel = flag("analysisV3") ? await storyPanel(cluster, members, body) : null;
   // v3 Phase 5 (videoV3): official videos from an institution the story names.
   const storyVideos = flag("videoV3")
     ? videosForStory(
@@ -411,6 +415,7 @@ export default async function ClusterPage({ params }: Params) {
             </article>
           ) : null}
 
+          {panel ? <AnalysisPanel {...panel} /> : null}
           {storyVideos.length > 0 ? (
             <section aria-labelledby="story-watch" className="mb-8">
               <h2 id="story-watch" className="t-micro text-ink-3 mb-3">
