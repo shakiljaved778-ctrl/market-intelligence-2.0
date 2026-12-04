@@ -1,5 +1,6 @@
 import { HomeWatch } from "@/components/video/HomeWatch";
 import Link from "next/link";
+import { SITE } from "@/content/site.config";
 import { BreakingBanner } from "@/components/news/BreakingBanner";
 import { EdgeBand } from "@/components/news/EdgeBand";
 import { LiveTicker } from "@/components/news/LiveTicker";
@@ -186,6 +187,9 @@ export async function HomeV2({
 
   return (
     <div className="pt-8">
+      {/* One h1 per page (screen readers, search engines); the homepage's
+          visible headings start at h2. Wording is the site title's. */}
+      <h1 className="sr-only">{SITE.title}</h1>
       <div className="mb-5 flex items-baseline justify-between">
         <p className="t-micro text-ink-3 inline-flex items-center gap-2">
           <span className="live-dot inline-block align-middle" aria-hidden />
@@ -210,13 +214,13 @@ export async function HomeV2({
           {original || wsLead ? (
             <div className="lg:col-span-7">
               {original ? (
-                <OriginalCard original={original} priority />
+                <OriginalCard original={original} priority headingAs="h2" />
               ) : wsLead ? (
                 <>
                   <p className="t-micro text-ink-3 mb-2">
                     {home.wallStreet[0] ? KIND_LABELS[home.wallStreet[0].kind] : ""}
                   </p>
-                  <StoryCard cluster={wsLead} variant="lead" priority />
+                  <StoryCard cluster={wsLead} variant="lead" priority headingAs="h2" />
                 </>
               ) : null}
             </div>

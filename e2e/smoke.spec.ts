@@ -12,18 +12,18 @@ test("demo mode is announced, and the home page leads with a story", async ({
   await page.goto("/");
   await expect(page.getByRole("note")).toContainText("Demo mode");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // The "Movers" heading used to be rendered twice.
-  await expect(page.getByRole("heading", { name: "Movers", exact: true })).toHaveCount(
-    1,
-  );
-  // The date banner is today's date in Doha, not the newest story's date.
+  // No section heading is rendered twice (the movers heading once was).
+  const headings = (await page.locator("main h2").allInnerTexts()).map((h) => h.trim());
+  expect(headings.length).toBeGreaterThan(0);
+  expect(headings.filter((h, i) => headings.indexOf(h) !== i)).toEqual([]);
+  // The date line is today's date in Doha, not the newest story's date.
   const today = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Qatar",
+    weekday: "long",
     day: "numeric",
     month: "long",
-    year: "numeric",
   }).format(new Date());
-  await expect(page.getByText(`Today on Mizaan`)).toContainText(today);
+  await expect(page.locator("main [data-volatile]").first()).toHaveText(today);
 });
 
 test("a stock page shows the price with its stamp, the chart and the computed recap", async ({

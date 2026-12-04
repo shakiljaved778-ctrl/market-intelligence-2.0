@@ -12,11 +12,15 @@ import type { StoredOriginal } from "@/lib/db/queries/originals";
 export function OriginalCard({
   original,
   priority = false,
+  headingAs = "h3",
 }: {
   original: StoredOriginal;
   /** Set on the homepage's first card, the page's largest image. */
   priority?: boolean;
+  /** h2 when it is the first heading under the page's h1. */
+  headingAs?: "h2" | "h3";
 }) {
+  const Heading = headingAs;
   return (
     <Link
       href={`/analysis/${original.slug}`}
@@ -46,9 +50,9 @@ export function OriginalCard({
           </span>
           <span className="text-ink-3">{relativeTime(original.publishedAt)}</span>
         </div>
-        <h3 className="font-editorial text-ink line-clamp-3 text-[18px] leading-snug font-semibold underline-offset-2 group-hover:underline">
+        <Heading className="font-editorial text-ink line-clamp-3 text-[18px] leading-snug font-semibold underline-offset-2 group-hover:underline">
           {original.title}
-        </h3>
+        </Heading>
         <p className="text-ink-2 mt-2 line-clamp-2 text-[14px] leading-relaxed">
           {original.dek}
         </p>

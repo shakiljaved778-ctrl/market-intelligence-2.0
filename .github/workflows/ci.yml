@@ -47,3 +47,58 @@ jobs:
         # Production build with no keys and no demo mode: every data surface
         # must render its empty state rather than a sample value.
         run: pnpm build
+
+  # v3 Phase 8 (master prompt §13): the critical paths in a browser.
+  # Smoke: DEMO_MODE build with today's production flags (all v3 flags off).
+  e2e-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build (demo data, production flags)
+        run: DEMO_MODE=1 pnpm build
+      - name: Smoke tests
+        run: pnpm test:e2e
+
+  # v3: every v3 flag on (as the owner will switch them on), desktop + phone,
+  # light + dark; then Lighthouse budgets on the same build.
+  e2e-v3:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build (demo data, all v3 flags on)
+        run: pnpm build:v3
+      - name: v3 critical paths
+        run: pnpm test:e2e:v3
+      - name: Lighthouse budgets (fails on layout shift, accessibility, best practices, JS size)
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.pr.json
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-v3-reports
+          path: |
+            playwright-report/
+            .lighthouseci/
+          retention-days: 14
