@@ -49,6 +49,14 @@ export default async function RegionPage({ params, searchParams }: Params) {
       page={page}
       basePath={`/region/${r.id}`}
       market={await readReactionRows(r.marketKeys, currency)}
+      crumbs={
+        flag("layoutV3")
+          ? [
+              { name: "Home", path: "/" },
+              { name: r.label, path: `/region/${r.id}` },
+            ]
+          : undefined
+      }
     />
   );
 }

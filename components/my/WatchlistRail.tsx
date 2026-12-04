@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/States";
 import { ChangePill } from "@/components/market/ChangePill";
+import { flag } from "@/lib/flags";
 import { stampText } from "@/lib/market/provenance";
 import { loadWatchlist, WATCHLIST_API_MAX } from "@/lib/my/watchlist";
 import type { WatchlistQuote } from "@/lib/my/watchlist-quotes";
@@ -42,16 +44,23 @@ async function fetchRows(symbols: string[]): Promise<Row[]> {
 /**
  * v3 Phase 6 (`uxV3`): "Your watchlist" — the symbols this browser follows,
  * with their stored prices from Mizaan's own quote API (each with its source
- * and time). Renders nothing until the reader has added a symbol.
+ * and time). On the homepage it renders nothing until the reader has added a
+ * symbol; on My Mizaan (`empty`) it explains how to add one. With `layoutV3`
+ * it shows placeholder rows while the prices load (never a blank box).
  */
-export function WatchlistRail() {
+export function WatchlistRail({ empty }: { empty?: ReactNode } = {}) {
   const [rows, setRows] = useState<Row[]>([]);
+  const [pending, setPending] = useState(0);
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       const list = loadWatchlist().slice(0, WATCHLIST_API_MAX);
+      setPending(list.length);
       const out = list.length > 0 ? await fetchRows(list) : [];
-      if (!cancelled) setRows(out);
+      if (!cancelled) {
+        setRows(out);
+        setPending(0);
+      }
     };
     void load();
     window.addEventListener("mizaan:watchlist", load);
@@ -60,7 +69,22 @@ export function WatchlistRail() {
       window.removeEventListener("mizaan:watchlist", load);
     };
   }, []);
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && pending > 0 && flag("layoutV3")) {
+    return (
+      <section aria-label="Your watchlist, loading" aria-busy className="mb-10">
+        <Skeleton className="mb-3 h-5 w-40" />
+        <div className="border-hairline bg-surface rounded-[8px] border px-4 py-1">
+          {Array.from({ length: pending }, (_, i) => (
+            <div key={i} className="flex items-center justify-between gap-3 py-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  if (rows.length === 0) return empty ? <>{empty}</> : null;
   return (
     <section aria-labelledby="watchlist-heading" className="mb-10">
       <h2 id="watchlist-heading" className="t-h3 font-editorial text-ink mb-3">

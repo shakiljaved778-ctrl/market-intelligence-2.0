@@ -42,7 +42,17 @@ const DATA_PAGES: { label: string; href: string }[] = [
   { label: "Deals", href: "/data/deals" },
 ];
 
-const ALL_PAGES = flag("uxV3") && flag("dataV3") ? [...PAGES, ...DATA_PAGES] : PAGES;
+// v3 Phase 6 B1 (`layoutV3`): the personal page and the video hub.
+const MY_PAGES: { label: string; href: string }[] = [
+  { label: "My Mizaan (watchlist and saved stories)", href: "/my" },
+  { label: "Videos", href: "/videos" },
+];
+
+const ALL_PAGES = [
+  ...PAGES,
+  ...(flag("uxV3") && flag("dataV3") ? DATA_PAGES : []),
+  ...(flag("layoutV3") ? MY_PAGES : []),
+];
 
 const SECTIONS: { label: string; id: string }[] = [
   { label: "Markets", id: "markets" },

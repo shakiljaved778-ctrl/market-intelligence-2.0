@@ -42,6 +42,14 @@ export default async function SectorPage({ params, searchParams }: Params) {
       page={pageOf(stories, typeof sp.page === "string" ? sp.page : null)}
       basePath={`/sector/${s.id}`}
       market={[]}
+      crumbs={
+        flag("layoutV3")
+          ? [
+              { name: "Home", path: "/" },
+              { name: s.label, path: `/sector/${s.id}` },
+            ]
+          : undefined
+      }
     />
   );
 }

@@ -26,6 +26,7 @@ import { latencyOf } from "@/lib/market/markets-now";
 import { breadcrumbLd, canonical, corporationLd, graph, ogImage } from "@/lib/seo";
 import { exchangeMeta, gccCompany, gccSectorPeers } from "@/lib/market/gcc";
 import { GccCompanyView } from "@/components/market/GccCompanyView";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 
 // lightweight-charts is heavy; code-split it out of the main bundle (§8). SSR is
 // kept, so the rendered output is identical.
@@ -102,13 +103,14 @@ export default async function QuotePage({ params }: Params) {
       gccSectorPeers(gcc, 5),
     ];
     const ex = exchangeMeta(gcc.exchange);
+    const gccCrumbs = [
+      { name: "Home", path: "/" },
+      { name: "Markets", path: "/markets" },
+      { name: ex?.shortName ?? gcc.exchange, path: `/markets/${gcc.exchange}` },
+      { name: gcc.nameEn, path: `/quote/${sym}` },
+    ];
     const jsonLd = graph(
-      breadcrumbLd([
-        { name: "Home", path: "/" },
-        { name: "Markets", path: "/markets" },
-        { name: ex?.shortName ?? gcc.exchange, path: `/markets/${gcc.exchange}` },
-        { name: gcc.nameEn, path: `/quote/${sym}` },
-      ]),
+      breadcrumbLd(gccCrumbs),
       corporationLd({ name: gcc.nameEn, ticker: sym, url: canonical(`/quote/${sym}`) }),
     );
     return (
@@ -117,6 +119,11 @@ export default async function QuotePage({ params }: Params) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        {flag("layoutV3") ? (
+          <div className="pt-4">
+            <Breadcrumbs items={gccCrumbs} />
+          </div>
+        ) : null}
         <GccCompanyView
           company={gcc}
           quote={realQuote}
@@ -129,6 +136,12 @@ export default async function QuotePage({ params }: Params) {
   }
 
   const meta = instrumentBySymbol(sym);
+  // v3 Phase 6 B1 (layoutV3): the visible trail, same as the JSON-LD below.
+  const crumbs = [
+    { name: "Home", path: "/" },
+    { name: "Markets", path: "/markets" },
+    { name: meta?.name ?? sym, path: `/quote/${sym}` },
+  ];
   // Unknown symbol → 404. A KNOWN instrument with no stored price keeps its
   // page (name, chart area, coverage) and says plainly that no price is held.
   if (!quote && !meta) notFound();
@@ -138,6 +151,7 @@ export default async function QuotePage({ params }: Params) {
       <div className="pb-4">
         <div className="header-band bleed">
           <div className="mx-auto max-w-[1280px] px-4 py-8">
+            {flag("layoutV3") ? <Breadcrumbs items={crumbs} /> : null}
             <div className="text-ink-2 flex items-center gap-2 text-[13px]">
               <h1 className="t-h3 font-editorial text-ink">{meta?.name ?? sym}</h1>
               <span className="tnum text-ink-3">{sym}</span>
@@ -252,11 +266,7 @@ export default async function QuotePage({ params }: Params) {
 
   // BreadcrumbList + Corporation structured data (§6 SEO).
   const jsonLd = graph(
-    breadcrumbLd([
-      { name: "Home", path: "/" },
-      { name: "Markets", path: "/markets" },
-      { name: meta?.name ?? sym, path: `/quote/${sym}` },
-    ]),
+    breadcrumbLd(crumbs),
     corporationLd({
       name: meta?.name ?? sym,
       ticker: sym,
@@ -273,6 +283,7 @@ export default async function QuotePage({ params }: Params) {
       {/* Price header with session state and delay label (§13). */}
       <div className="header-band bleed">
         <div className="mx-auto max-w-[1280px] px-4 py-8">
+          {flag("layoutV3") ? <Breadcrumbs items={crumbs} /> : null}
           <div className="fade-up flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="text-ink-2 flex items-center gap-2 text-[13px]">
