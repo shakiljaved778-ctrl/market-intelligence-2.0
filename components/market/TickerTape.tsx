@@ -4,6 +4,10 @@ import { compactStamp, stampText, type StampInput } from "@/lib/market/provenanc
 import { readCommodityRows, readCryptoRows, readFxRows } from "@/lib/market/levels";
 import { readGccIndices } from "@/lib/market/indices";
 import { readUniverse } from "@/lib/market/read";
+import { WatchTapeItems } from "@/components/my/WatchTapeItems";
+import { instrumentBySymbol } from "@/content/instruments";
+import { flag } from "@/lib/flags";
+import { sessionFor, type SessionState } from "@/lib/format/session";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import type { DisplayCurrency } from "@/lib/currency/peg";
 import { formatMoney } from "@/lib/format/currency";
@@ -25,7 +29,17 @@ interface TapeItem {
   value: string;
   changePct: number | null;
   stamp: StampInput;
+  /** v3 Phase 6 B2: exchange whose session the dot shows (none for FX/commodity fixings). */
+  exchange?: string;
 }
+
+/** v3 Phase 6 B2: the exchange each GCC index trades on (lib/format/session.ts keys). */
+const GCC_EXCHANGE: Record<string, string> = {
+  DSM: "QSE",
+  TASI: "TADAWUL",
+  DFMGI: "DFM",
+  ADI: "ADX",
+};
 
 const TAPE_EQUITIES = ["ANT", "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "TSLA"];
 
@@ -53,6 +67,7 @@ async function tapeItems(currency: DisplayCurrency): Promise<TapeItem[]> {
       value: num(i.level, 2),
       changePct: i.changePct,
       stamp: i.stamp,
+      exchange: GCC_EXCHANGE[i.symbol],
     });
   }
   for (const r of commodities) {
@@ -82,6 +97,7 @@ async function tapeItems(currency: DisplayCurrency): Promise<TapeItem[]> {
       }),
       changePct: r.changePct,
       stamp: { source: r.source, asOf: r.asOf, demo: r.demo },
+      exchange: "CRYPTO",
     });
   }
   for (const sym of TAPE_EQUITIES) {
@@ -93,17 +109,38 @@ async function tapeItems(currency: DisplayCurrency): Promise<TapeItem[]> {
       value: formatMoney(row.priceUsd, currency),
       changePct: row.changePct,
       stamp: row.priced,
+      exchange: instrumentBySymbol(row.symbol)?.exchange,
     });
   }
   return items;
 }
 
-function Item({ item }: { item: TapeItem }) {
+/** v3 Phase 6 B2: session dot colours, as in the header's MarketStatus. */
+function dotColor(state: SessionState): string {
+  if (state === "open") return "var(--up)";
+  if (state === "pre" || state === "post") return "var(--signal)";
+  return "var(--ink-4)";
+}
+
+function Item({ item, now }: { item: TapeItem; now?: Date }) {
+  const session = now && item.exchange ? sessionFor(item.exchange, now) : null;
   return (
     <span
       className="border-hairline flex shrink-0 items-center gap-2.5 border-r px-4 py-2"
-      title={stampText(item.stamp) ?? undefined}
+      title={
+        [session?.label, stampText(item.stamp)].filter(Boolean).join(" · ") || undefined
+      }
     >
+      {session ? (
+        <span className="inline-flex items-center">
+          <span
+            aria-hidden
+            className="inline-block h-1.5 w-1.5 rounded-full"
+            style={{ background: dotColor(session.state) }}
+          />
+          <span className="sr-only">{session.label}</span>
+        </span>
+      ) : null}
       <span className="text-ink-2 text-[11px] font-medium">{item.name}</span>
       <span className="tnum text-ink text-[12px]">{item.value}</span>
       <ChangePill pct={item.changePct} className="text-[11px]" />
@@ -113,20 +150,29 @@ function Item({ item }: { item: TapeItem }) {
 }
 
 export async function TickerTape() {
-  const items = await tapeItems(await getDisplayCurrency());
+  const currency = await getDisplayCurrency();
+  const items = await tapeItems(currency);
   if (items.length === 0) return null;
+  // v3 Phase 6 B2 (homeV3): session dots and the reader's watchlist first.
+  // Sparklines live on the static index board instead: drawn twice inside the
+  // moving tape they cost ~2 s of main-thread blocking (measured).
+  // Flag off: the tape is exactly as before.
+  const v3 = flag("homeV3");
+  const now = v3 ? new Date() : undefined;
   return (
     <div className="border-hairline bg-surface/80 border-b backdrop-blur">
       <div className="ticker-tape" aria-label="Market tape: latest stored prices">
         <div className="ticker-track">
           <Link href="/markets" className="flex">
+            {v3 ? <WatchTapeItems currency={currency} /> : null}
             {items.map((item) => (
-              <Item key={item.key} item={item} />
+              <Item key={item.key} item={item} now={now} />
             ))}
           </Link>
           <span className="flex" aria-hidden data-ticker-dup>
+            {v3 ? <WatchTapeItems currency={currency} /> : null}
             {items.map((item) => (
-              <Item key={`dup-${item.key}`} item={item} />
+              <Item key={`dup-${item.key}`} item={item} now={now} />
             ))}
           </span>
         </div>

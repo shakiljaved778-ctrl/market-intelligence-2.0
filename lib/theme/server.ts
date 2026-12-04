@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
+import { flag } from "@/lib/flags";
 import {
   CB_COOKIE,
+  DENSITY_COOKIE,
   DEFAULT_PREF,
   DEFAULT_THEME,
   isTheme,
@@ -15,6 +17,13 @@ export async function getThemePref(): Promise<ThemePref> {
   const store = await cookies();
   const value = store.get(THEME_COOKIE)?.value;
   return isThemePref(value) ? value : DEFAULT_PREF;
+}
+
+/** v3 Phase 6 B2 (homeV3): whether the reader chose the Compact density. */
+export async function getCompact(): Promise<boolean> {
+  if (!flag("homeV3")) return false;
+  const store = await cookies();
+  return store.get(DENSITY_COOKIE)?.value === "compact";
 }
 
 /** Whether colorblind-safe mode is on (persisted in a cookie). */

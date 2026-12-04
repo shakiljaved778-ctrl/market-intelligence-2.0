@@ -284,6 +284,18 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* v3 Phase 6 B2 (homeV3): Compact ("terminal") density. One step down on the
+   rem scale, so rem-based type and spacing tighten together; fixed px sizes
+   (figures, labels) keep their size. No new colour or font. */
+:root[data-density="compact"] {
+  font-size: 87.5%;
+}
+/* Compact also drops the large 16:9 story covers (the small thumbnails stay),
+   so headlines, sources and times sit closer together. */
+:root[data-density="compact"] .card-cover {
+  display: none;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);

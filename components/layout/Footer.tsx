@@ -3,7 +3,9 @@ import { pegReviewedOn, QAR_PER_USD } from "@/lib/currency/peg";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { NewsletterSignup } from "@/components/news/NewsletterSignup";
 import { ColorblindToggle } from "@/components/layout/ColorblindToggle";
+import { DensityToggle } from "@/components/layout/DensityToggle";
 import { SITE } from "@/content/site.config";
+import { flag } from "@/lib/flags";
 import { readCalendar } from "@/lib/economy/read";
 
 const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] = [
@@ -50,7 +52,13 @@ const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] =
  * and image statement, and the required disclaimer + currency-peg disclosure.
  * Copy comes from content/site.config.ts and only claims what the site does.
  */
-export async function Footer({ colorblind }: { colorblind: boolean }) {
+export async function Footer({
+  colorblind,
+  compact = false,
+}: {
+  colorblind: boolean;
+  compact?: boolean;
+}) {
   // The calendar link is offered only while the calendar has something to show.
   const hasCalendar = (await readCalendar()).length > 0;
   const columns = COLUMNS.map((col) => ({
@@ -100,6 +108,7 @@ export async function Footer({ colorblind }: { colorblind: boolean }) {
         <div className="border-hairline mt-6 flex flex-wrap items-center gap-3 border-t pt-6">
           <span className="t-micro text-ink-3">Display</span>
           <ColorblindToggle on={colorblind} />
+          {flag("homeV3") ? <DensityToggle compact={compact} /> : null}
         </div>
 
         <div className="border-hairline mt-6 border-t pt-6">

@@ -109,6 +109,13 @@ Figures always use `.tnum` (mono, tabular numbers) or `.tnum-sans`.
   (source, time and delay of every price), `CoverArt` (deterministic SVG
   cover with a muted section tint).
 
+## Density (homeV3)
+
+`:root[data-density="compact"]` (the footer's "Compact view" switch, cookie
+`mi_density`) sets the root font size to 87.5%, so rem-based type and spacing
+tighten together, and hides the large 16:9 story covers (`.card-cover`). Fixed
+pixel sizes (figures, labels) are unchanged. Comfortable is the default.
+
 ## Accessibility rules
 
 - Text contrast meets WCAG AA; `--ink-4` is never used for meaningful text.

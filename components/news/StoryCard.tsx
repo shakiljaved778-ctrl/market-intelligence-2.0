@@ -116,7 +116,7 @@ export function StoryCard({
       href={`/news/${cluster.slug}`}
       className="card group hover:bg-surface-2 flex flex-col overflow-hidden transition-colors"
     >
-      <div className="border-hairline bg-surface aspect-[16/9] w-full shrink-0 overflow-hidden border-b">
+      <div className="card-cover border-hairline bg-surface aspect-[16/9] w-full shrink-0 overflow-hidden border-b">
         <CoverArt
           section={cluster.section}
           seed={cluster.slug}

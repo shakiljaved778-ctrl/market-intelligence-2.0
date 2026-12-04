@@ -3,6 +3,9 @@ import { ChangePill } from "@/components/market/ChangePill";
 import { readIndexBoard, type BoardCard } from "@/lib/market/board";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import { compactStamp, stampText } from "@/lib/market/provenance";
+import { readTrends } from "@/lib/market/read";
+import { Sparkline } from "@/components/market/Sparkline";
+import { flag } from "@/lib/flags";
 
 /**
  * Index board — the row of market cards across the top of every page (owner
@@ -11,12 +14,14 @@ import { compactStamp, stampText } from "@/lib/market/provenance";
  * Bitcoin and EUR/USD. Every card prints its own source and time; a card with
  * no stored value is not drawn, and with nothing stored the board is absent.
  *
+ * With homeV3 each card adds a 30-day sparkline from stored closes.
+ *
  * Fixed height (BOARD_HEIGHT) so the streamed board never shifts the page; the
  * layout reserves the same height while it loads.
  */
 export const BOARD_HEIGHT_CLASS = "h-[76px]";
 
-function Card({ card }: { card: BoardCard }) {
+function Card({ card, trend }: { card: BoardCard; trend?: number[] }) {
   const body = (
     <span
       className="border-hairline bg-surface flex h-[60px] min-w-[150px] flex-col justify-center rounded-[10px] border px-3"
@@ -29,6 +34,15 @@ function Card({ card }: { card: BoardCard }) {
       <span className="flex items-baseline gap-2">
         <span className="tnum text-ink text-[15px] font-semibold">{card.value}</span>
         <ChangePill pct={card.changePct} className="text-[12px] font-medium" />
+        {trend && trend.length > 1 ? (
+          <Sparkline
+            values={trend}
+            up={(trend[trend.length - 1] ?? 0) >= (trend[0] ?? 0)}
+            width={44}
+            height={14}
+            className="self-center"
+          />
+        ) : null}
       </span>
       <span className="text-ink-3 truncate text-[10px]">
         {compactStamp(card.stamp)}
@@ -47,6 +61,9 @@ function Card({ card }: { card: BoardCard }) {
 export async function IndexBoard() {
   const cards = await readIndexBoard(await getDisplayCurrency());
   if (cards.length === 0) return null;
+  // v3 Phase 6 B2 (homeV3): a 30-day line from stored daily closes, only
+  // where at least two are stored (never a drawn-in placeholder).
+  const trends = flag("homeV3") ? await readTrends(cards.map((c) => c.key)) : {};
   return (
     <nav
       aria-label="Markets at a glance"
@@ -55,7 +72,7 @@ export async function IndexBoard() {
       <ul className="mx-auto flex h-full max-w-[1320px] snap-x items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {cards.map((card) => (
           <li key={card.key} className="shrink-0 snap-start">
-            <Card card={card} />
+            <Card card={card} trend={trends[card.key]} />
           </li>
         ))}
         <li className="shrink-0 pr-2">

@@ -22,6 +22,9 @@ import { formatAsOf } from "@/lib/market/provenance";
 import { readBreaking } from "@/lib/news/breaking-read";
 import { pickFeatured } from "@/lib/news/featured";
 import { buildHomeV2 } from "@/lib/news/home-v2";
+import { mixFor } from "@/lib/news/region-pref";
+import { getRegionPref } from "@/lib/news/region-pref-server";
+import { RegionSwitcher } from "@/components/home/RegionSwitcher";
 import { LIVE_MIN_LOOP, liveTicker } from "@/lib/news/live";
 import { flag } from "@/lib/flags";
 import { EdgeBriefings } from "@/components/home/EdgeBriefings";
@@ -144,7 +147,16 @@ export async function HomeV2({
       .filter((q) => Date.parse(q.asOf) >= since)
       .map((q) => [q.symbol, q.changePct]),
   );
-  const home = buildHomeV2(clusters, { now: t, featured: pick, movers: moves });
+  // v3 Phase 6 B2 (homeV3): the reader's region re-weights the mix and puts
+  // its rail first; "global" (also the flag-off value) is the standard mix.
+  const region = await getRegionPref();
+  const home = buildHomeV2(clusters, {
+    now: t,
+    featured: pick,
+    movers: moves,
+    config: mixFor(region),
+    regionPref: region,
+  });
   const moverRows = wallStreetMovers(quotes, t);
   const moverStories = storiesForMovers(
     moverRows.map((r) => r.symbol),
@@ -220,7 +232,16 @@ export async function HomeV2({
 
       {/* 3. Lead + top stories (content mix) */}
       <section aria-labelledby="top-stories-heading" className="mb-10">
-        <SectionHead id="top-stories-heading" title="Top stories" />
+        {flag("homeV3") ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="top-stories-heading" className="t-h3 font-editorial text-ink">
+              Top stories
+            </h2>
+            <RegionSwitcher current={region} />
+          </div>
+        ) : (
+          <SectionHead id="top-stories-heading" title="Top stories" />
+        )}
         {home.lead ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
