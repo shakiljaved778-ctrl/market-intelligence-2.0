@@ -27,11 +27,35 @@ const esc = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+/**
+ * v3 Phase 7B (`distV3`): one row of the issue's markets snapshot — a stored
+ * value with its move and its source/time stamp, as on the site's index board.
+ */
+export interface IssueMarketRow {
+  label: string;
+  /** Formatted value, e.g. "$74.12" or "4.00%". */
+  value: string;
+  changePct: number | null;
+  /** "Source · time", or null. */
+  stamp: string | null;
+}
+
+/** PURE: "▲ +0.56%", "▼ −0.51%", "– 0.00%" or "—" (glyph, sign and figure from one number). */
+export function issueMove(pct: number | null): string {
+  if (pct === null || !Number.isFinite(pct)) return "—";
+  const r = Math.round(pct * 100) / 100;
+  if (r > 0) return `▲ +${r.toFixed(2)}%`;
+  if (r < 0) return `▼ −${Math.abs(r).toFixed(2)}%`;
+  return "– 0.00%";
+}
+
 /** PURE: today's issue, or null when there are too few fresh stories to send. */
 export function buildMorningIssue(
   wire: WireCluster[],
   now: number,
   siteUrl: string,
+  /** v3 Phase 7B (distV3): stored markets snapshot; omitted → no table. */
+  markets: IssueMarketRow[] = [],
 ): MorningIssue | null {
   const picks: WireCluster[] = [];
   const perSection = new Map<string, number>();
@@ -66,6 +90,16 @@ export function buildMorningIssue(
   const text = [
     `Mizaan Morning · ${day}`,
     "",
+    ...(markets.length > 0
+      ? [
+          "Markets (latest stored values)",
+          ...markets.map(
+            (m) =>
+              `${m.label}: ${m.value} ${issueMove(m.changePct)}${m.stamp ? ` (${m.stamp})` : ""}`,
+          ),
+          "",
+        ]
+      : []),
     ...picks.flatMap((c, i) => [
       `${i + 1}. ${c.title}`,
       ...(c.dek ? [c.dek] : []),
@@ -81,6 +115,28 @@ export function buildMorningIssue(
 <div style="max-width:600px;margin:0 auto;padding:24px">
 <p style="font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#6b625a;margin:0 0 4px">Mizaan Morning</p>
 <p style="font-size:14px;color:#6b625a;margin:0 0 20px">${esc(day)}</p>
+${
+  markets.length > 0
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 20px;font-size:14px">
+<tr><td colspan="3" style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#6b625a;padding:0 0 6px">Markets · latest stored values</td></tr>
+${markets
+  .map((m) => {
+    const color =
+      m.changePct === null || Math.abs(m.changePct) < 0.005
+        ? "#63686f"
+        : m.changePct > 0
+          ? "#0b7a4b"
+          : "#c0332a";
+    return `<tr style="border-top:1px solid #e4dccf">
+<td style="padding:8px 0;color:#1a1714">${esc(m.label)}${m.stamp ? `<br><span style="font-size:11px;color:#63686f">${esc(m.stamp)}</span>` : ""}</td>
+<td style="padding:8px 0;text-align:right;font-family:Menlo,Consolas,monospace;color:#1a1714">${esc(m.value)}</td>
+<td style="padding:8px 0 8px 12px;text-align:right;font-family:Menlo,Consolas,monospace;color:${color};white-space:nowrap">${esc(issueMove(m.changePct))}</td>
+</tr>`;
+  })
+  .join("\n")}
+</table>`
+    : ""
+}
 ${picks
   .map(
     (c, i) => `<div style="border-top:1px solid #e4dccf;padding:16px 0">

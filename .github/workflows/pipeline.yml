@@ -57,6 +57,10 @@ jobs:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           PIPELINE_INTERVAL_MIN: ${{ vars.PIPELINE_INTERVAL_MIN }}
+          # v3 Phase 7B: IndexNow pings after each cluster run. Both empty →
+          # off (set the INDEXNOW_KEY secret and the variable to "1" to enable).
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          NEXT_PUBLIC_FLAG_DIST_V3: ${{ vars.NEXT_PUBLIC_FLAG_DIST_V3 }}
         run: bash scripts/pipeline-loop.sh
       - name: Start the next run
         if: always() && steps.loop.outputs.chain == 'true' && github.ref == 'refs/heads/main'

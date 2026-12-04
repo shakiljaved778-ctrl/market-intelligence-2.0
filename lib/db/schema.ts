@@ -494,3 +494,24 @@ export const storyEntities = pgTable(
     index("story_entities_entity_time_idx").on(t.entitySlug, t.eventTime),
   ],
 );
+
+/**
+ * v3 Phase 7B (`distV3`, brief §12.3): the public corrections log, written from
+ * the admin queue (/admin/corrections). Append-only by design: a correction is
+ * never edited or removed; a later correction can correct an earlier one.
+ * Additive table.
+ */
+export const corrections = pgTable(
+  "corrections",
+  {
+    id: serial("id").primaryKey(),
+    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Headline of the story corrected, as shown when corrected. */
+    headline: text("headline").notNull(),
+    /** What was wrong and what changed. */
+    note: text("note").notNull(),
+    /** The corrected story's slug, when it is a Mizaan story page. */
+    storySlug: text("story_slug"),
+  },
+  (t) => [index("corrections_issued_idx").on(t.issuedAt)],
+);

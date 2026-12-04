@@ -1,3 +1,6 @@
+import { dbListCorrections } from "@/lib/db/queries/corrections";
+import { flag } from "@/lib/flags";
+
 /**
  * Corrections log (Phase 4 §4). A transparent, append-only record of material
  * corrections. In production this is backed by a `corrections` table; with zero
@@ -19,7 +22,15 @@ export interface Correction {
 const COMMITTED: Correction[] = [];
 
 export async function listCorrections(): Promise<Correction[]> {
-  // CHECK (live): read from the `corrections` table when POSTGRES_URL is set.
-  // For now the committed list is the source of truth so the page always renders.
-  return [...COMMITTED].sort((a, b) => b.date.localeCompare(a.date));
+  // v3 Phase 7B (distV3): corrections issued from the admin queue are stored
+  // in the `corrections` table; the committed list stays as the base.
+  const issued: Correction[] = flag("distV3")
+    ? (await dbListCorrections()).map((r) => ({
+        date: r.issuedAt,
+        headline: r.headline,
+        note: r.note,
+        url: r.storySlug ? `/news/${r.storySlug}` : undefined,
+      }))
+    : [];
+  return [...issued, ...COMMITTED].sort((a, b) => b.date.localeCompare(a.date));
 }
