@@ -56,6 +56,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  // v3 Phase 7B (distV3): serve the IndexNow key file at the site root when a
+  // key is configured (letters, digits and dashes only, per the protocol).
+  async rewrites() {
+    const key = process.env.INDEXNOW_KEY?.trim();
+    if (!key || !/^[A-Za-z0-9-]{8,128}$/.test(key)) return [];
+    return [{ source: `/${key}.txt`, destination: "/api/indexnow-key" }];
+  },
 };
 
 export default nextConfig;

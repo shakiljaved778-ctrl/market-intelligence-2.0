@@ -40,6 +40,7 @@ import { isGccRegion, regionLabel } from "@/lib/curation/region";
 import { ReadingProgress } from "@/components/news/ReadingProgress";
 import { storyKeyNumber } from "@/lib/og/story-key";
 import { HowMade } from "@/components/news/HowMade";
+import { dbCorrectionsForStory } from "@/lib/db/queries/corrections";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { SaveButton } from "@/components/my/SaveButton";
 import { NewsletterSignup } from "@/components/news/NewsletterSignup";
@@ -55,7 +56,7 @@ import {
   personLd,
 } from "@/lib/seo";
 import { EDITOR } from "@/lib/author";
-import { formatAst } from "@/lib/format/datetime";
+import { formatAst, formatAstDate } from "@/lib/format/datetime";
 
 interface Params {
   params: Promise<{ slug: string }>;
@@ -106,6 +107,9 @@ export default async function ClusterPage({ params }: Params) {
       }).slice(0, 8)
     : [];
   // v3 Phase 4 (analysisV3): the computed analysis panel.
+  const storyCorrections = flag("distV3")
+    ? await dbCorrectionsForStory(cluster.slug)
+    : [];
   const panel = flag("analysisV3") ? await storyPanel(cluster, members, body) : null;
   // v3 Phase 5 (videoV3): official videos from an institution the story names.
   const storyVideos = flag("videoV3")
@@ -300,6 +304,28 @@ export default async function ClusterPage({ params }: Params) {
           />
         </div>
       </div>
+
+      {/* v3 Phase 7B (distV3): corrections issued for this story, newest first. */}
+      {storyCorrections.length > 0 ? (
+        <aside
+          aria-label="Corrections"
+          className="border-hairline bg-surface-2 mt-4 rounded-[8px] border px-4 py-3 text-[13px]"
+        >
+          {storyCorrections.map((c) => (
+            <p key={c.id} className="text-ink-2">
+              <strong className="text-ink">
+                Correction, {formatAstDate(c.issuedAt)}:
+              </strong>{" "}
+              {c.note}
+            </p>
+          ))}
+          <p className="text-ink-3 mt-1 text-[11px]">
+            <Link href="/corrections" className="hover:underline">
+              All corrections
+            </Link>
+          </p>
+        </aside>
+      ) : null}
 
       {v2 ? (
         <ul className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">

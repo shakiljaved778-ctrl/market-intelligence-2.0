@@ -542,6 +542,16 @@ export async function clusterTask(): Promise<JobSummary> {
     console.error("[cluster] entity index failed:", err);
   }
 
+  // v3 Phase 7B (distV3 + INDEXNOW_KEY): announce newly visible stories to
+  // IndexNow. Additive and isolated: a failure never stops the cluster job.
+  try {
+    const { pingNewStories } = await import("@/lib/jobs/indexnow");
+    const n = await pingNewStories();
+    if (n > 0) console.log(`[cluster] indexnow: ${n} new story URL(s) sent`);
+  } catch (err) {
+    console.error("[cluster] indexnow failed:", err);
+  }
+
   // Enrich clusters (§13): an AI brief (Groq) and a cover photo (Pexels), each
   // gated on its own key and only for clusters that don't already have one, so a
   // story costs at most one call per provider. Both are persisted on the cluster

@@ -5,6 +5,10 @@ import { listCorrections } from "@/lib/corrections";
 import { EDITOR } from "@/lib/author";
 import { formatAstDate } from "@/lib/format/datetime";
 
+// v3 Phase 7B (distV3): corrections issued from the admin queue appear within
+// five minutes (and at once: issuing one revalidates this page).
+export const revalidate = 300;
+
 export const metadata = pageMeta(
   "/corrections",
   "Corrections",

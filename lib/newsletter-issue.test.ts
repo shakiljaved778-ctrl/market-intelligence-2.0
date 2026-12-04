@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WireCluster } from "@/lib/news/read";
-import { buildMorningIssue } from "./newsletter-issue";
+import { buildMorningIssue, issueMove } from "./newsletter-issue";
 
 const NOW = Date.parse("2026-11-28T03:00:00Z");
 let n = 0;
@@ -45,5 +45,46 @@ describe("Mizaan Morning issue", () => {
     expect(
       buildMorningIssue([story("markets", 1), story("world", 50)], NOW, "https://x"),
     ).toBeNull();
+  });
+});
+
+describe("Morning issue markets table (v3 Phase 7B)", () => {
+  const wire = [story("markets", 1), story("economy", 2), story("world", 3)];
+
+  it("has no table when no markets are passed (flag off)", () => {
+    const issue = buildMorningIssue(wire, NOW, "https://x");
+    expect(issue?.html).not.toContain("<table");
+    expect(issue?.text).not.toContain("Markets (latest stored values)");
+  });
+
+  it("renders each stored value with its move and stamp, escaped", () => {
+    const issue = buildMorningIssue(wire, NOW, "https://x", [
+      {
+        label: "Brent crude",
+        value: "$74.12",
+        changePct: -0.514,
+        stamp: "EIA · 3 Dec",
+      },
+      {
+        label: "S&P 500 (via SPY ETF)",
+        value: "$739.27",
+        changePct: 0.06,
+        stamp: null,
+      },
+      { label: "Gold", value: "$2,654.30", changePct: null, stamp: null },
+    ]);
+    expect(issue?.html).toContain("<table");
+    expect(issue?.html).toContain("▼ −0.51%");
+    expect(issue?.html).toContain("S&amp;P 500 (via SPY ETF)");
+    expect(issue?.html).toContain("EIA · 3 Dec");
+    expect(issue?.text).toContain("Brent crude: $74.12 ▼ −0.51% (EIA · 3 Dec)");
+    expect(issue?.text).toContain("Gold: $2,654.30 —");
+  });
+
+  it("formats moves with glyph and sign", () => {
+    expect(issueMove(0.564)).toBe("▲ +0.56%");
+    expect(issueMove(-0.514)).toBe("▼ −0.51%");
+    expect(issueMove(0)).toBe("– 0.00%");
+    expect(issueMove(null)).toBe("—");
   });
 });

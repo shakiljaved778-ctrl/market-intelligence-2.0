@@ -21,7 +21,8 @@ export type FlagName =
   | "uxV3"
   | "layoutV3"
   | "homeV3"
-  | "seoV3";
+  | "seoV3"
+  | "distV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -109,5 +110,10 @@ export function flag(name: FlagName): boolean {
       // summaries, the fuller methodology page, hreflang-ready alternates and
       // story share images with a key number and mini chart. OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_SEO_V3);
+    case "distV3":
+      // v3 Phase 7 part B, distribution: the Morning email's markets table,
+      // IndexNow pings for newly published stories (also needs INDEXNOW_KEY)
+      // and corrections issued from the admin queue. OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_DIST_V3);
   }
 }
