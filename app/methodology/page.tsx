@@ -3,6 +3,9 @@ import { canonical } from "@/lib/seo";
 import { Prose } from "@/components/layout/Prose";
 import { QAR_PER_USD, pegReviewedOn } from "@/lib/currency/peg";
 import { SHARIAH_STANDARD } from "@/content/shariah-standard";
+import { SP500_AS_OF } from "@/content/us-large-caps";
+import { flag } from "@/lib/flags";
+import { WALL_STREET_CONFIG } from "@/lib/news/wall-street";
 
 export const metadata = {
   title: "Methodology",
@@ -113,6 +116,49 @@ export default function MethodologyPage() {
           yet. They will appear once a licensed data feed is in place.
         </li>
       </ul>
+
+      {flag("seoV3") ? (
+        <>
+          {/* v3 Phase 7A (seoV3, brief §12.3): movers, classification, AI and review. */}
+          <h2>Biggest movers</h2>
+          <p>
+            The Wall Street movers list ranks the S&amp;P 500 companies (the published
+            constituent list as of {SP500_AS_OF}) for which Mizaan holds a stored quote,
+            by the size of their move in either direction. A quote older than{" "}
+            {WALL_STREET_CONFIG.moverMaxAgeHours} hours is left out, because its move is
+            not today&rsquo;s, and at most {WALL_STREET_CONFIG.moversCount} are shown. A
+            company with no stored quote cannot appear, however much it moved.
+          </p>
+
+          <h2>How stories are classified</h2>
+          <p>
+            Every story&rsquo;s section (markets, economy, technology and so on), its
+            topics, the companies and institutions it names and its region are worked
+            out by fixed rules: keyword and name lists kept in the site&rsquo;s
+            configuration, and the region registered for each source. No AI model is
+            involved, and the same story is always classified the same way. Excluded
+            topics are removed by the same kind of rule.
+          </p>
+
+          <h2>AI models and human review</h2>
+          <p>
+            AI writes four things: story summaries, the Mizaan Original (an overview of
+            the markets day, every 12 hours), Mizaan Edge analysis pieces and shortened
+            headlines. They are written by open-weight models run on Groq, for example
+            OpenAI&rsquo;s gpt-oss-120b and Meta&rsquo;s Llama 3.3 70B, in scheduled
+            jobs. The model that wrote each piece is stored with it; under a story
+            summary it is shown in &ldquo;How this was made&rdquo;.
+          </p>
+          <p>
+            Every AI-written piece is checked automatically before it is published.
+            Summaries, the Original and shortened headlines are published without an
+            editor reading them first. An Edge analysis piece that fails its checks
+            waits for an editor, who can also withdraw a published piece. The full list
+            of checks is on <Link href="/ai-methodology">AI methodology</Link>.
+            Rankings, market figures and recaps are never written by AI.
+          </p>
+        </>
+      ) : null}
 
       <h2>What &ldquo;computed&rdquo; means</h2>
       <p>

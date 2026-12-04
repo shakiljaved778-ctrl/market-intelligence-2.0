@@ -20,7 +20,8 @@ export type FlagName =
   | "videoV3"
   | "uxV3"
   | "layoutV3"
-  | "homeV3";
+  | "homeV3"
+  | "seoV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -103,5 +104,10 @@ export function flag(name: FlagName): boolean {
       // re-weights the homepage mix; a Comfortable/Compact density toggle.
       // OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_HOME_V3);
+    case "seoV3":
+      // v3 Phase 7 part A, trust and SEO: "How this was made" on AI-written
+      // summaries, the fuller methodology page, hreflang-ready alternates and
+      // story share images with a key number and mini chart. OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_SEO_V3);
   }
 }

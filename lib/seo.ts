@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SITE as SITE_CONFIG } from "@/content/site.config";
 import { SITE_URL } from "./site";
+import { flag } from "./flags";
+import { keyNumberParams, type KeyNumber } from "./og/key-number";
 import { EDITOR, authorSameAs, authorUrl, type Author } from "./author";
 
 /**
@@ -25,15 +27,42 @@ export function canonical(path: string): string {
   return `${SITE_URL}${clean}`;
 }
 
-/** Metadata for a static page: title (templated with "| Mizaan"), description, canonical. */
-export function pageMeta(path: string, title: string, description: string): Metadata {
-  return { title, description, alternates: { canonical: canonical(path) } };
+/**
+ * v3 Phase 7A (`seoV3`, brief §12.1 "hreflang ready for a future Arabic
+ * edition"): the page's language alternates — English and the x-default,
+ * both the canonical URL. An Arabic edition adds `ar` here once its pages
+ * exist; no alternate is ever declared for a page that does not exist.
+ * Empty while the flag is off.
+ */
+export function languageAlternates(path: string): {
+  languages?: Record<string, string>;
+} {
+  if (!flag("seoV3")) return {};
+  const url = canonical(path);
+  return { languages: { en: url, "x-default": url } };
 }
 
-/** OG image URL rendered on the existing /api/og design. */
-export function ogImage(title: string, kicker?: string): string {
+/** Metadata for a static page: title (templated with "| Mizaan"), description, canonical. */
+export function pageMeta(path: string, title: string, description: string): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: canonical(path), ...languageAlternates(path) },
+  };
+}
+
+/**
+ * OG image URL rendered on the existing /api/og design. With `key` (v3 Phase
+ * 7A, `seoV3`) the card also shows a stored market move and its mini chart.
+ */
+export function ogImage(
+  title: string,
+  kicker?: string,
+  key?: KeyNumber | null,
+): string {
   const q = new URLSearchParams({ title });
   if (kicker) q.set("kicker", kicker);
+  if (key) for (const [k, v] of Object.entries(keyNumberParams(key))) q.set(k, v);
   return `${SITE_URL}/api/og?${q.toString()}`;
 }
 
