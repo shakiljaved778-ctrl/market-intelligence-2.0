@@ -32,7 +32,7 @@ the next. Later settings build on earlier ones where noted.
 | 6 | `NEXT_PUBLIC_FLAG_UX_V3` | Spoken price moves, WhatsApp/X/LinkedIn share links, watchlist, data pages in search | Phase 6A |
 | 7 | `NEXT_PUBLIC_FLAG_LAYOUT_V3` | Phone tab bar with Watchlist/Video, My Mizaan, saved stories, menus, breadcrumbs | Phase 6B1 — **needs #6 on** |
 | 8 | `NEXT_PUBLIC_FLAG_HOME_V3` | Markets bar dots + watchlist, index-board sparklines, region switcher, Compact view | Phase 6B2 |
-| 9 | `NEXT_PUBLIC_FLAG_SEO_V3` | "How this was made", fuller methodology, hreflang, share images with a key number | Phase 7A |
+| 9 | `NEXT_PUBLIC_FLAG_SEO_V3` | "How this was made", fuller methodology, hreflang, share images with a key number; page title and description always in `<head>` | Phase 7A |
 | 10 | `NEXT_PUBLIC_FLAG_DIST_V3` | Morning email markets table, corrections from `/admin/corrections`, IndexNow | Phase 7B — see below |
 
 ### Extra steps for #10 (distribution)
