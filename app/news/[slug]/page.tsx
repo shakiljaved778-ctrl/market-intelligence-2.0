@@ -18,6 +18,8 @@ import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
+import { AnalysisPanel } from "@/components/news/AnalysisPanel";
+import { storyPanel } from "@/lib/analysis/story-panel-read";
 import { extractEntities } from "@/lib/entities/extract";
 import { isDeveloping } from "@/lib/news/live-page";
 import { liveEditorialIds } from "@/content/editorial";
@@ -93,6 +95,8 @@ export default async function ClusterPage({ params }: Params) {
         tickers: cluster.tickers,
       }).slice(0, 8)
     : [];
+  // v3 Phase 4 (analysisV3): the computed analysis panel.
+  const panel = flag("analysisV3") ? await storyPanel(cluster, members, body) : null;
   const developing =
     flag("contentV3") && isDeveloping(cluster, members, Date.now(), liveEditorialIds());
   const ranking = await explainRanking(cluster);
@@ -392,6 +396,8 @@ export default async function ClusterPage({ params }: Params) {
               </p>
             </article>
           ) : null}
+
+          {panel ? <AnalysisPanel {...panel} /> : null}
 
           <StoryGallery photos={gallery} />
 
