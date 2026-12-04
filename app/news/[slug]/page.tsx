@@ -260,7 +260,10 @@ export default async function ClusterPage({ params }: Params) {
           {storyAgeLabel(cluster.section, cluster.eventTime)}
         </span>
         <div className="ml-auto">
-          <ShareButtons title={cluster.title} />
+          <ShareButtons
+            title={cluster.title}
+            url={canonical(`/news/${cluster.slug}`)}
+          />
         </div>
       </div>
 

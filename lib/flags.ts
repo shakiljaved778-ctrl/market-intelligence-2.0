@@ -16,7 +16,8 @@ export type FlagName =
   | "trustV3"
   | "dataV3"
   | "contentV3"
-  | "analysisV3";
+  | "analysisV3"
+  | "uxV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -74,5 +75,10 @@ export function flag(name: FlagName): boolean {
       // (confidence, key numbers, disagreements, what's next, how it was
       // made) and the briefings inline in Mizaan Edge. OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_ANALYSIS_V3);
+    case "uxV3":
+      // v3 Phase 6, visitor experience: spoken price moves, WhatsApp/X/
+      // LinkedIn sharing, a browser-only watchlist and the data pages in the
+      // command palette. OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_UX_V3);
   }
 }
