@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { flag } from "@/lib/flags";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { ExplainSimply } from "@/components/news/ExplainSimply";
 import { MarketReaction } from "@/components/market/MarketReaction";
@@ -73,6 +74,31 @@ export function AnalysisView({
             values are the latest stored figures, not part of the AI text. Informational
             only, not investment advice; verify against the originals.
           </p>
+          {flag("analysisV3") ? (
+            <details className="border-hairline mt-3 rounded-[8px] border px-4 py-2 text-[12px]">
+              <summary className="text-ink-2 cursor-pointer py-1 font-medium">
+                How this was made
+              </summary>
+              <ul className="text-ink-3 mt-1 list-disc space-y-1 pl-5">
+                <li>
+                  Model: {a.model}, writing from {a.sources.length} cited{" "}
+                  {a.sources.length === 1 ? "report" : "reports"} and stored market
+                  data.
+                </li>
+                <li>
+                  Checked before publication by fixed rules: structure, every figure and
+                  named organisation traced to the reports or the data, no copied
+                  passages, no forecasts the reports do not make, Mizaan&rsquo;s
+                  editorial exclusions, and any disagreement between sources stated.
+                </li>
+                <li>
+                  {a.status === "published"
+                    ? "Result: every check passed, so it was published without a person editing it."
+                    : "Result: held for review."}
+                </li>
+              </ul>
+            </details>
+          ) : null}
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
             <Link href={`/news/${a.clusterSlug}`} className="text-brand">
               The story and its coverage <span aria-hidden>→</span>
