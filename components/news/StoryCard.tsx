@@ -51,12 +51,17 @@ export function StoryCard({
   cluster,
   variant = "card",
   priority = false,
+  headingAs = "h3",
 }: {
   cluster: WireCluster;
   variant?: "lead" | "card" | "compact";
   /** The page's largest image (its LCP): its cover loads first. */
   priority?: boolean;
+  /** Heading level of the title (cards and lead only); h2 when it is the
+   *  first heading under the page's h1, so heading levels never skip. */
+  headingAs?: "h2" | "h3";
 }) {
+  const Heading = headingAs;
   const trust = flag("trustV3");
   const explanation =
     trust && cluster.importance
@@ -136,7 +141,7 @@ export function StoryCard({
           </span>
           {time}
         </div>
-        <h3
+        <Heading
           className={`text-ink font-sans font-bold tracking-tight underline-offset-2 group-hover:underline ${
             isLead
               ? "text-2xl leading-tight sm:text-3xl"
@@ -144,7 +149,7 @@ export function StoryCard({
           }`}
         >
           {cluster.title}
-        </h3>
+        </Heading>
         {byline}
         {cluster.dek ? (
           <p

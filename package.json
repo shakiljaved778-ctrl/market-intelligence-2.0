@@ -19,6 +19,8 @@
     "job:ingest": "tsx jobs/ingest.ts",
     "job:cluster": "tsx jobs/cluster.ts",
     "test:e2e": "playwright test",
+    "build:v3": "DEMO_MODE=1 NEXT_PUBLIC_FLAG_TRUST_V3=1 NEXT_PUBLIC_FLAG_DATA_V3=1 NEXT_PUBLIC_FLAG_CONTENT_V3=1 NEXT_PUBLIC_FLAG_ANALYSIS_V3=1 NEXT_PUBLIC_FLAG_VIDEO_V3=1 NEXT_PUBLIC_FLAG_UX_V3=1 NEXT_PUBLIC_FLAG_LAYOUT_V3=1 NEXT_PUBLIC_FLAG_HOME_V3=1 NEXT_PUBLIC_FLAG_SEO_V3=1 NEXT_PUBLIC_FLAG_DIST_V3=1 next build",
+    "test:e2e:v3": "playwright test --config playwright.v3.config.ts",
     "visual:baseline": "playwright test --config playwright.visual.config.ts --update-snapshots",
     "visual:compare": "playwright test --config playwright.visual.config.ts",
     "check:colors": "node scripts/check-colors.mjs",

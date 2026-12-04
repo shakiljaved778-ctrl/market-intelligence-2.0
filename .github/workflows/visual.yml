@@ -1,0 +1,63 @@
+name: visual
+
+# v3 Phase 8 (master prompt §13): visual regression on demand. Full-page
+# screenshots of the key routes (mobile + desktop, light + dark) against the
+# committed baselines in tests/visual-baseline/. Fonts render differently on
+# every machine, so the baselines must be captured HERE, on GitHub's runner:
+#
+#   1. Run with mode=baseline. Download the "visual-baseline" artifact, look
+#      through the images, and commit them to tests/visual-baseline/ if they
+#      are right (the owner approves the baseline).
+#   2. After a change, run with mode=compare. A failure uploads the report with
+#      the expected / actual / diff images for each page that changed; the
+#      owner approves a diff by re-running step 1 and committing it.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "baseline (capture new) or compare (against committed)"
+        required: true
+        default: compare
+        type: choice
+        options: [compare, baseline]
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Build (demo data)
+        run: DEMO_MODE=1 pnpm build
+      - name: Capture baselines
+        if: inputs.mode == 'baseline'
+        run: pnpm visual:baseline
+      - name: Compare with the committed baselines
+        if: inputs.mode == 'compare'
+        run: pnpm visual:compare
+      - name: Upload baselines for review
+        if: inputs.mode == 'baseline'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baseline
+          path: tests/visual-baseline/
+          retention-days: 14
+      - name: Upload the diff report
+        if: failure() && inputs.mode == 'compare'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: test-results/
+          retention-days: 14

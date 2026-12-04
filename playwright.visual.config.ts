@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -15,6 +16,11 @@ import { defineConfig, devices } from "@playwright/test";
  * Requires a production build first: `pnpm build` (the webServer boots `pnpm start`).
  */
 const PORT = 3211;
+// The pre-installed Chromium in Claude's sandbox; CI installs its own.
+const SANDBOX_CHROMIUM = "/opt/pw-browsers/chromium";
+const launchOptions = existsSync(SANDBOX_CHROMIUM)
+  ? { executablePath: SANDBOX_CHROMIUM }
+  : {};
 
 export default defineConfig({
   testDir: "./tests/visual",
@@ -41,7 +47,7 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 390, height: 844 },
-        launchOptions: { executablePath: "/opt/pw-browsers/chromium" },
+        launchOptions,
       },
     },
     {
@@ -49,7 +55,7 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
-        launchOptions: { executablePath: "/opt/pw-browsers/chromium" },
+        launchOptions,
       },
     },
   ],

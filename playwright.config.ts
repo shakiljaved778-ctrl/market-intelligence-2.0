@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -5,9 +6,13 @@ import { defineConfig, devices } from "@playwright/test";
  * Uses the pre-installed Chromium (no download) and boots `next start`.
  */
 const PORT = 3210;
+// The pre-installed Chromium in Claude's sandbox; CI installs its own.
+const SANDBOX_CHROMIUM = "/opt/pw-browsers/chromium";
 
 export default defineConfig({
   testDir: "./e2e",
+  // The v3 suite needs a build with every v3 flag on (playwright.v3.config.ts).
+  testIgnore: ["v3/**"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -21,7 +26,9 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        launchOptions: { executablePath: "/opt/pw-browsers/chromium" },
+        launchOptions: existsSync(SANDBOX_CHROMIUM)
+          ? { executablePath: SANDBOX_CHROMIUM }
+          : {},
       },
     },
   ],
