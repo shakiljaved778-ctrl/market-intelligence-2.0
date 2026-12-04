@@ -1,3 +1,4 @@
+import { HomeWatch } from "@/components/video/HomeWatch";
 import Link from "next/link";
 import { BreakingBanner } from "@/components/news/BreakingBanner";
 import { EdgeBand } from "@/components/news/EdgeBand";
@@ -280,6 +281,9 @@ export async function HomeV2({
           </div>
         </div>
       </section>
+
+      {/* v3 Phase 5 (videoV3): official videos (L8: the homepage had none). */}
+      {flag("videoV3") ? <HomeWatch /> : null}
 
       {/* 6. Regional rails */}
       {home.regions.length > 0 ? (

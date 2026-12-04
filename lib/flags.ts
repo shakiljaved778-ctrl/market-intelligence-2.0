@@ -16,7 +16,8 @@ export type FlagName =
   | "trustV3"
   | "dataV3"
   | "contentV3"
-  | "analysisV3";
+  | "analysisV3"
+  | "videoV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -74,5 +75,9 @@ export function flag(name: FlagName): boolean {
       // (confidence, key numbers, disagreements, what's next, how it was
       // made) and the briefings inline in Mizaan Edge. OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_ANALYSIS_V3);
+    case "videoV3":
+      // v3 Phase 5, video: /videos rails, the homepage Watch rail and
+      // official videos linked from stories. OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_VIDEO_V3);
   }
 }

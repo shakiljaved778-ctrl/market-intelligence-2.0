@@ -24,48 +24,63 @@
 # lists only the institution's proper name(s) — never a handle-style variant,
 # which a look-alike channel can carry. The homepage shows
 # the first six channels in this order; /videos shows all.
+# v3 Phase 5 (videoV3): `category` places a channel in a /videos rail;
+# `entity` (a name from content/entities.yaml or content/entity-extra.yaml)
+# links its videos to stories about that institution.
 channels:
   - id: federal-reserve
+    category: central_banks
+    entity: Federal Reserve
     name: Federal Reserve
     channelId: UCAzhpt9DmG6PnHXjmJTvRGQ
     expect_titles: [Federal Reserve]
     license_note: Official US Federal Reserve channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: imf
+    category: institutions
+    entity: International Monetary Fund
     name: IMF
     channelId: UCIYhr3JsLYfKkCM7-W5B6DA
     expect_titles: [IMF, International Monetary Fund]
     license_note: Official International Monetary Fund channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: qatar-stock-exchange
+    category: gulf
     name: Qatar Stock Exchange
     channelId: UCVwO-M55IgGX8Zh_TlANqzQ
     expect_titles: [Qatar Stock Exchange]
     license_note: Official Qatar Stock Exchange channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: world-bank
+    category: institutions
+    entity: World Bank
     name: World Bank
     channelId: UCE9mrcoX-oE-2f1BL-iPPoQ
     expect_titles: [World Bank Group, World Bank, The World Bank]
     license_note: Official World Bank Group channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: adgm
+    category: gulf
     name: ADGM
     channelId: UCqwnzB7WLu1U4XPzweDjDtA
     expect_titles: [ADGM, Abu Dhabi Global Market]
     license_note: Official Abu Dhabi Global Market channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: oecd
+    category: institutions
     name: OECD
     channelId: UCR-Ja1yBcjkhuQblxnroZJg
     expect_titles: [OECD]
     license_note: Official OECD channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: wto
+    category: institutions
     name: World Trade Organization
     channelId: UCS3LJf8IInqTB0fjJeZpSFw
     expect_titles: [World Trade Organization, WTO]
     license_note: Official World Trade Organization channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: world-economic-forum
+    category: institutions
     name: World Economic Forum
     channelId: UCw-kH-Od73XDAt7qtH9uBYA
     expect_titles: [World Economic Forum]
     license_note: Official World Economic Forum channel; embedded with YouTube's player under the YouTube Terms of Service. References only.
   - id: nasdaq
+    category: markets
     name: Nasdaq
     channelId: UCDhqADfY8S2N8BfrffZAc2w
     expect_titles: [Nasdaq]
