@@ -18,6 +18,9 @@ import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
+import { extractEntities } from "@/lib/entities/extract";
+import { isDeveloping } from "@/lib/news/live-page";
+import { liveEditorialIds } from "@/content/editorial";
 import { connectTheDots, storyImpact } from "@/lib/news/impact";
 import { REGION_RAILS, SECTOR_RAILS } from "@/content/home-rails";
 import { geoTags } from "@/lib/news/mix";
@@ -82,6 +85,16 @@ export default async function ClusterPage({ params }: Params) {
     notFound();
   }
   const { cluster, members, body, gallery } = detail;
+  const storyEntities = flag("contentV3")
+    ? extractEntities({
+        headline: cluster.sourceTitle ?? cluster.title,
+        dek: cluster.dek,
+        entities: cluster.entities,
+        tickers: cluster.tickers,
+      }).slice(0, 8)
+    : [];
+  const developing =
+    flag("contentV3") && isDeveloping(cluster, members, Date.now(), liveEditorialIds());
   const ranking = await explainRanking(cluster);
 
   // Right-rail context (real data only): the instruments this story concerns with
@@ -331,6 +344,32 @@ export default async function ClusterPage({ params }: Params) {
           </Link>
         ))}
       </div>
+      {/* v3 Phase 3 (part B): entity pages and live coverage. */}
+      {flag("contentV3") ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          {developing ? (
+            <Link
+              href={`/live/${cluster.slug}`}
+              className="text-brand inline-flex items-center gap-1.5 font-medium"
+            >
+              <span className="live-dot inline-block" aria-hidden />
+              Follow live
+            </Link>
+          ) : null}
+          {storyEntities.length > 0 ? (
+            <span className="text-ink-3">More on</span>
+          ) : null}
+          {storyEntities.map((e) => (
+            <Link
+              key={e.slug}
+              href={`/entity/${e.slug}`}
+              className="border-hairline text-ink-2 hover:text-brand rounded-full border px-2 py-0.5"
+            >
+              {e.name}
+            </Link>
+          ))}
+        </div>
+      ) : null}
 
       <MarketReaction rows={reactions} />
 

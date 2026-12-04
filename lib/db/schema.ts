@@ -465,3 +465,32 @@ export const snapshots = pgTable("snapshots", {
   payload: jsonb("payload").notNull(),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
 });
+
+/**
+ * v3 Phase 3 (part B): the entity index. An entity is a company, central bank,
+ * regulator, institution, index, commodity or country (lib/entities/extract.ts,
+ * rules only). `story_entities` links a story (by slug, so it survives
+ * re-clustering) to each entity, with the story's headline and time kept so an
+ * entity page can list coverage older than the wire window. Additive tables,
+ * filled by the cluster job.
+ */
+export const entities = pgTable("entities", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  kind: text("kind").notNull(),
+  ticker: text("ticker"),
+});
+
+export const storyEntities = pgTable(
+  "story_entities",
+  {
+    storySlug: text("story_slug").notNull(),
+    entitySlug: text("entity_slug").notNull(),
+    title: text("title").notNull(),
+    eventTime: timestamp("event_time", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.storySlug, t.entitySlug] }),
+    index("story_entities_entity_time_idx").on(t.entitySlug, t.eventTime),
+  ],
+);

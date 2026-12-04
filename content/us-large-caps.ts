@@ -533,6 +533,11 @@ export function largeCapByCik(cik: number): LargeCap | null {
   return BY_CIK.get(cik) ?? null;
 }
 
+/** The S&P 500 company with this ticker, or null (v3 Phase 3: entity names). */
+export function largeCapByTicker(ticker: string): LargeCap | null {
+  return BY_TICKER.get(ticker.toUpperCase()) ?? null;
+}
+
 /** True when the ticker is an S&P 500 constituent. */
 export function isLargeCapTicker(ticker: string): boolean {
   return BY_TICKER.has(ticker.toUpperCase());

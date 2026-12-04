@@ -1,0 +1,70 @@
+# v3 Phase 3 (part B) — extra entities for the entity index and /entity pages
+# ONLY. Kept apart from content/entities.yaml on purpose: that dictionary feeds
+# the clustering entity boost, and adding names there would change how stories
+# are grouped. Matching: aliases of four letters or fewer that are all capitals
+# match case-sensitively ("BoJ", "RBI"); the rest ignore case. Whole words only.
+
+entities:
+  - name: Bank of Japan
+    kind: central_bank
+    aliases: [Bank of Japan, BoJ, BOJ]
+  - name: Reserve Bank of India
+    kind: central_bank
+    aliases: [Reserve Bank of India, RBI]
+  - name: People's Bank of China
+    kind: central_bank
+    aliases: [People's Bank of China, PBoC, PBOC]
+  - name: Saudi Central Bank
+    kind: central_bank
+    aliases: [Saudi Central Bank, SAMA, Saudi Arabian Monetary Authority]
+  - name: Central Bank of the UAE
+    kind: central_bank
+    aliases: [Central Bank of the UAE, CBUAE, UAE central bank]
+  - name: International Monetary Fund
+    kind: institution
+    aliases: [International Monetary Fund, IMF]
+  - name: World Bank
+    kind: institution
+    aliases: [World Bank]
+  - name: Natural gas
+    kind: commodity
+    aliases: [natural gas, Henry Hub, TTF]
+  - name: LNG
+    kind: commodity
+    aliases: [LNG, liquefied natural gas]
+  - name: Copper
+    kind: commodity
+    aliases: [copper]
+  - name: Silver
+    kind: commodity
+    aliases: [silver prices, silver futures]
+  - name: China
+    kind: country
+    aliases: [China, Chinese, Beijing]
+  - name: India
+    kind: country
+    aliases: [India, Indian, New Delhi]
+  - name: Japan
+    kind: country
+    aliases: [Japan, Japanese, Tokyo]
+  - name: United Kingdom
+    kind: country
+    aliases: [United Kingdom, Britain, British, UK]
+  - name: Saudi Arabia
+    kind: country
+    aliases: [Saudi Arabia, Saudi, Riyadh]
+  - name: United Arab Emirates
+    kind: country
+    aliases: [United Arab Emirates, UAE, Emirati, Abu Dhabi, Dubai]
+  - name: Kuwait
+    kind: country
+    aliases: [Kuwait, Kuwaiti]
+  - name: Oman
+    kind: country
+    aliases: [Oman, Omani, Muscat]
+  - name: Bahrain
+    kind: country
+    aliases: [Bahrain, Bahraini, Manama]
+  - name: Egypt
+    kind: country
+    aliases: [Egypt, Egyptian, Cairo]
