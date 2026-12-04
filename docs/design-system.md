@@ -40,7 +40,7 @@ colour-blind mode (`data-cb="1"`) swaps gain and loss to blue and orange.
 | `--hairline-strong` | `#cfc3b0` | `#2e3746` | Stronger rules, control borders |
 | `--ink` | `#12151a` | `#eceef1` | Primary text |
 | `--ink-2` | `#3e434b` | `#b4bac4` | Secondary text |
-| `--ink-3` | `#6b7079` | `#868d98` | Meta text (timestamps, sources) |
+| `--ink-3` | `#63686f` | `#868d98` | Meta text (timestamps, sources); AA on every light background (changed from `#6b7079`, 2026-12-04) |
 | `--ink-4` | `#9a9ea5` | `#5d6470` | Decorative or disabled only, never meaningful text |
 | `--brand` | `#1b3a6b` | `#7fa6ff` | Links, focus, primary actions |
 | `--brand-soft` | `#e6ecf5` | `#16213a` | Brand tint backgrounds |

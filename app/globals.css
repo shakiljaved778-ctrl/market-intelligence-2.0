@@ -25,7 +25,7 @@
 
   --ink: #12151a;
   --ink-2: #3e434b;
-  --ink-3: #6b7079;
+  --ink-3: #63686f; /* meta text; 4.99:1 on --bg, 4.61:1 on --surface-2 (AA) — owner-approved 2026-12-04 */
   --ink-4: #9a9ea5; /* decorative/disabled only — never meaningful text (AA) */
 
   --brand: #1b3a6b; /* Lapis — links, focus, primary actions */
