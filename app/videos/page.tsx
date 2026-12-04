@@ -3,6 +3,8 @@ import { NoData } from "@/components/market/Provenance";
 import { readOfficialPlaylists } from "@/lib/videos/playlists";
 import { pageMeta } from "@/lib/seo";
 import { readVideos } from "@/lib/videos/read";
+import { flag } from "@/lib/flags";
+import { VideoHub } from "@/components/video/VideoHub";
 
 export const metadata = pageMeta(
   "/videos",
@@ -23,13 +25,17 @@ export default async function VideosPage() {
         Press conferences, speeches and explainers, newest first, from the official
         channels of the institutions that set policy.
       </p>
-      <div className="mt-8">
-        {videos.length > 0 || playlists.length > 0 ? (
-          <WatchGrid videos={videos} playlists={playlists} />
-        ) : (
-          <NoData>No official video channels are configured.</NoData>
-        )}
-      </div>
+      {flag("videoV3") ? (
+        <VideoHub videos={videos} playlists={playlists} />
+      ) : (
+        <div className="mt-8">
+          {videos.length > 0 || playlists.length > 0 ? (
+            <WatchGrid videos={videos} playlists={playlists} />
+          ) : (
+            <NoData>No official video channels are configured.</NoData>
+          )}
+        </div>
+      )}
     </div>
   );
 }

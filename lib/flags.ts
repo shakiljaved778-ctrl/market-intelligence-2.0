@@ -17,6 +17,7 @@ export type FlagName =
   | "dataV3"
   | "contentV3"
   | "analysisV3"
+  | "videoV3"
   | "uxV3";
 
 function on(value: string | undefined): boolean {
@@ -75,6 +76,10 @@ export function flag(name: FlagName): boolean {
       // (confidence, key numbers, disagreements, what's next, how it was
       // made) and the briefings inline in Mizaan Edge. OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_ANALYSIS_V3);
+    case "videoV3":
+      // v3 Phase 5, video: /videos rails, the homepage Watch rail and
+      // official videos linked from stories. OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_VIDEO_V3);
     case "uxV3":
       // v3 Phase 6, visitor experience: spoken price moves, WhatsApp/X/
       // LinkedIn sharing, a browser-only watchlist and the data pages in the
