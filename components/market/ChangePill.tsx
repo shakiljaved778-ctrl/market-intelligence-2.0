@@ -1,3 +1,5 @@
+import { flag } from "@/lib/flags";
+
 /**
  * The one way a percentage move is drawn. Glyph, sign and colour are ALL
  * derived from the same number, so they can never disagree (the screener used
@@ -23,11 +25,34 @@ export function ChangePill({
   const color = dir === "up" ? "text-up" : dir === "down" ? "text-down" : "text-ink-3";
   const glyph = dir === "up" ? "▲" : dir === "down" ? "▼" : "–";
   const sign = dir === "up" ? "+" : dir === "down" ? "−" : "";
+  const figure = `${Math.abs(rounded).toFixed(digits)}`;
+  if (flag("uxV3")) {
+    // v3 Phase 6 (WCAG): read aloud as "down 0.56 percent", not "minus 0.56 %".
+    const spoken =
+      dir === "up"
+        ? `up ${figure} percent`
+        : dir === "down"
+          ? `down ${figure} percent`
+          : "unchanged";
+    // role="img" + aria-label names the whole pill in one element, so the
+    // page gains no extra nodes (the homepage draws ~80 pills).
+    return (
+      <span
+        role="img"
+        aria-label={spoken}
+        className={`tnum inline-flex items-center gap-1 ${color} ${className}`}
+      >
+        <span aria-hidden>{glyph}</span>
+        {sign}
+        {figure}%
+      </span>
+    );
+  }
   return (
     <span className={`tnum inline-flex items-center gap-1 ${color} ${className}`}>
       <span aria-hidden>{glyph}</span>
       {sign}
-      {Math.abs(rounded).toFixed(digits)}%
+      {figure}%
     </span>
   );
 }

@@ -19,6 +19,7 @@ import { formatCompactMoney, formatMoney } from "@/lib/format/currency";
 import { relativeTime } from "@/lib/format/relative-time";
 import { sessionFor } from "@/lib/format/session";
 import { flag } from "@/lib/flags";
+import { WatchButton } from "@/components/my/WatchButton";
 import { readCalendars } from "@/lib/market/calendar";
 import { priceStateLabel } from "@/lib/market-state";
 import { latencyOf } from "@/lib/market/markets-now";
@@ -299,6 +300,11 @@ export default async function QuotePage({ params }: Params) {
                 ) : null}
                 {session.label}
               </span>
+              {flag("uxV3") ? (
+                <span className="mb-1.5 block">
+                  <WatchButton symbol={sym} />
+                </span>
+              ) : null}
               {priceState ? (
                 <span className="t-micro text-ink-3 mt-1.5 block">
                   Price: {priceState}

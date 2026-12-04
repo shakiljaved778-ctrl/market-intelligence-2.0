@@ -25,6 +25,7 @@ import { buildHomeV2 } from "@/lib/news/home-v2";
 import { LIVE_MIN_LOOP, liveTicker } from "@/lib/news/live";
 import { flag } from "@/lib/flags";
 import { EdgeBriefings } from "@/components/home/EdgeBriefings";
+import { WatchlistRail } from "@/components/my/WatchlistRail";
 import { BUCKET_LABELS, MIX_CONFIG } from "@/lib/news/mix";
 import { readLatestOriginal } from "@/lib/news/originals";
 import type { WireCluster } from "@/lib/news/read";
@@ -244,6 +245,8 @@ export async function HomeV2({
         )}
       </section>
 
+      {/* v3 Phase 6 (uxV3): this browser's watchlist; nothing until a symbol is added. */}
+      {flag("uxV3") ? <WatchlistRail /> : null}
       {/* 4. Markets Now */}
       <MarketsNow currency={currency} />
 

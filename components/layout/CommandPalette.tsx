@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { flag } from "@/lib/flags";
 import type { SymbolMatch } from "@/lib/providers/types";
 
 type Result = {
@@ -22,6 +23,26 @@ const PAGES: { label: string; href: string }[] = [
   { label: "Methodology", href: "/methodology" },
   { label: "About", href: "/about" },
 ];
+
+/**
+ * v3 Phase 6 (`uxV3`): the data pages, findable from ⌘K. Listed only when the
+ * pages themselves exist (`dataV3`), so search never offers a 404.
+ */
+const DATA_PAGES: { label: string; href: string }[] = [
+  { label: "Data hub", href: "/data" },
+  { label: "GCC markets", href: "/markets/gcc" },
+  { label: "Currencies (FX)", href: "/markets/fx" },
+  { label: "Commodities", href: "/markets/commodities" },
+  { label: "Rates and bonds", href: "/markets/rates" },
+  { label: "Crypto prices", href: "/markets/crypto" },
+  { label: "Economy data", href: "/data/economy" },
+  { label: "Data calendar", href: "/data/calendar" },
+  { label: "Earnings", href: "/data/earnings" },
+  { label: "IPOs", href: "/data/ipos" },
+  { label: "Deals", href: "/data/deals" },
+];
+
+const ALL_PAGES = flag("uxV3") && flag("dataV3") ? [...PAGES, ...DATA_PAGES] : PAGES;
 
 const SECTIONS: { label: string; id: string }[] = [
   { label: "Markets", id: "markets" },
@@ -152,7 +173,7 @@ export function CommandPalette() {
     for (const s of SECTIONS)
       if (s.label.toLowerCase().includes(term))
         out.push({ group: "Sections", label: s.label, href: `/news?section=${s.id}` });
-    for (const p of PAGES)
+    for (const p of ALL_PAGES)
       if (p.label.toLowerCase().includes(term))
         out.push({ group: "Pages", label: p.label, href: p.href });
     return out;
