@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { checkCronAuth } from "@/lib/jobs/auth";
 import { readWire } from "@/lib/news/read";
-import { buildMorningIssue, FRESH_HOURS, ISSUE_SIZE } from "@/lib/newsletter-issue";
+import {
+  buildMorningIssue,
+  FRESH_HOURS,
+  ISSUE_SIZE,
+  type IssueMarketRow,
+} from "@/lib/newsletter-issue";
+import { readIndexBoard } from "@/lib/market/board";
+import { stampText } from "@/lib/market/provenance";
 import { flag } from "@/lib/flags";
 import { selectMix, withinHours } from "@/lib/news/mix";
 import { sendIssue } from "@/lib/newsletter";
@@ -34,7 +41,18 @@ export async function GET(request: Request): Promise<NextResponse> {
     const chosen = new Set(picks.map((c) => c.slug));
     ordered = [...picks, ...wire.filter((c) => !chosen.has(c.slug))];
   }
-  const issue = buildMorningIssue(ordered, now, SITE_URL);
+  // v3 Phase 7B (distV3): a markets snapshot from the same stored values as
+  // the site's index board, each with its source and time; ETF proxies keep
+  // their "via" label. No stored value → no row; nothing stored → no table.
+  const markets: IssueMarketRow[] = flag("distV3")
+    ? (await readIndexBoard("USD")).map((c) => ({
+        label: c.via ? `${c.label} (${c.via})` : c.label,
+        value: c.value,
+        changePct: c.changePct,
+        stamp: stampText(c.stamp),
+      }))
+    : [];
+  const issue = buildMorningIssue(ordered, now, SITE_URL, markets);
   const headers = { "Cache-Control": "no-store" };
   if (new URL(request.url).searchParams.get("preview") === "1") {
     return NextResponse.json({ ok: true, preview: issue }, { headers });
