@@ -18,6 +18,10 @@ import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
+import { VideoGrid } from "@/components/video/VideoGrid";
+import { loadVideoChannels } from "@/lib/videos/channels";
+import { videosForStory } from "@/lib/videos/hub";
+import { readVideos } from "@/lib/videos/read";
 import { extractEntities } from "@/lib/entities/extract";
 import { isDeveloping } from "@/lib/news/live-page";
 import { liveEditorialIds } from "@/content/editorial";
@@ -92,6 +96,20 @@ export default async function ClusterPage({ params }: Params) {
         entities: cluster.entities,
         tickers: cluster.tickers,
       }).slice(0, 8)
+    : [];
+  // v3 Phase 5 (videoV3): official videos from an institution the story names.
+  const storyVideos = flag("videoV3")
+    ? videosForStory(
+        extractEntities({
+          headline: cluster.sourceTitle ?? cluster.title,
+          dek: cluster.dek,
+          entities: cluster.entities,
+          tickers: cluster.tickers,
+        }).map((e) => e.slug),
+        cluster.eventTime,
+        loadVideoChannels(),
+        await readVideos(48).catch(() => []),
+      )
     : [];
   const developing =
     flag("contentV3") && isDeveloping(cluster, members, Date.now(), liveEditorialIds());
@@ -391,6 +409,15 @@ export default async function ClusterPage({ params }: Params) {
                 against the originals.
               </p>
             </article>
+          ) : null}
+
+          {storyVideos.length > 0 ? (
+            <section aria-labelledby="story-watch" className="mb-8">
+              <h2 id="story-watch" className="t-micro text-ink-3 mb-3">
+                Watch · official video
+              </h2>
+              <VideoGrid videos={storyVideos} />
+            </section>
           ) : null}
 
           <StoryGallery photos={gallery} />

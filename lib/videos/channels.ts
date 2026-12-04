@@ -23,6 +23,10 @@ const ChannelSchema = z
     expect_titles: z.array(z.string().min(1)).min(1),
     license_note: z.string().min(10),
     active: z.boolean().default(true),
+    /** v3 Phase 5: the /videos rail the channel belongs to. */
+    category: z.enum(["central_banks", "gulf", "markets", "institutions"]).optional(),
+    /** v3 Phase 5: the entity whose stories its videos are linked to. */
+    entity: z.string().optional(),
   })
   .refine((c) => Boolean(c.channelId || c.handle || c.username), {
     message: "a channel needs a channelId, handle or username",
