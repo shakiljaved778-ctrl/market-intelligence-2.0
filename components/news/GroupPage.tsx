@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Wire } from "@/components/news/Wire";
 import { MarketReaction } from "@/components/market/MarketReaction";
 import type { NowRow } from "@/lib/market/markets-now";
 import type { Page } from "@/lib/news/paginate";
 import type { WireCluster } from "@/lib/news/read";
+import type { BreadcrumbItem } from "@/lib/seo";
 
 /**
  * Landing page for a region or sector grouping (global repositioning Phase 5):
@@ -18,6 +20,7 @@ export function GroupPage({
   page,
   basePath,
   market,
+  crumbs,
 }: {
   kicker: string;
   title: string;
@@ -25,11 +28,14 @@ export function GroupPage({
   page: Page<WireCluster>;
   basePath: string;
   market: NowRow[];
+  /** v3 Phase 6 B1 (layoutV3): the visible breadcrumb trail, when shown. */
+  crumbs?: BreadcrumbItem[];
 }) {
   return (
     <div className="pb-8">
       <div className="header-band bleed">
         <div className="mx-auto max-w-[1280px] px-4 py-8">
+          {crumbs ? <Breadcrumbs items={crumbs} /> : null}
           <PageHeader kicker={kicker} title={title} subtitle={blurb} />
           <MarketReaction rows={market} id="group-market-heading" />
         </div>

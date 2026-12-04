@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { BOARD_HEIGHT_CLASS, IndexBoard } from "@/components/market/IndexBoard";
 import { DataDelayedBanner } from "@/components/layout/DataDelayedBanner";
 import { TickerTape } from "@/components/market/TickerTape";
+import { Skeleton } from "@/components/ui/States";
 import { SectionNav } from "@/components/layout/SectionNav";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { getDisplayCurrency } from "@/lib/currency/server";
@@ -83,6 +84,16 @@ export default async function RootLayout({
   // Organization + WebSite JSON-LD (§6 SEO), built from our own constants.
   const jsonLd = siteLd();
 
+  // v3 Phase 6 B1 (layoutV3): the tape's height is reserved while it streams
+  // in (35px, measured), so its arrival no longer pushes the page down.
+  const tapeFallback = flag("layoutV3") ? (
+    <div
+      aria-hidden
+      className="border-hairline bg-surface/80 h-[35px] border-b px-4 py-2.5"
+    >
+      <Skeleton className="h-3.5 w-full max-w-[720px]" />
+    </div>
+  ) : null;
   return (
     <html
       lang="en"
@@ -117,7 +128,7 @@ export default async function RootLayout({
         {stickyTape ? (
           <div className="bg-bg sticky top-0 z-40">
             <Header currency={currency} themePref={themePref} />
-            <Suspense fallback={null}>
+            <Suspense fallback={tapeFallback}>
               <TickerTape />
             </Suspense>
           </div>
@@ -142,7 +153,7 @@ export default async function RootLayout({
         {/* The tape reads stored prices; it streams in after the page shell so
             a slow read can never hold the whole page. */}
         {stickyTape ? null : (
-          <Suspense fallback={null}>
+          <Suspense fallback={tapeFallback}>
             <TickerTape />
           </Suspense>
         )}

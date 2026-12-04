@@ -18,7 +18,8 @@ export type FlagName =
   | "contentV3"
   | "analysisV3"
   | "videoV3"
-  | "uxV3";
+  | "uxV3"
+  | "layoutV3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -85,5 +86,15 @@ export function flag(name: FlagName): boolean {
       // LinkedIn sharing, a browser-only watchlist and the data pages in the
       // command palette. OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_UX_V3);
+    case "layoutV3":
+      // v3 Phase 6 part B1, navigation: phone tab bar with Watchlist and
+      // Video, the My Mizaan page (watchlist, its news, saved stories),
+      // Markets/Data menus with descriptions, visible breadcrumbs and loading
+      // placeholders. OFF unless "1". Builds on the uxV3 watchlist, so it
+      // takes effect only when NEXT_PUBLIC_FLAG_UX_V3 is on too.
+      return (
+        on(process.env.NEXT_PUBLIC_FLAG_LAYOUT_V3) &&
+        on(process.env.NEXT_PUBLIC_FLAG_UX_V3)
+      );
   }
 }

@@ -38,6 +38,8 @@ import { CoverArt } from "@/components/news/CoverArt";
 import { StoryGallery } from "@/components/news/StoryGallery";
 import { isGccRegion, regionLabel } from "@/lib/curation/region";
 import { ReadingProgress } from "@/components/news/ReadingProgress";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
+import { SaveButton } from "@/components/my/SaveButton";
 import { NewsletterSignup } from "@/components/news/NewsletterSignup";
 import { ShareButtons } from "@/components/ui/ShareButtons";
 import { SignalScore } from "@/components/ui/SignalScore";
@@ -189,6 +191,16 @@ export default async function ClusterPage({ params }: Params) {
   );
 
   // NewsArticle + BreadcrumbList structured data (§6 SEO) — from our own fields.
+  // One trail for the JSON-LD and (v3 Phase 6 B1, layoutV3) the visible crumbs.
+  const crumbs = [
+    { name: "Home", path: "/" },
+    { name: "Wire", path: "/news" },
+    {
+      name: sectionMeta(cluster.section).label,
+      path: `/news/section/${cluster.section}`,
+    },
+    { name: cluster.title, path: `/news/${cluster.slug}` },
+  ];
   const jsonLd = graph(
     personLd(EDITOR),
     newsArticleLd({
@@ -201,20 +213,13 @@ export default async function ClusterPage({ params }: Params) {
       sources: members.map((m) => m.url),
       imageUrl: cluster.imageUrl,
     }),
-    breadcrumbLd([
-      { name: "Home", path: "/" },
-      { name: "Wire", path: "/news" },
-      {
-        name: sectionMeta(cluster.section).label,
-        path: `/news/section/${cluster.section}`,
-      },
-      { name: cluster.title, path: `/news/${cluster.slug}` },
-    ]),
+    breadcrumbLd(crumbs),
   );
 
   return (
     <div className="py-8">
       <ReadingProgress />
+      {flag("layoutV3") ? <Breadcrumbs items={crumbs} /> : null}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -277,7 +282,14 @@ export default async function ClusterPage({ params }: Params) {
         <span className="text-ink-3">
           {storyAgeLabel(cluster.section, cluster.eventTime)}
         </span>
-        <div className="ml-auto">
+        <div
+          className={
+            flag("layoutV3") ? "ml-auto flex flex-wrap items-center gap-2" : "ml-auto"
+          }
+        >
+          {flag("layoutV3") ? (
+            <SaveButton slug={cluster.slug} title={cluster.title} />
+          ) : null}
           <ShareButtons
             title={cluster.title}
             url={canonical(`/news/${cluster.slug}`)}

@@ -84,3 +84,166 @@ export function primaryNav(): NavItem[] {
     },
   ];
 }
+
+/**
+ * v3 Phase 6 B1 (`layoutV3`, brief §11.5): the Markets and Data menus as
+ * grouped panels with a one-line description per page. Descriptions are taken
+ * from each page's own header, so the menu claims nothing the page does not
+ * say. Only pages that exist under the current flags are listed.
+ */
+export interface MegaLink extends NavLink {
+  description: string;
+}
+export interface MegaGroup {
+  title: string;
+  links: MegaLink[];
+}
+
+export function megaMenu(label: string): MegaGroup[] | null {
+  const data = flag("dataV3");
+  if (label === "Markets") {
+    return [
+      {
+        title: "Markets",
+        links: [
+          {
+            href: "/markets",
+            label: "Markets overview",
+            description:
+              "Session hours, the largest moves, sectors, FX, energy and crypto.",
+          },
+          {
+            href: "/markets/screener",
+            label: "Screener",
+            description: "Filter the instruments Mizaan prices.",
+          },
+          ...(data
+            ? [
+                {
+                  href: "/markets/gcc",
+                  label: "GCC markets",
+                  description: "Gulf exchanges, economies and currency pegs.",
+                },
+              ]
+            : []),
+        ],
+      },
+      ...(data
+        ? [
+            {
+              title: "Asset classes",
+              links: [
+                {
+                  href: "/markets/fx",
+                  label: "Currencies",
+                  description: "Majors, emerging markets and Gulf pegs.",
+                },
+                {
+                  href: "/markets/commodities",
+                  label: "Commodities",
+                  description: "Oil, gas, LNG, metals and grains.",
+                },
+                {
+                  href: "/markets/rates",
+                  label: "Rates",
+                  description: "The Treasury curve and central bank rates.",
+                },
+                {
+                  href: "/markets/crypto",
+                  label: "Crypto",
+                  description: "The largest digital assets Mizaan tracks.",
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
+  }
+  if (label === "Data") {
+    return [
+      {
+        title: "Economy",
+        links: [
+          {
+            href: "/economy",
+            label: "Economic indicators",
+            description: "Official statistics from FRED and the World Bank.",
+          },
+          {
+            href: "/economy/calendar",
+            label: "Economic calendar",
+            description: "Scheduled macro releases and central-bank decisions.",
+          },
+          ...(data
+            ? [
+                {
+                  href: "/data/economy",
+                  label: "Economies",
+                  description: "GDP, inflation, jobs and current accounts by country.",
+                },
+              ]
+            : []),
+        ],
+      },
+      {
+        title: "Companies",
+        links: [
+          ...(data
+            ? [
+                {
+                  href: "/data/earnings",
+                  label: "Earnings",
+                  description:
+                    "Upcoming reports and last week's results against estimates.",
+                },
+                {
+                  href: "/data/ipos",
+                  label: "IPOs",
+                  description: "US listings from the past week and the month ahead.",
+                },
+                {
+                  href: "/data/calendar",
+                  label: "Earnings & IPO calendar",
+                  description: "Upcoming earnings and IPOs, with a calendar file.",
+                },
+              ]
+            : flag("calendar")
+              ? [
+                  {
+                    href: "/calendar",
+                    label: "Earnings & IPOs",
+                    description:
+                      "Earnings for the companies Mizaan covers, and recent IPOs.",
+                  },
+                ]
+              : []),
+          {
+            href: "/deals",
+            label: "Deals",
+            description: "Private equity, M&A, IPOs and funding rounds.",
+          },
+          {
+            href: "/markets/screener",
+            label: "Screener",
+            description: "Filter the instruments Mizaan prices.",
+          },
+        ],
+      },
+      ...(data
+        ? [
+            {
+              title: "All data",
+              links: [
+                {
+                  href: "/data",
+                  label: "Data hub",
+                  description: "Every data page in one place.",
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
+  }
+  return null;
+}
