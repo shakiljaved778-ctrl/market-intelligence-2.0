@@ -1,0 +1,39 @@
+name: m2-data-status
+
+# Mizaan 2.0 Workstream 3 (master prompt §6): a READ-ONLY report of stored
+# daily history (candles_daily) per tracked instrument, the next EOD history
+# plan, and which instruments have no stored quote. Calls no provider and
+# writes nothing. Runs on pushes to mizaan2/* branches that touch it, and by
+# hand.
+on:
+  push:
+    branches: ["mizaan2/**"]
+    paths:
+      - "scripts/m2-data-status.ts"
+      - ".github/workflows/m2-data-status.yml"
+      - "lib/jobs/tasks.ts"
+      - "lib/jobs/tracked.ts"
+  workflow_dispatch:
+
+concurrency:
+  group: m2-data-status
+  cancel-in-progress: true
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Data status (read-only)
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: pnpm tsx scripts/m2-data-status.ts

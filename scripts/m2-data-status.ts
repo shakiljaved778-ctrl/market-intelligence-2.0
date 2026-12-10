@@ -3,7 +3,7 @@
  * tracked instruments have stored daily history (candles_daily) and how far
  * it reaches, what the EOD history plan would fetch next, and which stored
  * quotes are current. Calls no provider and writes nothing.
- * Run by .github/workflows/m2-replay.yml.
+ * Run by .github/workflows/m2-data-status.yml.
  */
 import { candleDateSpans } from "@/lib/db/queries/candles";
 import { historySymbols } from "@/lib/jobs/tracked";
