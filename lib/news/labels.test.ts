@@ -13,6 +13,7 @@ describe("label rule table (5.3) — the four audit mislabels (#5)", () => {
     );
     expect(labelHolds("earnings", s.title)).toBe(false);
     expect(checkedKind(s, "earnings")).toBe("regulation");
+    expect(checkedKind(s, "company")).toBe("regulation");
   });
 
   it("a banking-directions notice is not a Big mover", () => {
@@ -72,5 +73,13 @@ describe("Mizaan Edge lens label (#16)", () => {
     expect(edgeLensLabel({ lens: "global", title: "Qatar's QNB raises capital" })).toBe(
       "Global lens",
     );
+  });
+});
+
+describe("enforcement override does not catch market wording", () => {
+  it("keeps 'oil settles higher' out of Regulation", () => {
+    expect(
+      checkedKind(c("Oil settles higher as US crude stocks fall"), "markets"),
+    ).toBe("markets");
   });
 });

@@ -18,6 +18,8 @@ import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { validatedMd } from "@/lib/news/ai-validator";
 import { relatedStories } from "@/lib/news/related";
+import { materiality } from "@/lib/news/materiality";
+import { storyTier, supportedOnly, tier2Body, type Tier } from "@/lib/news/tiers";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
 import { AnalysisPanel } from "@/components/news/AnalysisPanel";
@@ -103,7 +105,7 @@ export default async function ClusterPage({ params }: Params) {
   // Mizaan 2.0 (#12, #13): the AI text is shown through the post-generation
   // validator — weekdays from data, no unattributed voices. Stored text is
   // unchanged.
-  const body =
+  let body =
     storedBody && flag("m2Ws1")
       ? {
           ...storedBody,
@@ -162,6 +164,35 @@ export default async function ClusterPage({ params }: Params) {
   ).filter((x): x is { symbol: string; priced: PricedQuote } => x !== null);
   // Mizaan 2.0 (#23): related = same entity > same ticker > same sector, then
   // recency, from the whole wire; otherwise the section's latest stories.
+  // Mizaan 2.0 Workstream 2 (5.7, 5.9): claim support and story tiers. A
+  // Tier 3 wire line shows no AI text; a Tier 2 brief keeps the lead and the
+  // sourced details only. The stored article is unchanged.
+  let tier: Tier | null = null;
+  if (flag("m2Ws2") && body) {
+    const moves = new Map(instruments.map((i) => [i.symbol, i.priced.value.changePct]));
+    tier = storyTier(
+      cluster.sourceCount,
+      materiality(cluster, { now: Date.now(), moves }).score,
+    );
+    if (tier === 3) body = null;
+    else {
+      const data = instruments.flatMap((i) => {
+        const q = i.priced.value;
+        const pct = Math.abs(q.changePct);
+        return [q.priceUsd.toFixed(2), pct.toFixed(1), pct.toFixed(2)];
+      });
+      const support = [
+        ...members.flatMap((m) => [m.headline, m.dek ?? ""]),
+        data.join(" "),
+      ];
+      const checked = supportedOnly(body.md, support);
+      if (checked.removed.length > 0)
+        console.warn(
+          `[claims] ${cluster.slug}: removed ${checked.removed.length} unsupported sentence(s)`,
+        );
+      body = { ...body, md: tier === 2 ? tier2Body(checked.md) : checked.md };
+    }
+  }
   const more = flag("m2Ws1")
     ? relatedStories(cluster, await readWire())
     : sectionWire.filter((c) => c.slug !== cluster.slug).slice(0, 4);

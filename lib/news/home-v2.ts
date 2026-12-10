@@ -8,6 +8,7 @@ import {
 } from "@/content/home-rails";
 import { maxAgeHours } from "@/lib/curation/freshness";
 import { isFinancialSection, visibleSections } from "@/lib/curation/section";
+import { materiality, TOP_STORY_MIN } from "@/lib/news/materiality";
 import {
   geoTags,
   logDeviations,
@@ -139,16 +140,38 @@ export function buildHomeV2(
   take(wallStreet.map((p) => p.cluster));
 
   const preplaced: Bucket[] = pick ? [geoTags(pick.cluster).primary] : [];
+  // Mizaan 2.0 (5.2): top stories need materiality ≥ TOP_STORY_MIN; the lead
+  // is the highest-scoring of them with a photo or a chart (a linked
+  // instrument). Fewer stories are shown rather than padded.
+  const m2g = flag("m2Ws2");
+  const score = (c: WireCluster) => materiality(c, { now, moves: opts.movers }).score;
+  const gate = (c: WireCluster) =>
+    !m2g || (isFinancialSection(c.section) && score(c) >= TOP_STORY_MIN);
   const mixed = mixedTop(
-    pool.filter((c) => c.slug !== pick?.cluster.slug && fresh(c) && mixable(c)),
+    pool.filter(
+      (c) => c.slug !== pick?.cluster.slug && fresh(c) && mixable(c) && gate(c),
+    ),
     TOP_COUNT + (pick ? 0 : 1),
     { now, preplaced, config: cfg },
   );
   logDeviations("home top", mixed.deviations);
-  const lead = pick?.cluster ?? mixed.picks[0] ?? null;
-  const top = take(
-    pick ? mixed.picks.slice(0, TOP_COUNT) : mixed.picks.slice(1, TOP_COUNT + 1),
-  );
+  let picks = mixed.picks;
+  if (m2g && !pick) {
+    // The lead is the highest-scoring fresh financial story with a photo or a
+    // linked instrument — from every story, not only those past the Top gate,
+    // so the page always opens with a lead.
+    const visual = (c: WireCluster) =>
+      Boolean(c.imageUrl) || (c.tickers ?? []).length > 0;
+    const leadPool = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now).filter(
+      (c) => fresh(c) && isFinancialSection(c.section),
+    );
+    const best =
+      [...leadPool].filter(visual).sort((a, b) => score(b) - score(a))[0] ??
+      [...leadPool].sort((a, b) => score(b) - score(a))[0];
+    if (best) picks = [best, ...picks.filter((c) => c.slug !== best.slug)];
+  }
+  const lead = pick?.cluster ?? picks[0] ?? null;
+  const top = take(pick ? picks.slice(0, TOP_COUNT) : picks.slice(1, TOP_COUNT + 1));
   if (lead) used.add(lead.slug);
 
   const day = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now);

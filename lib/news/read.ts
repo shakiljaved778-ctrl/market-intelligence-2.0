@@ -25,6 +25,7 @@ import { demoNow, shiftFixtureDate } from "@/lib/demo/clock";
 import { titleSimilarity, DEFAULT_JACCARD_THRESHOLD } from "@/lib/curation/dedupe";
 import { nonEnglishLanguage, headlineLanguage } from "@/lib/curation/language";
 import { confirmedTickers } from "@/lib/news/ticker-guard";
+import { mergeSameEvents } from "@/lib/news/merge-events";
 import { dekRepeatsHeadline, displayHeadline } from "@/lib/news/headline";
 import { runPipeline, type SluggedCluster } from "@/lib/curation/pipeline";
 import {
@@ -619,6 +620,8 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
         console.error("[wire] re-rank failed; using stored scores:", err);
       }
       live = collapseNearDuplicates(loaded.sort(byImportance));
+      // Mizaan 2.0 (5.5): one card per event, with every report's sources.
+      if (flag("m2Ws2")) live = mergeSameEvents(live);
     }
   }
 
