@@ -1,0 +1,41 @@
+name: m2-replay
+
+# Mizaan 2.0 acceptance replay (master prompt §5): rebuilds the last 7 days'
+# homepages from stored stories with the Mizaan 2.0 layers on and prints the
+# materiality, off-topic, AI-check and label-sample numbers. READ-ONLY (no
+# database writes, no model calls). Runs on pushes to mizaan2/* branches that
+# touch the replay or the editorial layers, and by hand.
+on:
+  push:
+    branches: ["mizaan2/**"]
+    paths:
+      - "scripts/m2-replay.ts"
+      - ".github/workflows/m2-replay.yml"
+      - "lib/news/materiality.ts"
+      - "lib/news/labels.ts"
+      - "lib/news/tiers.ts"
+      - "lib/news/home-v2.ts"
+  workflow_dispatch:
+
+concurrency:
+  group: m2-replay
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Replay (read-only)
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: pnpm tsx scripts/m2-replay.ts

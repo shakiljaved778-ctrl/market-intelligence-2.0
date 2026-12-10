@@ -23,7 +23,8 @@ export type FlagName =
   | "homeV3"
   | "seoV3"
   | "distV3"
-  | "m2Ws1";
+  | "m2Ws1"
+  | "m2Ws2";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -123,5 +124,11 @@ export function flag(name: FlagName): boolean {
       // tickers that need an entity match, the AI-text validator. OFF unless
       // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS1);
+    case "m2Ws2":
+      // Mizaan 2.0 Workstream 2, editorial engine: materiality score and its
+      // gates (top stories, lead, breaking), GCC aliases, same-event merge,
+      // claim checks on AI text and story tiers. OFF unless "1"; unset and
+      // redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS2);
   }
 }
