@@ -27,6 +27,23 @@ flags; they change what is shown.
 | 16 | "Gulf impact" shows on a Mizaan Edge piece only when its title or takeaways name a Gulf entity, instrument or policy (or oil and gas); otherwise "Global lens" | `lib/news/labels.ts` (`edgeLensLabel`) |
 | 18 | Trending takes financial stories only and leaves out routine notices (auction results, letters, statements) | `lib/news/home-v2.ts` (`isRoutineNotice`) |
 
+### Part 2 — P2 and P3 (same flag)
+
+| Audit # | Change | Where |
+|---|---|---|
+| 17 | The ticker tape shows USD/QAR at the official peg; switching USD/QAR reloads the page so every figure changes at once (a soft refresh could be answered from the router cache) | `TickerTape.tsx`, `CurrencyToggle.tsx` |
+| 19 | A Gulf region rail with fewer than 3 stories is topped up from the nearest Gulf region, under "Also from the region" | `lib/news/home-v2.ts`, `HomeV2.tsx` |
+| 20 | Mizaan Edge cards show the lead takeaway (two lines, through the AI-text validator). The chart thumbnail follows in WS4 (`/api/chart-image`) | `EdgeBand.tsx` |
+| 22 | One rounding rule (half away from zero), and a sector's average is the average of its shown tiles. Utilities and Real Estate are quoted (NEE, DUK, SO, AEP, EXC, AMT, PLD, EQIX, SPG, PSA — six new to the universe), so the heatmap covers all 11 sectors | `lib/format/round.ts`, `SectorHeatmap.tsx`, `lib/jobs/tracked.ts` (`M2_SECTOR_FILL`), `content/instruments.ts` |
+| 23 | Related stories: same entity, then same ticker, then same sector (topic), newest first; unrelated stories are left out | `lib/news/related.ts`, article page |
+| 24 | The story page photo has alt text ("Illustrative photo for: …" with its credit). Card photos keep an empty alt because they sit inside the headline link | `CoverArt.tsx`, article page |
+| 26 | Screener: instruments without a current price are listed, greyed, with the reason ("Price coming soon", "GCC prices coming soon") | `/markets/screener` |
+| 27 | The briefing archive renders per request (it was built once, empty) and shows the latest briefing's ranked stories | `/briefing` |
+| 29 | Footer menus are named "Footer: …" so they are not confused with the header's "Sections" | `Footer.tsx` |
+| 30 | Session hours cite each exchange's published calendar | `SessionClocks.tsx` |
+
+Not changed in part 2: #21 (labels already present), #28 (article pages show one inline prompt plus the footer form, as asked), #25 (quote fundamentals, peers and news are WS5), and the URL-pattern part of #29 (redirect plan in WS6, so no URL moves now).
+
 ### Hidden (restored by unsetting `NEXT_PUBLIC_FLAG_M2_WS1`)
 
 | Element | Reason |

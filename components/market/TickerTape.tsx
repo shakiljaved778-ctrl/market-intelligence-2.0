@@ -79,7 +79,11 @@ async function tapeItems(currency: DisplayCurrency): Promise<TapeItem[]> {
       stamp: { source: r.source, asOf: r.asOf, cadence: r.cadence, demo: r.demo },
     });
   }
-  for (const r of fx.filter((f) => f.cadence !== "pegged")) {
+  // Mizaan 2.0 (#17, 6.7): the strip also shows USD/QAR at its official peg.
+  const m2 = flag("m2Ws1");
+  for (const r of fx.filter(
+    (f) => f.cadence !== "pegged" || (m2 && f.symbol === "USDQAR"),
+  )) {
     items.push({
       key: r.symbol,
       name: r.name.replace(/ /g, ""),

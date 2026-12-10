@@ -1,3 +1,5 @@
+import { displayedAverage, roundHalfAway } from "@/lib/format/round";
+import { flag } from "@/lib/flags";
 import Link from "next/link";
 import { NoData } from "@/components/market/Provenance";
 import { summaryStamp } from "@/lib/market/provenance";
@@ -19,7 +21,7 @@ function fillFor(pct: number): string {
 }
 
 function label(pct: number): string {
-  const rounded = Number(pct.toFixed(2));
+  const rounded = flag("m2Ws1") ? roundHalfAway(pct) : Number(pct.toFixed(2));
   const glyph = rounded > 0 ? "▲" : rounded < 0 ? "▼" : "–";
   const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
   return `${glyph} ${sign}${Math.abs(rounded).toFixed(2)}%`;
@@ -75,7 +77,10 @@ export function SectorHeatmap({ rows }: { rows: MarketRow[] }) {
     .map(([sector, members]) => ({
       sector,
       members: members.sort((a, b) => b.changePct - a.changePct),
-      avg: members.reduce((n, m) => n + m.changePct, 0) / members.length,
+      // Mizaan 2.0 (#22): one rounding rule; the average of the shown tiles.
+      avg: flag("m2Ws1")
+        ? displayedAverage(members.map((m) => m.changePct))
+        : members.reduce((n, m) => n + m.changePct, 0) / members.length,
     }))
     .sort((a, b) => b.members.length - a.members.length);
 

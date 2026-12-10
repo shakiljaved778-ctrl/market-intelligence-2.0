@@ -246,7 +246,14 @@ export function CoverArt({
   feature,
   priority = false,
   sizes = COVER_SIZES.card,
+  alt,
 }: {
+  /**
+   * Mizaan 2.0 (#24): text for a photo that is not inside a headline link (the
+   * story page hero). Card photos sit inside the headline's link, so they keep
+   * an empty alt and the headline is not read twice.
+   */
+  alt?: string;
   section: string;
   seed: string;
   imageUrl?: string | null;
@@ -305,7 +312,7 @@ export function CoverArt({
           src={photo}
           srcSet={pexelsSrcSet(photo) ?? undefined}
           sizes={sizes}
-          alt=""
+          alt={alt ?? ""}
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           decoding="async"

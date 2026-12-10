@@ -105,3 +105,17 @@ test("quote, screener, analysis, briefing: no internal wording (#15, #16, N5)", 
   await page.goto("/quote/AAPL");
   await expect(page.getByText("Loading…")).toHaveCount(0, { timeout: 10_000 });
 });
+
+test("P2/P3: briefing archive, screener exclusions, distinct menus (#26, #27, #29)", async ({
+  page,
+}) => {
+  await page.goto("/briefing");
+  await expect(page.getByText("No briefings are available yet.")).toHaveCount(0);
+  await page.goto("/markets/screener");
+  await expect(page.getByText(/the rest are not listed/)).toHaveCount(0);
+  await page.goto("/");
+  const names = await page
+    .locator("nav[aria-label]")
+    .evaluateAll((ns) => ns.map((n) => n.getAttribute("aria-label")));
+  expect(new Set(names).size, `nav labels: ${names.join(", ")}`).toBe(names.length);
+});

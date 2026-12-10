@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { INSTRUMENTS } from "@/content/instruments";
 import { ScreenerTable, type SortKey } from "@/components/market/ScreenerTable";
 import { NoData } from "@/components/market/Provenance";
 import { pageMeta } from "@/lib/seo";
@@ -86,6 +87,17 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
 
   const all = await readUniverse();
   const coverage = coverageOf(all);
+  // Mizaan 2.0 (#26): instruments without a current price are listed, greyed,
+  // with the reason — not silently left out.
+  const priced = new Set(all.map((r) => r.symbol));
+  const unpriced = flag("m2Ws1")
+    ? INSTRUMENTS.filter(
+        (i) =>
+          !priced.has(i.symbol) &&
+          (!assetClass || i.assetClass === assetClass) &&
+          (!exchange || i.exchange === exchange),
+      )
+    : [];
   // v3 Phase 2 (dataV3): sector, region, size, P/E and yield filters.
   const dataV3 = flag("dataV3");
   const screen = parseScreen((k) => (dataV3 ? one(sp[k]) : ""));
@@ -324,7 +336,10 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
             <p className="text-text-low text-[12px]">
               <span className="tnum text-text-mid">{coverage.priced}</span> of{" "}
               <span className="tnum text-text-mid">{coverage.total}</span> tracked
-              instruments have a current price; the rest are not listed.
+              instruments have a current price
+              {flag("m2Ws1")
+                ? "; the rest are listed below the table."
+                : "; the rest are not listed."}
             </p>
           </div>
 
@@ -353,6 +368,38 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
               }
             />
           </div>
+
+          {unpriced.length > 0 ? (
+            <details className="mt-6 text-[13px]">
+              <summary className="text-ink-2 cursor-pointer">
+                {unpriced.length} more{" "}
+                {unpriced.length === 1 ? "instrument" : "instruments"} without a current
+                price
+              </summary>
+              <ul className="text-ink-3 mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+                {unpriced.map((i) => (
+                  <li key={i.symbol} className="flex justify-between gap-3">
+                    <span>
+                      <span className="tnum">{i.symbol}</span> · {i.name} · {i.exchange}
+                    </span>
+                    <span className="text-ink-4">
+                      {[
+                        "QSE",
+                        "TADAWUL",
+                        "ADX",
+                        "DFM",
+                        "BOURSA",
+                        "MSX",
+                        "BHB",
+                      ].includes(i.exchange.toUpperCase())
+                        ? "GCC prices coming soon"
+                        : "Price coming soon"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
 
           {pages > 1 ? (
             <nav

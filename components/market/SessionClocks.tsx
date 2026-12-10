@@ -1,5 +1,6 @@
 "use client";
 
+import { flag } from "@/lib/flags";
 import { useEffect, useState } from "react";
 import { sessionFor, sessionTimes } from "@/lib/format/session";
 
@@ -95,10 +96,38 @@ export function SessionClocks({ nowIso }: { nowIso: string }) {
           );
         })}
       </div>
-      <p className="text-text-low mt-2 text-[11px]">
-        Regular trading hours, with announced holidays and early closes. Eid closures
-        appear once each exchange announces them.
-      </p>
+      {flag("m2Ws1") ? (
+        // Mizaan 2.0 (#30): the hours and holidays name their sources.
+        <p className="text-text-low mt-2 text-[11px]">
+          Regular trading hours, holidays and early closes from each exchange&rsquo;s
+          published trading calendar:{" "}
+          {EXCHANGE_CALENDARS.map((e, i) => (
+            <span key={e.name}>
+              {i > 0 ? ", " : ""}
+              <a href={e.url} className="underline" rel="noopener noreferrer">
+                {e.name}
+              </a>
+            </span>
+          ))}
+          . Eid closures are added when each exchange announces them.
+        </p>
+      ) : (
+        <p className="text-text-low mt-2 text-[11px]">
+          Regular trading hours, with announced holidays and early closes. Eid closures
+          appear once each exchange announces them.
+        </p>
+      )}
     </div>
   );
 }
+
+/** Where the session hours come from (Mizaan 2.0, #30): each exchange's own site. */
+const EXCHANGE_CALENDARS: readonly { name: string; url: string }[] = [
+  { name: "Qatar Stock Exchange", url: "https://www.qe.com.qa" },
+  { name: "Saudi Exchange", url: "https://www.saudiexchange.sa" },
+  { name: "ADX", url: "https://www.adx.ae" },
+  { name: "DFM", url: "https://www.dfm.ae" },
+  { name: "NYSE", url: "https://www.nyse.com/markets/hours-calendars" },
+  { name: "London Stock Exchange", url: "https://www.londonstockexchange.com" },
+  { name: "Japan Exchange Group", url: "https://www.jpx.co.jp/english/" },
+];
