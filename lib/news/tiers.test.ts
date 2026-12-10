@@ -1,12 +1,15 @@
+import EDITORIAL from "@/config/m2-editorial.json";
 import { describe, expect, it } from "vitest";
 import { storyTier, supportedOnly, tier2Body } from "./tiers";
 
 describe("story tiers (5.9)", () => {
-  it("assigns tiers by sources and materiality", () => {
+  it("assigns tiers by sources and materiality (config/m2-editorial.json)", () => {
     expect(storyTier(4, 10)).toBe(1);
     expect(storyTier(2, 10)).toBe(2);
     expect(storyTier(1, 55)).toBe(2);
-    expect(storyTier(1, 22)).toBe(3);
+    // Tier 3 only below tier2MinMateriality (0 in the owner's interim values).
+    expect(storyTier(1, EDITORIAL.tier2MinMateriality - 1)).toBe(3);
+    expect(storyTier(1, EDITORIAL.tier2MinMateriality)).toBe(2);
   });
 
   it("Tier 2 keeps the lead and details only, within the word cap", () => {

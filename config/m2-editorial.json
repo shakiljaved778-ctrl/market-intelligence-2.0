@@ -1,7 +1,7 @@
 {
-  "$comment": "Mizaan 2.0 editorial thresholds (master prompt 5.2 and 5.9). Owner-tunable; the spec values are the defaults.",
-  "topStoryMin": 60,
+  "$comment": "Mizaan 2.0 editorial thresholds (master prompt 5.2 and 5.9). Owner-tunable. Spec values: topStoryMin 60, breakingMin 75, tier1MinSources 3, tier2MinMateriality 40. Interim values set by the owner on 2026-12-10 after the replay (no stored story reached 60; most coverage is single-source): topStoryMin 40, tier2MinMateriality 0 (every single-source story is a Tier 2 brief, none a bare wire line).",
+  "topStoryMin": 40,
   "breakingMin": 75,
   "tier1MinSources": 3,
-  "tier2MinMateriality": 40
+  "tier2MinMateriality": 0
 }
