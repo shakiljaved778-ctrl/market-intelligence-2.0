@@ -63,6 +63,10 @@ export const HISTORY_DEPTH_DAYS = 4 * 365;
  * tracked equities after them were never fetched at all.
  */
 export const HISTORY_FULL_RETRY_DAYS = 7;
+/** Mizaan 2.0 (§8.1): SEC company facts fetched per EOD run, and how long they stay current. */
+export const SEC_FACTS_PER_RUN = 8;
+export const SEC_FRESH_DAYS = 30;
+const SEC_CURSOR_KEY = "sec:facts:cursor:v1";
 export const historyTriedKey = (sym: string) => `history:full-tried:${sym}`;
 
 export function planHistoryRefresh(
@@ -463,6 +467,41 @@ export async function eodTask(): Promise<JobSummary> {
       } catch (err) {
         console.error("[eod] gcc indices failed:", err);
       }
+    }
+  }
+  // Mizaan 2.0 (§8.1): five years of SEC-filed annual figures, a few
+  // companies a night in turn (lib/providers/sec-xbrl.ts; free, no key).
+  let secStored = 0;
+  if (flag("m2Ws5")) {
+    try {
+      const { refreshSecFacts, readSecFacts } = await import(
+        "@/lib/providers/sec-xbrl"
+      );
+      const symbols = historySymbols();
+      const start = (await cacheGet<number>(SEC_CURSOR_KEY)) ?? 0;
+      let tried = 0;
+      let k = 0;
+      for (; k < symbols.length && tried < SEC_FACTS_PER_RUN; k += 1) {
+        const sym = symbols[(start + k) % symbols.length]!;
+        const have = await readSecFacts(sym);
+        if (
+          have &&
+          Date.now() - Date.parse(have.fetchedAt) < SEC_FRESH_DAYS * 86_400_000
+        )
+          continue;
+        tried += 1;
+        if (await refreshSecFacts(sym)) secStored += 1;
+        // The SEC asks for at most 10 requests a second.
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      await cachePut(
+        SEC_CURSOR_KEY,
+        30 * 86_400,
+        (start + k) % Math.max(1, symbols.length),
+      );
+      console.log(`[eod] sec facts: ${tried} tried, ${secStored} stored`);
+    } catch (err) {
+      console.error("[eod] sec facts failed:", err);
     }
   }
   // Refresh fundamentals for the core symbols (§6): low-frequency (daily) and
