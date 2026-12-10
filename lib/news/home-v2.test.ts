@@ -189,3 +189,34 @@ describe("homepage region switcher (v3 Phase 6 B2)", () => {
     expect(b.regions.map((r) => r.rail.id)).toEqual(a.regions.map((r) => r.rail.id));
   });
 });
+
+describe("Top stories fill (m2 5.2, owner decision 10 Dec 2026)", () => {
+  const wire = [
+    ...Array.from({ length: 6 }, () => s({})),
+    s({ section: "economy" }),
+    s({ section: "sports" }),
+    s({ section: "science" }),
+  ];
+
+  it("fills the block with the next-highest financial stories when none pass the gate", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_M2_WS2", "1");
+    try {
+      const h = buildHomeV2(wire, { now: NOW });
+      expect(h.lead).not.toBeNull();
+      expect(h.top).toHaveLength(TOP_COUNT);
+      // Single-source stories with no move score far below the gate: all fill.
+      for (const c of h.top) {
+        expect(h.topFill.has(c.slug)).toBe(true);
+        expect(["sports", "science"]).not.toContain(c.section);
+        expect(c.slug).not.toBe(h.lead!.slug);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("marks nothing as fill with the flag off", () => {
+    expect(buildHomeV2(wire, { now: NOW }).topFill.size).toBe(0);
+  });
+});

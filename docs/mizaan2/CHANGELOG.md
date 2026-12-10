@@ -79,6 +79,13 @@ live in `config/m2-editorial.json`, so they can be tuned without code. Owner
 decision 2026-12-10 (after the replay): interim values Top ≥ 40 and Tier 2
 for every single-source story (no bare wire lines); Breaking stays at 75.
 
+Top stories fill (owner decision 2026-12-10, option 2, after the replay found
+only one story in seven days at ≥ 40): when fewer than four stories pass the
+gate, the block is filled with the next-highest-scoring fresh financial
+stories. They come after the stories that passed and their label reads
+"Also today · …" (`HomeV2.topFill`, `lib/news/home-v2.ts`). The replay counts
+them apart from the gated Top 5.
+
 Not in this change (owner decision 2026-12-10, no paid Groq): 5.10 content
 clock notes, 5.12 Gulf-impact paragraphs and longer Tier 1 syntheses need more
 AI output than the free tier allows. The Morning Brief (07:00 Doha), Evening
