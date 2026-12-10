@@ -59,9 +59,12 @@ export function ogImage(
   title: string,
   kicker?: string,
   key?: KeyNumber | null,
+  /** Mizaan 2.0 (§7.4): the section colour, "#rrggbb". */
+  hue?: string,
 ): string {
   const q = new URLSearchParams({ title });
   if (kicker) q.set("kicker", kicker);
+  if (hue && /^#[0-9a-f]{6}$/i.test(hue)) q.set("hue", hue);
   if (key) for (const [k, v] of Object.entries(keyNumberParams(key))) q.set(k, v);
   return `${SITE_URL}/api/og?${q.toString()}`;
 }
@@ -170,7 +173,15 @@ export function newsArticleLd(a: NewsArticleInput): Record<string, unknown> {
     url,
     mainEntityOfPage: url,
     isAccessibleForFree: true,
-    image: [a.imageUrl ?? ogImage(a.headline, a.section)],
+    // A chart image (Mizaan 2.0 §7.1) is a site path; structured data needs
+    // an absolute URL.
+    image: [
+      a.imageUrl
+        ? a.imageUrl.startsWith("/")
+          ? `${SITE_URL}${a.imageUrl}`
+          : a.imageUrl
+        : ogImage(a.headline, a.section),
+    ],
     author: { "@id": `${authorUrl()}#person` },
     editor: { "@id": `${authorUrl()}#person` },
     publisher: { "@id": `${SITE_URL}/#organization` },

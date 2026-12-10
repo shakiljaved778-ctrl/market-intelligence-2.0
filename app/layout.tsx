@@ -53,6 +53,11 @@ export const metadata: Metadata = {
     images: ["/api/og"],
   },
   alternates: { types: { "application/rss+xml": `${siteUrl}/feed.xml` } },
+  // Mizaan 2.0 (§7.4): search engines may show large image previews
+  // (Google Discover needs this). Pages that set robots themselves keep theirs.
+  ...(flag("m2Ws4")
+    ? { robots: { index: true, follow: true, "max-image-preview": "large" as const } }
+    : {}),
 };
 
 /**
