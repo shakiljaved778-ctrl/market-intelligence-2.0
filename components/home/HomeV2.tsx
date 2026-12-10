@@ -92,10 +92,13 @@ function RailColumn({
   title,
   href,
   stories,
+  fill = [],
 }: {
   title: string;
   href: string;
   stories: WireCluster[];
+  /** Mizaan 2.0 (#19): nearby-region stories, shown under their own label. */
+  fill?: WireCluster[];
 }) {
   return (
     <div className="min-w-0">
@@ -123,6 +126,23 @@ function RailColumn({
           </li>
         ))}
       </ul>
+      {fill.length > 0 ? (
+        <>
+          <p className="t-micro text-ink-3 mt-3 mb-1">Also from the region</p>
+          <ul className="border-hairline divide-hairline divide-y border-t">
+            {fill.map((c) => (
+              <li key={c.slug} className="py-2.5">
+                <Link
+                  href={`/news/${c.slug}`}
+                  className="text-ink-2 hover:text-brand line-clamp-3 text-[13px] leading-snug"
+                >
+                  {c.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -338,6 +358,7 @@ export async function HomeV2({
                 title={r.rail.label}
                 href={`/region/${r.rail.id}`}
                 stories={r.stories}
+                fill={r.fill}
               />
             ))}
           </div>

@@ -17,6 +17,7 @@ import { formatMoney } from "@/lib/format/currency";
 import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { validatedMd } from "@/lib/news/ai-validator";
+import { relatedStories } from "@/lib/news/related";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
 import { AnalysisPanel } from "@/components/news/AnalysisPanel";
@@ -159,7 +160,11 @@ export default async function ClusterPage({ params }: Params) {
       }),
     )
   ).filter((x): x is { symbol: string; priced: PricedQuote } => x !== null);
-  const more = sectionWire.filter((c) => c.slug !== cluster.slug).slice(0, 4);
+  // Mizaan 2.0 (#23): related = same entity > same ticker > same sector, then
+  // recency, from the whole wire; otherwise the section's latest stories.
+  const more = flag("m2Ws1")
+    ? relatedStories(cluster, await readWire())
+    : sectionWire.filter((c) => c.slug !== cluster.slug).slice(0, 4);
 
   // Published / updated (global repositioning §5.3): when later reports
   // joined the story, show its first publication time and how long ago it was
@@ -259,6 +264,11 @@ export default async function ClusterPage({ params }: Params) {
             }}
             priority
             sizes={COVER_SIZES.hero}
+            alt={
+              flag("m2Ws1")
+                ? `Illustrative photo for: ${cluster.title}${cluster.imageCredit ? ` (${cluster.imageCredit})` : ""}`
+                : undefined
+            }
             className="h-full w-full"
           />
         </div>
@@ -635,7 +645,9 @@ export default async function ClusterPage({ params }: Params) {
             {more.length > 0 ? (
               <div>
                 <h2 className="t-micro text-ink-3 mb-2.5">
-                  More in {sectionMeta(cluster.section).label}
+                  {flag("m2Ws1")
+                    ? "Related stories"
+                    : `More in ${sectionMeta(cluster.section).label}`}
                 </h2>
                 <ul className="border-hairline divide-hairline divide-y border-t border-b">
                   {more.map((c) => (

@@ -47,6 +47,15 @@ import {
  */
 export const TOP_COUNT = 4;
 export const RAIL_SIZE = 4;
+/** Mizaan 2.0 (#19): fewest on-topic items a region rail shows before it is topped up. */
+export const REGION_MIN = 3;
+/** The regions a short Gulf rail borrows from, nearest first. */
+const NEAREST: Partial<Record<Bucket, Bucket[]>> = {
+  qatar: ["uae", "saudi", "mena"],
+  uae: ["qatar", "saudi", "mena"],
+  saudi: ["uae", "qatar", "mena"],
+  mena: ["qatar", "uae", "saudi"],
+};
 export const DEAL_RAIL_SIZE = 3;
 export const SPORTS_SIZE = 4;
 export const TRENDING_SIZE = 5;
@@ -62,6 +71,8 @@ export const DEAL_SECTIONS: readonly { id: string; label: string }[] = [
 export interface Rail<R> {
   rail: R;
   stories: WireCluster[];
+  /** Mizaan 2.0 (#19): nearby-region stories that top up a short rail. */
+  fill?: WireCluster[];
 }
 
 export interface HomeV2 {
@@ -149,8 +160,22 @@ export function buildHomeV2(
           .filter((c) => fresh(c) && mixable(c) && geoTags(c).primary === rail.bucket)
           .slice(0, RAIL_SIZE),
       ),
+      fill: [] as WireCluster[],
     }))
     .filter((r) => r.stories.length > 0);
+  // Mizaan 2.0 (#19): a Gulf rail shows at least REGION_MIN on-topic items;
+  // a short one is topped up with the nearest region's stories, labelled so.
+  if (m2)
+    for (const r of regions) {
+      const need = REGION_MIN - r.stories.length;
+      const near = NEAREST[r.rail.bucket];
+      if (need <= 0 || !near) continue;
+      r.fill = take(
+        day
+          .filter((c) => fresh(c) && mixable(c) && near.includes(geoTags(c).primary))
+          .slice(0, need),
+      );
+    }
 
   const sectors = SECTOR_RAILS.map((rail) => ({
     rail,

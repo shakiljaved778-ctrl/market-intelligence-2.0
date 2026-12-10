@@ -81,7 +81,11 @@ export async function Footer({
             </p>
           </div>
           {columns.map((col) => (
-            <nav key={col.heading} aria-label={col.heading}>
+            <nav
+              key={col.heading}
+              // Mizaan 2.0 (#29): footer menus are named apart from the header's.
+              aria-label={flag("m2Ws1") ? `Footer: ${col.heading}` : col.heading}
+            >
               <h2 className="t-micro text-ink-3 mb-3">{col.heading}</h2>
               <ul className="flex flex-col gap-2">
                 {col.links.map((l) => (

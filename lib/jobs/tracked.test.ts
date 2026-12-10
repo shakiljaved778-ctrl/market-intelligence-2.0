@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { INDEX_TRACKERS } from "@/content/index-board";
 import { instrumentBySymbol } from "@/content/instruments";
-import { EQUITY_QUOTES_PER_RUN, TRACKED_SYMBOLS, quotesForRun } from "./tracked";
+import {
+  EQUITY_QUOTES_PER_RUN,
+  M2_SECTOR_FILL,
+  TRACKED_SYMBOLS,
+  quotesForRun,
+} from "./tracked";
 
 const isCrypto = (s: string) => instrumentBySymbol(s)?.assetClass === "crypto";
 const pinned = INDEX_TRACKERS.map((t) => t.symbol);
@@ -51,5 +56,16 @@ describe("quotesForRun (2026-11-28: the end of the list went stale)", () => {
     }
     for (const [sector, n] of Object.entries(count))
       expect([sector, n >= 5]).toEqual([sector, true]);
+  });
+
+  it("Mizaan 2.0 (#22): the sector fill brings Utilities and Real Estate to five names each", () => {
+    const count: Record<string, number> = {};
+    for (const s of M2_SECTOR_FILL) {
+      const i = instrumentBySymbol(s);
+      expect(i?.assetClass, s).toBe("equity");
+      if (i?.sector) count[i.sector] = (count[i.sector] ?? 0) + 1;
+    }
+    expect(count).toEqual({ Utilities: 5, "Real Estate": 5 });
+    for (const s of M2_SECTOR_FILL) expect(TRACKED_SYMBOLS).not.toContain(s); // flag off
   });
 });

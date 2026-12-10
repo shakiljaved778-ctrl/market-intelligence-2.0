@@ -1,5 +1,6 @@
 import { flag } from "@/lib/flags";
 import { edgeLensLabel } from "@/lib/news/labels";
+import { validatedMd } from "@/lib/news/ai-validator";
 import Link from "next/link";
 import { listAnalyses } from "@/lib/news/analyses";
 import { relativeTime } from "@/lib/format/relative-time";
@@ -40,6 +41,17 @@ export async function EdgeBand({ heading = true }: { heading?: boolean } = {}) {
           >
             {a.title}
           </Link>
+          {flag("m2Ws1") && a.takeaways[0] ? (
+            // Mizaan 2.0 (#20): the lead takeaway, two lines, through the
+            // AI-text validator.
+            <p className="text-ink-2 mt-2 line-clamp-2 text-[14px] leading-snug">
+              {validatedMd(`${a.slug} band`, {
+                md: a.takeaways[0],
+                sourceTexts: a.sources.map((x) => x.title),
+                eventTime: a.createdAt,
+              }).trim()}
+            </p>
+          ) : null}
           <p className="text-ink-3 mt-2 text-[12px]">
             {a.sources.length} cited {a.sources.length === 1 ? "report" : "reports"} ·{" "}
             {relativeTime(a.createdAt)}

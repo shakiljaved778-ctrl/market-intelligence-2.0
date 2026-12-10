@@ -1,4 +1,5 @@
 import { instrumentBySymbol } from "@/content/instruments";
+import { flag } from "@/lib/flags";
 
 /**
  * Symbols refreshed by the scheduled jobs (§6 budget discipline): quotes are
@@ -19,7 +20,25 @@ import { instrumentBySymbol } from "@/content/instruments";
  * crypto. Instruments outside this list have no stored price and are not shown on
  * price surfaces until a feed covers them.
  */
-export const TRACKED_SYMBOLS: readonly string[] = [
+/**
+ * Mizaan 2.0 (#22): Utilities and Real Estate, so the heatmap covers all 11
+ * sectors. Quoted only with NEXT_PUBLIC_FLAG_M2_WS1 (the quotes route runs on
+ * Vercel, where the flag is set), inside the same per-run rotation budget.
+ */
+export const M2_SECTOR_FILL: readonly string[] = [
+  "NEE",
+  "DUK",
+  "SO",
+  "AEP",
+  "EXC",
+  "AMT",
+  "PLD",
+  "EQIX",
+  "SPG",
+  "PSA",
+];
+
+const BASE_TRACKED: readonly string[] = [
   // Index trackers for the index board (content/index-board.ts) — first, so a
   // run that is cut short still refreshes the top of every page.
   "SPY",
@@ -131,6 +150,11 @@ export const TRACKED_SYMBOLS: readonly string[] = [
   "NEAR",
   "APT",
   "ARB",
+];
+
+export const TRACKED_SYMBOLS: readonly string[] = [
+  ...BASE_TRACKED,
+  ...(flag("m2Ws1") ? M2_SECTOR_FILL : []),
 ];
 
 /**
