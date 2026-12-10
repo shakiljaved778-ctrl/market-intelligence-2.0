@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { swr } from "@/lib/cache/swr";
+import { cacheGet, cachePut, swr } from "@/lib/cache/swr";
 import { TTL } from "@/lib/cache/ttl";
 import { checkExclusion, excludedTermsIn } from "@/lib/curation/exclusions";
 
@@ -36,7 +36,104 @@ const FALLBACK_MODELS = [
 
 function candidateModels(): string[] {
   const preferred = process.env.GROQ_MODEL?.trim();
-  return [...new Set([preferred, ...FALLBACK_MODELS].filter(Boolean) as string[])];
+  const base = [
+    ...new Set([preferred, ...FALLBACK_MODELS].filter(Boolean) as string[]),
+  ];
+  return withLiveModels(base, liveModels);
+}
+
+// --- Live model list (owner approval, 2026-12-10) ---------------------------
+// Groq retired llama-3.3-70b-versatile and llama-3.1-8b-instant (~2 Dec 2026),
+// so every call tried two dead names and the run fell back to the two gpt-oss
+// models, whose free daily allowances then ran out. The job now asks Groq's
+// own /models endpoint which models this key can use: retired names are
+// skipped, and other available chat models (each with its own free daily
+// allowance) are added after the listed ones. Every draft still passes the
+// same figure, name, exclusion and forecast checks, whichever model wrote it.
+
+const MODELS_URL = "https://api.groq.com/openai/v1/models";
+const MODELS_CACHE_KEY = "groq:models:v1";
+const MODELS_TTL_S = 6 * 3600;
+
+/** Chat-model families worth adding, in order; anything else is ignored. */
+const EXTRA_FAMILIES = [
+  /^openai\/gpt-oss/,
+  /^meta-llama\/llama-4/,
+  /^llama-3/,
+  /^qwen\//,
+  /^moonshotai\/kimi/,
+  /^deepseek/,
+];
+/** Not text-generation models, or not for English news copy. */
+const NOT_CHAT = /guard|whisper|tts|playai|orpheus|compound|embed|allam|distil/i;
+
+/** undefined: not asked yet this run; null: unknown (keep the listed models). */
+let liveModels: string[] | null | undefined;
+
+/**
+ * PURE: the listed models this key can use, then other available chat models
+ * from EXTRA_FAMILIES. With no live list, or none of it usable, the listed
+ * models are returned unchanged (never worse than before).
+ */
+export function withLiveModels(
+  base: readonly string[],
+  live: readonly string[] | null | undefined,
+): string[] {
+  if (!live || live.length === 0) return [...base];
+  const have = new Set(live);
+  const kept = base.filter((m) => have.has(m));
+  const extras: string[] = [];
+  for (const family of EXTRA_FAMILIES)
+    for (const id of [...live].sort())
+      if (
+        family.test(id) &&
+        !NOT_CHAT.test(id) &&
+        !kept.includes(id) &&
+        !extras.includes(id)
+      )
+        extras.push(id);
+  const out = [...kept, ...extras];
+  return out.length > 0 ? out : [...base];
+}
+
+const ModelList = z.object({
+  data: z.array(z.object({ id: z.string(), active: z.boolean().optional() })),
+});
+
+/** Ask Groq once per run (cached 6 h) which models this key can use. */
+export async function refreshGroqModels(): Promise<void> {
+  if (liveModels !== undefined || !isGroqConfigured()) return;
+  liveModels = null;
+  try {
+    const cached = await cacheGet<string[]>(MODELS_CACHE_KEY);
+    if (cached && cached.length > 0) {
+      liveModels = cached;
+      return;
+    }
+    const res = await fetch(MODELS_URL, {
+      headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      console.warn(`[groq] model list HTTP ${res.status}; using the listed models`);
+      return;
+    }
+    const ids = ModelList.parse(await res.json())
+      .data.filter((m) => m.active !== false)
+      .map((m) => m.id);
+    liveModels = ids;
+    await cachePut(MODELS_CACHE_KEY, MODELS_TTL_S, ids);
+    console.log(`[groq] models to try: ${candidateModels().join(", ")}`);
+  } catch (err) {
+    console.warn("[groq] model list failed; using the listed models:", err);
+    liveModels = null;
+  }
+}
+
+/** For tests. */
+export function __setGroqLiveModels(ids: string[] | null | undefined): void {
+  liveModels = ids;
 }
 
 // Remembered working model for this process (reset each job run).
@@ -354,6 +451,7 @@ export async function generateBrief(
   input: BriefInput,
 ): Promise<Brief | null> {
   if (!isGroqConfigured()) return null;
+  await refreshGroqModels();
   try {
     const { value } = await swr<Brief | null>(
       // v4: sectioned format with the figure and name checks (2026-11-14).
@@ -610,6 +708,7 @@ export function parseOriginal(text: string): Omit<Original, "model"> | null {
  */
 export async function generateOriginal(input: OriginalInput): Promise<Original | null> {
   if (!isGroqConfigured() || input.reports.length < 3) return null;
+  await refreshGroqModels();
   const facts = originalFacts(input);
   const user = originalPrompt(input);
   const problems = (text: string) => [
@@ -706,6 +805,7 @@ export async function groqDraft(opts: {
   prefer?: readonly string[];
 }): Promise<{ text: string; model: string; problems: string[] } | null> {
   if (!isGroqConfigured()) return null;
+  await refreshGroqModels();
   const facts: BriefInput = { title: "", section: "analysis" };
   const usual = modelsToTry();
   const models = opts.prefer
