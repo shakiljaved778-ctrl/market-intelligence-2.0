@@ -22,6 +22,15 @@ describe("price history refresh plan", () => {
     expect(plan.recent).toEqual([]);
   });
 
+  it("rests a symbol whose full fetch was tried, so the rest get a turn (m2 §6.5)", () => {
+    const spans = new Map([["ANT", { first: "2026-11-19", last: "2026-11-18" }]]);
+    const tried = new Set(["LLY", "ANT"]);
+    const plan = planHistoryRefresh(["LLY", "ANT", "HD", "MCD"], spans, NOW, 2, tried);
+    // LLY has nothing and rests; ANT is shallow but current, so it keeps its month.
+    expect(plan.full).toEqual(["HD", "MCD"]);
+    expect(plan.recent).toEqual(["ANT"]);
+  });
+
   it("covers every tracked equity, core symbols first, no crypto", () => {
     const syms = historySymbols();
     expect(syms[0]).toBe("AAPL");

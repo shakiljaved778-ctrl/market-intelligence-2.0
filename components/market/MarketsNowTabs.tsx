@@ -121,11 +121,19 @@ export function MarketsNowTabs({ tabs }: { tabs: NowTabData[] }) {
               ))}
             </ul>
           ) : null}
-          <ul className="px-4">
-            {t.rows.map((r) => (
-              <Row key={r.key} r={r} />
-            ))}
-          </ul>
+          {t.rows.length > 0 ? (
+            <ul className="px-4">
+              {t.rows.map((r) => (
+                <Row key={r.key} r={r} />
+              ))}
+            </ul>
+          ) : (
+            // Mizaan 2.0: every row on the tab was hidden for want of a
+            // current value (readerRow); say so instead of a blank panel.
+            <p className="text-ink-3 px-4 py-3 text-[13px]">
+              No current prices on this tab.
+            </p>
+          )}
         </div>
       ))}
     </div>

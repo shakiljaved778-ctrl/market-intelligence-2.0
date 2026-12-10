@@ -94,3 +94,29 @@ and its dashboard (`/admin/mix`), with deviations logged.
 | AI text on Tier 3 stories; Background / What to watch sections on Tier 2 stories | Tiers (5.9) |
 | AI sentences with figures no source states | Claim support (5.7); logged as `[claims] <slug>: removed …` |
 | Separate cards for the same event | Merged into one card (5.5) |
+
+## Workstream 3 — data truth layer, part 1 (flag `NEXT_PUBLIC_FLAG_M2_WS3`)
+
+Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS3` in Vercel and redeploy.
+
+| Spec | Change | Where |
+|---|---|---|
+| 6.4 US | Nasdaq Composite via ONEQ (labelled ETF proxy); VIX from FRED's daily Cboe close (`VIXCLS`), shown as a level | `content/markets-now-m2.ts`, `lib/economy/series.ts` (`M2_WS3_SERIES`) |
+| 6.4 Europe / Asia | France via EWQ, Euro Stoxx 50 via FEZ, China A-shares (CSI 300) via ASHR, South Korea via EWY. A country fund is named by its country; the Shanghai Composite and KOSPI names are not claimed by funds that do not track them | `content/markets-now-m2.ts` |
+| 6.4 Commodities | Silver via SLV, copper via CPER (Brent, WTI, Henry Hub and gold were already there) | same |
+| 6.4 FX | USD/BHD 0.376 and USD/OMR 0.3845 at their official pegs; USD/KWD shown as "Basket" with the Central Bank of Kuwait's regime, never a number | same, `lib/market/markets-now.ts` (`pegRow`) |
+| 6.4 Rates | US 30-yr (FRED `DGS30`), SOFR (FRED `SOFR`, new) and the 2s10s spread (FRED `T10Y2Y`) in basis points | same |
+| 6.4 Crypto | The tab lists the 10 coins with the largest stored CoinGecko market cap (from the 18 already quoted) | `lib/market/markets-now.ts` (`topCoins`) |
+| 6.4 GCC | `lib/providers/gcc.ts`: the GCC index provider interface, selected by `GCC_PROVIDER` ("none" by default). With no licensed feed, nothing is fetched and the tab reads "GCC index data coming soon". The EOD job writes a configured provider's levels where the GCC rows already read them | `lib/providers/gcc.ts`, `lib/jobs/tasks.ts` |
+| 6.5 | The nightly history fill no longer stalls: a symbol whose five-year fetch was tried rests 7 days (KV `history:full-tried:<sym>`), so the next symbols get the slots. Evidence (read-only report, 10 Dec): 27 of 69 equities had 5 years stored; the other 42 had none because the same 12 (LLY, AVGO, ORCL, CRM, QCOM, ANT, MS, MA, BLK, HD, MCD, PG) returned nothing every night | `lib/jobs/tasks.ts` (`planHistoryRefresh`), `scripts/m2-data-status.ts`, `.github/workflows/m2-data-status.yml` |
+| — | A Markets tab whose rows are all hidden says "No current prices on this tab." instead of showing a blank panel | `MarketsNowTabs.tsx` |
+
+The new funds (ONEQ, EWQ, FEZ, ASHR, EWY, SLV, CPER) join the quotes rotation only with the flag on; SOFR and VIX join the macro job only with the flag on. `content/markets-now.ts` is unchanged: the fill is an overlay (`marketsNowTabs()`).
+
+### Restored (were hidden under `NEXT_PUBLIC_FLAG_M2_WS1`)
+
+Nasdaq Composite, VIX, CAC 40 (now "France"), Euro Stoxx 50, Shanghai Composite (now "China A-shares"), KOSPI (now "South Korea"), silver and copper now have sources. Each shows once its first value is stored.
+
+### Hidden
+
+Nothing new hidden.

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MarketsNowTabs } from "@/components/market/MarketsNowTabs";
-import { MARKETS_NOW } from "@/content/markets-now";
+import { marketsNowTabs } from "@/content/markets-now-m2";
 import type { DisplayCurrency } from "@/lib/currency/peg";
 import { buildMarketsNow, lastUpdated } from "@/lib/market/markets-now";
 import { readMarketsNowInputs } from "@/lib/market/markets-now-read";
@@ -22,7 +22,7 @@ export async function MarketsNow({ currency }: { currency: DisplayCurrency }) {
   const now = Date.now();
   const trust = flag("trustV3");
   const tabs = buildMarketsNow(
-    MARKETS_NOW,
+    marketsNowTabs(),
     await readMarketsNowInputs(),
     currency,
     now,
