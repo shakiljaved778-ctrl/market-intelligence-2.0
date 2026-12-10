@@ -27,12 +27,22 @@ async function main(): Promise<void> {
               .join("\n"),
         );
     } else {
-      const text = r.text
-        .replace(/<script[\s\S]*?<\/script>/g, "")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ");
-      const i = Math.max(0, text.search(/2026|2027/));
-      console.log("   " + text.slice(i, i + 700));
+      // Raw markup around the first schedule entries, to write the parser.
+      const marker =
+        id === "fomc"
+          ? "2026 FOMC Meetings"
+          : id === "ecb"
+            ? "Governing Council"
+            : "December 18";
+      const i = Math.max(0, r.text.indexOf(marker));
+      console.log("   " + r.text.slice(i, i + 2500).replace(/\s+/g, " "));
+      if (id === "ecb") {
+        const j = r.text.indexOf("monetary policy meeting");
+        console.log(
+          "   [mpm] " +
+            r.text.slice(Math.max(0, j - 600), j + 900).replace(/\s+/g, " "),
+        );
+      }
     }
   }
 }
