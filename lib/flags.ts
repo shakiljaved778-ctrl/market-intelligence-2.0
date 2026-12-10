@@ -27,6 +27,7 @@ export type FlagName =
   | "m2Ws2"
   | "m2Ws3"
   | "m2Ws4"
+  | "m2Ws5"
   | "m2Ws6"
   | "m2Pro";
 
@@ -148,6 +149,12 @@ export function flag(name: FlagName): boolean {
       // cards and large image previews. OFF unless "1"; unset and redeploy to
       // roll back (docs/mizaan2/CHANGELOG.md).
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS4);
+    case "m2Ws5":
+      // Mizaan 2.0 Workstream 5, analytical depth: quote pages with key
+      // statistics, five years of SEC-filed financials, peers, coverage and a
+      // computed "What moved it"; the nightly SEC facts refresh. OFF unless
+      // "1"; unset and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS5);
     case "m2Ws6":
       // Mizaan 2.0 Workstream 6, design system (current look kept): the
       // homepage in the master prompt's order, a time and source count on

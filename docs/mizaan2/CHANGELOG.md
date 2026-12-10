@@ -194,3 +194,21 @@ Screenshots, current vs Pro, light and dark (sample data): `docs/mizaan2/ws6/{cu
 ### Hidden
 
 Nothing hidden. Nothing removed.
+
+## Workstream 5 — analytical depth, part 1: quote pages (flag `NEXT_PUBLIC_FLAG_M2_WS5`)
+
+Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS5` in Vercel and redeploy.
+
+| Spec | Change | Where |
+|---|---|---|
+| 8.1 key stats | "52-week range" from stored daily closes joins open, high, low, previous close, volume and market cap | quote page |
+| 8.1 fundamentals | Five years of annual revenue, gross / operating / net margin, net income and diluted EPS from the company's own SEC filings (XBRL company facts; free, no key, the SEC's User-Agent rule followed, robots.txt checked). Fetched only by the EOD job, 8 companies a night in turn, kept in KV for 35 days and refreshed after 30; the page reads the stored copy. US-GAAP filers only (foreign filers using IFRS show nothing) | `lib/providers/sec-xbrl.ts`, `lib/jobs/tasks.ts`, `components/market/SecFinancials.tsx` |
+| 8.1 peers | Five equities from the same sector, closest stored market value first, with price and move | `lib/market/peers.ts`, quote page |
+| 8.1 news | Entity-matched coverage (existing "Related coverage", tickers confirmed by the WS1 guard) | quote page |
+| 8.1 "What moved it" | COMPUTED, not AI: the stored move in one sentence with its numbers, and the coverage that named the company within 48 hours of it. It lists reports and does not claim a cause. An AI-written version needs more Groq capacity than the free tier the owner chose | `lib/market/what-moved.ts`, quote page |
+
+Evidence: unit tests for the SEC parser, peers and "What moved it"; browser test on `/quote/AAPL`; a read-only probe of live SEC data in `.github/workflows/m2-data-status.yml` (`scripts/m2-sec-probe.ts`).
+
+### Hidden
+
+Nothing hidden. Nothing removed.

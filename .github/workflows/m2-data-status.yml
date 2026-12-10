@@ -13,6 +13,8 @@ on:
       - ".github/workflows/m2-data-status.yml"
       - "lib/jobs/tasks.ts"
       - "lib/jobs/tracked.ts"
+      - "lib/providers/sec-xbrl.ts"
+      - "scripts/m2-sec-probe.ts"
   workflow_dispatch:
 
 concurrency:
@@ -37,3 +39,5 @@ jobs:
         env:
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
         run: pnpm tsx scripts/m2-data-status.ts
+      - name: SEC facts probe (read-only)
+        run: pnpm tsx scripts/m2-sec-probe.ts

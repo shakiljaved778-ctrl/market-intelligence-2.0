@@ -5,8 +5,12 @@ import dynamic from "next/dynamic";
 import { ChangePill } from "@/components/market/ChangePill";
 import { NoData, PriceStamp } from "@/components/market/Provenance";
 import { FundamentalsPanel } from "@/components/market/Fundamentals";
+import { SecFinancials } from "@/components/market/SecFinancials";
+import { readSecFacts } from "@/lib/providers/sec-xbrl";
+import { peersFor } from "@/lib/market/peers";
+import { whatMoved } from "@/lib/market/what-moved";
 import { getDisplayCurrency } from "@/lib/currency/server";
-import { readCandles, readFundamentals } from "@/lib/market/read";
+import { readCandles, readFundamentals, readUniverse } from "@/lib/market/read";
 import { getQuote, getSeries } from "@/lib/market/service";
 import { availableRanges } from "@/lib/market/ranges";
 import { priceHistory } from "@/lib/market/history";
@@ -205,6 +209,28 @@ export default async function QuotePage({ params }: Params) {
   // the stored five-year daily series.
   const series5y = await getSeries(sym, "5Y");
   const history = priceHistory(series5y.value ?? []);
+  // Mizaan 2.0 (§8.1): SEC-filed financials, peers and "What moved it".
+  const ws5 = flag("m2Ws5");
+  const [secFacts, universe] = ws5
+    ? await Promise.all([
+        readSecFacts(sym).catch(() => null),
+        readUniverse().catch(() => []),
+      ])
+    : [null, []];
+  const peers = ws5 ? peersFor(sym, universe) : [];
+  const moved = ws5
+    ? whatMoved(
+        {
+          symbol: sym,
+          name: meta?.name ?? sym,
+          changePct: quote?.changePct ?? null,
+          priceText: quote ? formatMoney(quote.priceUsd, currency) : "",
+          asOf: pricedQuote.asOf,
+        },
+        coverage,
+        Date.now(),
+      )
+    : null;
   // Mizaan 2.0 (§6.6): offer only the chart ranges with stored bars.
   const chartRanges = flag("m2Ws3")
     ? availableRanges(series5y.value ?? [], {
@@ -260,6 +286,14 @@ export default async function QuotePage({ params }: Params) {
       label: "Mkt cap",
       value: formatCompactMoney(quote.marketCapUsd ?? null, currency),
     },
+    ...(ws5 && history.low52w !== null && history.high52w !== null
+      ? [
+          {
+            label: "52-week range",
+            value: `${formatMoney(history.low52w, currency)} – ${formatMoney(history.high52w, currency)}`,
+          },
+        ]
+      : []),
     ...(dataV3
       ? [
           {
@@ -367,12 +401,57 @@ export default async function QuotePage({ params }: Params) {
           />
 
           {fundamentals ? <FundamentalsPanel data={fundamentals} /> : null}
+          {secFacts ? <SecFinancials facts={secFacts} currency={currency} /> : null}
         </div>
 
         <aside
           className="fade-up lg:col-span-4"
           style={{ "--d": "160ms" } as React.CSSProperties}
         >
+          {/* Mizaan 2.0 (§8.1): the stored move and the coverage around it — computed, no AI. */}
+          {moved ? (
+            <section aria-labelledby="what-moved-heading" className="card mb-8 p-5">
+              <h2
+                id="what-moved-heading"
+                className="ours border-iris/25 bg-iris/10 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-normal"
+              >
+                <span aria-hidden>◆</span> What moved it · computed
+              </h2>
+              <p className="text-text-hi mt-3 text-[15px] leading-[1.6]">
+                {moved.sentence}
+              </p>
+              {moved.stories.length > 0 ? (
+                <>
+                  <p className="text-text-mid mt-3 text-[13px]">
+                    Coverage naming {sym} around the move:
+                  </p>
+                  <ul className="mt-1.5 space-y-1.5 text-[13px]">
+                    {moved.stories.map((c) => (
+                      <li key={c.slug}>
+                        <Link
+                          href={`/news/${c.slug}`}
+                          className="text-text-hi hover:text-iris underline underline-offset-2"
+                        >
+                          {c.title}
+                        </Link>{" "}
+                        <span className="text-text-low">
+                          · {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="text-text-mid mt-3 text-[13px]">
+                  No Mizaan coverage named {sym} in the 48 hours around this move.
+                </p>
+              )}
+              <p className="text-text-low mt-3 text-[11px]">
+                Computed from the stored price and Mizaan&rsquo;s coverage; it lists
+                reports, it does not claim a cause.
+              </p>
+            </section>
+          ) : null}
           {/* Computed "how it moved" block — deterministic prose from our candles (§9). */}
           {recap ? (
             <div className="card overflow-hidden p-5">
@@ -432,6 +511,47 @@ export default async function QuotePage({ params }: Params) {
               surface here as the wire picks up coverage.
             </div>
           )}
+
+          {/* Mizaan 2.0 (§8.1): same sector, nearest market value. */}
+          {peers.length > 0 ? (
+            <section aria-labelledby="peers-heading" className="mt-8">
+              <h2
+                id="peers-heading"
+                className="text-text-mid mb-2.5 text-[13px] font-medium"
+              >
+                Peers · {meta?.sector}
+              </h2>
+              <ul className="list-card divide-line divide-y">
+                {peers.map((p) => (
+                  <li key={p.symbol}>
+                    <Link
+                      href={`/quote/${p.symbol}`}
+                      className="hover:bg-surface-2 flex items-center justify-between gap-3 px-3.5 py-2.5"
+                    >
+                      <span className="min-w-0">
+                        <span className="tnum text-text-hi text-[13px] font-medium">
+                          {p.symbol}
+                        </span>{" "}
+                        <span className="text-text-low truncate text-[12px]">
+                          {p.name}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2 text-[13px]">
+                        <span className="tnum text-text-hi">
+                          {formatMoney(p.priceUsd, currency)}
+                        </span>
+                        <ChangePill pct={p.changePct} className="text-[12px]" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-text-low mt-2 text-[11px]">
+                Same sector, closest stored market value first. Prices with their source
+                and time on each quote page.
+              </p>
+            </section>
+          ) : null}
         </aside>
       </div>
     </div>
