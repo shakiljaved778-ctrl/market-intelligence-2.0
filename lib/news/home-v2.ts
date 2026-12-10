@@ -81,6 +81,12 @@ export interface HomeV2 {
   lead: WireCluster | null;
   leadLabel: string | null;
   top: WireCluster[];
+  /**
+   * Mizaan 2.0 (5.2, owner decision 10 Dec 2026): slugs of Top stories that
+   * did not reach TOP_STORY_MIN and fill the block because fewer passed. Shown
+   * after the stories that passed, under "Also today".
+   */
+  topFill: Set<string>;
   bucketOf: Map<WireCluster, Bucket>;
   regions: Rail<RegionRail>[];
   sectors: Rail<SectorRail>[];
@@ -142,7 +148,7 @@ export function buildHomeV2(
   const preplaced: Bucket[] = pick ? [geoTags(pick.cluster).primary] : [];
   // Mizaan 2.0 (5.2): top stories need materiality ≥ TOP_STORY_MIN; the lead
   // is the highest-scoring of them with a photo or a chart (a linked
-  // instrument). Fewer stories are shown rather than padded.
+  // instrument). A short block is filled below the gate (see topFill).
   const m2g = flag("m2Ws2");
   const score = (c: WireCluster) => materiality(c, { now, moves: opts.movers }).score;
   const gate = (c: WireCluster) =>
@@ -173,6 +179,20 @@ export function buildHomeV2(
   const lead = pick?.cluster ?? picks[0] ?? null;
   const top = take(pick ? picks.slice(0, TOP_COUNT) : picks.slice(1, TOP_COUNT + 1));
   if (lead) used.add(lead.slug);
+  // Owner decision (10 Dec 2026, option 2): when fewer than TOP_COUNT stories
+  // pass the gate, the block is filled with the next-highest-scoring fresh
+  // financial stories, after the ones that passed and marked as fill.
+  const topFill = new Set<string>();
+  if (m2g && top.length < TOP_COUNT) {
+    const next = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now)
+      .filter((c) => fresh(c) && c.slug !== lead?.slug && isFinancialSection(c.section))
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, TOP_COUNT - top.length);
+    for (const c of take(next)) {
+      top.push(c);
+      topFill.add(c.slug);
+    }
+  }
 
   const day = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now);
   const regions = railsFirst(REGION_RAILS, opts.regionPref ?? "global")
@@ -258,6 +278,7 @@ export function buildHomeV2(
     lead,
     leadLabel: pick?.label ?? null,
     top,
+    topFill,
     bucketOf: mixed.bucketOf,
     regions,
     sectors,

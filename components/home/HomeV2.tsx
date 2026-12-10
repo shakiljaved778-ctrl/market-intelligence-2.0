@@ -288,7 +288,9 @@ export async function HomeV2({
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-5">
               {home.top.map((c) => (
                 <div key={c.slug} className="flex flex-col">
-                  <p className="t-micro text-ink-3 mb-2">{label(c)}</p>
+                  <p className="t-micro text-ink-3 mb-2">
+                    {home.topFill.has(c.slug) ? `Also today · ${label(c)}` : label(c)}
+                  </p>
                   <StoryCard cluster={c} variant="card" />
                 </div>
               ))}

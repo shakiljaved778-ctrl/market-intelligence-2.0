@@ -54,8 +54,10 @@ async function main(): Promise<void> {
     const dayMoves = d === 0 ? moves : new Map<string, number>();
     const score = (c: WireCluster) => materiality(c, { now, moves: dayMoves }).score;
     const home = buildHomeV2(pool, { now, movers: dayMoves });
-    // Top 5 = the gated Top stories (the lead is reported separately).
-    const top5 = home.top.slice(0, 5);
+    // Top 5 = the Top stories that passed the gate (the lead is reported
+    // separately; "Also today" fill is counted apart).
+    const top5 = home.top.filter((c) => !home.topFill.has(c.slug)).slice(0, 5);
+    const fill = home.top.filter((c) => home.topFill.has(c.slug));
     const raw5 = [...pool]
       .filter((c) => now - Date.parse(c.eventTime) <= DAY)
       .sort((a, b) => b.importanceScore - a.importanceScore)
@@ -63,6 +65,7 @@ async function main(): Promise<void> {
     const finance = [
       ...(home.lead ? [home.lead] : []),
       ...top5,
+      ...fill,
       ...home.regions.flatMap((r) => [...r.stories, ...(r.fill ?? [])]),
       ...home.trending,
     ];
@@ -74,7 +77,7 @@ async function main(): Promise<void> {
       `${new Date(now).toISOString().slice(0, 10)}  | ${g.toFixed(1).padStart(16)} | ${String(top5.length).padStart(10)} | ${avg(raw5.map(score)).toFixed(1).padStart(12)} | ${offTopic.length}`,
     );
     console.log(
-      `   lead: ${home.lead ? `${score(home.lead)} · ${home.lead.title}` : "none"}; best scores that day: ${[
+      `   lead: ${home.lead ? `${score(home.lead)} · ${home.lead.title}` : "none"}; also-today fill: ${fill.map(score).join(", ") || "none"}; best scores that day: ${[
         ...pool,
       ]
         .filter(
