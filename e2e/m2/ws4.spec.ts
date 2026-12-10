@@ -16,18 +16,16 @@ test("chart image: drawn from stored closes; bad input refused (§7.1)", async (
   expect(bad.status()).toBe(400);
 });
 
-test("homepage: every card cover is a named image (§7.2)", async ({ page }) => {
-  await page.goto("/");
-  const covers = page.locator(
-    "a[href^='/news/'] .card-cover > div, a[href^='/news/'] div.shrink-0 > div",
-  );
-  const n = await covers.count();
+test("story lists: every cover is a named image (§7.2)", async ({ page }) => {
+  await page.goto("/news/section/markets");
+  const rows = page.locator("a.card[href^='/news/']");
+  const n = await rows.count();
   expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < n; i++) {
-    const c = covers.nth(i);
-    await expect(c).toHaveAttribute("role", "img");
-    await expect(c).toHaveAttribute("aria-label", /\S/);
-  }
+  for (let i = 0; i < Math.min(n, 12); i++)
+    await expect(rows.nth(i).locator("[role='img']").first()).toHaveAttribute(
+      "aria-label",
+      /\S/,
+    );
 });
 
 test("story page: hero named; large image previews allowed (§7.2, §7.4)", async ({

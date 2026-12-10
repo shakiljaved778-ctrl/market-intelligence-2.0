@@ -106,6 +106,9 @@ export default async function RootLayout({
       data-theme={dataTheme}
       data-cb={colorblind ? "1" : undefined}
       data-density={compact ? "compact" : undefined}
+      // Mizaan 2.0 Workstream 6: design-system fixes and the proposed Pro theme.
+      data-m2={flag("m2Ws6") ? "6" : undefined}
+      data-pro={flag("m2Pro") ? "1" : undefined}
       className={`${inter.variable} ${jetbrainsMono.variable} ${newsreader.variable} ${plexArabic.variable}`}
       suppressHydrationWarning
     >

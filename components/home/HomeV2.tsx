@@ -138,6 +138,15 @@ function RailColumn({
                 >
                   {c.title}
                 </Link>
+                {/* Mizaan 2.0 §9.5: a time and source count on every card. */}
+                {flag("m2Ws6") ? (
+                  <p className="text-ink-3 mt-1 text-[11px]">
+                    <span className="text-signal-strong tnum">
+                      {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"}
+                    </span>{" "}
+                    · {storyAgeLabel(c.section, c.eventTime)}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -197,6 +206,7 @@ export async function HomeV2({
   const wsLead = original ? null : (home.wallStreet[0]?.cluster ?? null);
   const wsList = wsLead ? home.wallStreet.slice(1) : home.wallStreet;
   const trust = flag("trustV3");
+  const m2order = flag("m2Ws6");
   // v3 L3: with trustV3 the ticker skips the Wall Street stories shown just
   // below it, so a story appears once above the fold.
   const aboveFold = new Set(home.wallStreet.map((p) => p.cluster.slug));
@@ -213,8 +223,8 @@ export async function HomeV2({
     .filter((i) => i.date >= now.toISOString().slice(0, 10))
     .slice(0, 4);
 
-  return (
-    <div className="pt-8">
+  const headerBlock = (
+    <>
       {/* One h1 per page (screen readers, search engines); the homepage's
           visible headings start at h2. Wording is the site title's. */}
       <h1 className="sr-only">{SITE.title}</h1>
@@ -229,7 +239,10 @@ export async function HomeV2({
           The wire <span aria-hidden>→</span>
         </Link>
       </div>
-
+    </>
+  );
+  const breakingBlock = (
+    <>
       {/* 2. Breaking / Developing */}
       {breaking ? <BreakingBanner item={breaking} /> : null}
       <LiveTicker
@@ -238,7 +251,10 @@ export async function HomeV2({
         // Mizaan 2.0 (#1): one list, scrolled sideways — no duplicated track.
         loop={!flag("m2Ws1") && (!trust || live.length >= LIVE_MIN_LOOP)}
       />
-
+    </>
+  );
+  const wallStreetBlock = (
+    <>
       {/* Lead: the Mizaan Original, then Wall Street (outside the content mix) */}
       <section aria-labelledby="wall-street-heading" className="mb-10">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -262,9 +278,15 @@ export async function HomeV2({
           </div>
         </div>
       </section>
-
+    </>
+  );
+  const moversBlock = (
+    <>
       <WallStreetMovers rows={moverRows} stories={moverStories} />
-
+    </>
+  );
+  const topBlock = (
+    <>
       {/* 3. Lead + top stories (content mix) */}
       <section aria-labelledby="top-stories-heading" className="mb-10">
         {flag("homeV3") ? (
@@ -283,7 +305,7 @@ export async function HomeV2({
               <p className="t-micro text-ink-3 mb-2">
                 {home.leadLabel ?? label(home.lead)}
               </p>
-              <StoryCard cluster={home.lead} variant="lead" />
+              <StoryCard cluster={home.lead} variant="lead" priority={m2order} />
             </div>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-5">
               {home.top.map((c) => (
@@ -302,12 +324,22 @@ export async function HomeV2({
           </p>
         )}
       </section>
-
+    </>
+  );
+  const watchBlock = (
+    <>
       {/* v3 Phase 6 (uxV3): this browser's watchlist; nothing until a symbol is added. */}
       {flag("uxV3") ? <WatchlistRail /> : null}
+    </>
+  );
+  const marketsNowBlock = (
+    <>
       {/* 4. Markets Now */}
       <MarketsNow currency={currency} />
-
+    </>
+  );
+  const edgeBlock = (
+    <>
       {/* 5. Mizaan Edge: the Original, the latest analysis and the briefings */}
       <section aria-labelledby="edge-section-heading" className="mb-10">
         <SectionHead
@@ -319,6 +351,13 @@ export async function HomeV2({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* The Original leads the page above; the band keeps analysis + briefings. */}
           <div className="lg:col-span-12">
+            {/* Mizaan 2.0 §9.4: the Original leads Mizaan Edge (the page leads
+                with the top story). */}
+            {m2order && original ? (
+              <div className="mb-6">
+                <OriginalCard original={original} headingAs="h3" />
+              </div>
+            ) : null}
             <EdgeBand heading={false} />
             {/* v3 L8 (analysisV3): the briefings' own content, not just links. */}
             {flag("analysisV3") ? <EdgeBriefings clusters={clusters} now={t} /> : null}
@@ -342,10 +381,16 @@ export async function HomeV2({
           </div>
         </div>
       </section>
-
+    </>
+  );
+  const videosBlock = (
+    <>
       {/* v3 Phase 5 (videoV3): official videos (L8: the homepage had none). */}
       {flag("videoV3") ? <HomeWatch /> : null}
-
+    </>
+  );
+  const regionsBlock = (
+    <>
       {/* 6. Regional rails */}
       {home.regions.length > 0 ? (
         <section
@@ -366,7 +411,10 @@ export async function HomeV2({
           </div>
         </section>
       ) : null}
-
+    </>
+  );
+  const sectorsBlock = (
+    <>
       {/* 7. Sector rails */}
       {home.sectors.length > 0 ? (
         <section
@@ -386,7 +434,10 @@ export async function HomeV2({
           </div>
         </section>
       ) : null}
-
+    </>
+  );
+  const dealsBlock = (
+    <>
       {/* 8. Deal rails */}
       {home.deals.length > 0 ? (
         <section
@@ -411,7 +462,10 @@ export async function HomeV2({
           </div>
         </section>
       ) : null}
-
+    </>
+  );
+  const sportsBlock = (
+    <>
       {/* 9. Sports, business of sport first */}
       {home.sports.length > 0 ? (
         <section
@@ -431,7 +485,10 @@ export async function HomeV2({
           </div>
         </section>
       ) : null}
-
+    </>
+  );
+  const calendarBlock = (
+    <>
       {/* 10. Calendars (stored data only) and 11. Trending */}
       <div className="border-hairline mb-10 grid grid-cols-1 gap-8 border-t pt-8 lg:grid-cols-12">
         {/* v3 L8 (trustV3): with no stored calendar at all the module is
@@ -504,6 +561,7 @@ export async function HomeV2({
                     {c.title}
                     <span className="text-ink-3 ml-2 text-[12px] font-normal">
                       {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"}
+                      {m2order ? ` · ${storyAgeLabel(c.section, c.eventTime)}` : ""}
                     </span>
                   </Link>
                 </li>
@@ -515,7 +573,10 @@ export async function HomeV2({
           </section>
         ) : null}
       </div>
-
+    </>
+  );
+  const newsletterBlock = (
+    <>
       {/* 12. Morning Brief sign-up */}
       <section
         aria-labelledby="newsletter-heading"
@@ -526,6 +587,114 @@ export async function HomeV2({
           <NewsletterSignup source="home" />
         </div>
       </section>
+    </>
+  );
+
+  const m2WallStreet =
+    home.wallStreet.length > 0 ? (
+      <section aria-labelledby="wall-street-heading" className="mb-10">
+        <SectionHead id="wall-street-heading" title="Wall Street" />
+        <WallStreetList picks={home.wallStreet} />
+      </section>
+    ) : null;
+  const m2Edge = edgeBlock;
+  const gccRails = home.regions.filter((r) => r.rail.bucket !== "global");
+  const globalRails = home.regions.filter((r) => r.rail.bucket === "global");
+  const m2GccDesk =
+    gccRails.length > 0 ? (
+      <section
+        aria-labelledby="gcc-desk-heading"
+        className="border-hairline mb-10 border-t pt-8"
+      >
+        <SectionHead id="gcc-desk-heading" title="GCC desk" />
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {gccRails.map((r) => (
+            <RailColumn
+              key={r.rail.id}
+              title={r.rail.label}
+              href={`/region/${r.rail.id}`}
+              stories={r.stories}
+              fill={r.fill}
+            />
+          ))}
+        </div>
+      </section>
+    ) : null;
+  const m2GlobalDesk =
+    globalRails.length + home.sectors.length > 0 ? (
+      <section
+        aria-labelledby="global-desk-heading"
+        className="border-hairline mb-10 border-t pt-8"
+      >
+        <SectionHead
+          id="global-desk-heading"
+          title="Global desk"
+          href="/region/global"
+          link="All global"
+        />
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
+          {globalRails.map((r) => (
+            <RailColumn
+              key={r.rail.id}
+              title={r.rail.label}
+              href={`/region/${r.rail.id}`}
+              stories={r.stories}
+              fill={r.fill}
+            />
+          ))}
+          {home.sectors.map((r) => (
+            <RailColumn
+              key={r.rail.id}
+              title={r.rail.label}
+              href={r.rail.href}
+              stories={r.stories}
+            />
+          ))}
+        </div>
+      </section>
+    ) : null;
+
+  // Mizaan 2.0 §9.4 (m2Ws6): market strip (layout) → lead story with its
+  // chart → Top 5 → Markets now → Wall Street → Mizaan Edge → GCC desk →
+  // Global desk → Deals → Calendar → Sports → Newsletter. Off: as before.
+  if (m2order)
+    return (
+      <div className="pt-8">
+        {headerBlock}
+        {breakingBlock}
+        {topBlock}
+        {watchBlock}
+        {marketsNowBlock}
+        {m2WallStreet}
+        {moversBlock}
+        {m2Edge}
+        {videosBlock}
+        {m2GccDesk}
+        {m2GlobalDesk}
+        {dealsBlock}
+        {calendarBlock}
+        {sportsBlock}
+        {newsletterBlock}
+      </div>
+    );
+
+  return (
+    <div className="pt-8">
+      {headerBlock}
+      {breakingBlock}
+      {wallStreetBlock}
+      {moversBlock}
+      {topBlock}
+      {watchBlock}
+      {marketsNowBlock}
+      {edgeBlock}
+      {videosBlock}
+      {regionsBlock}
+      {sectorsBlock}
+      {dealsBlock}
+      {sportsBlock}
+      {calendarBlock}
+      {newsletterBlock}
     </div>
   );
 }

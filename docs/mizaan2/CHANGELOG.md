@@ -174,3 +174,23 @@ Screenshots (sample data): `docs/mizaan2/ws4/markets-cards.jpg`, `docs/mizaan2/w
 |---|---|
 | Generic stock photos on finance stories outside the Gulf (from searches such as "stock market trading", "business finance city", and the section filler pools) | 7.1: no image is better than a wrong image; the drawn section cover shows instead |
 | The photo scrim and section label over a chart image | The chart carries its own title and source |
+
+## Workstream 6 — design system (flags `NEXT_PUBLIC_FLAG_M2_WS6` and `NEXT_PUBLIC_FLAG_M2_PRO`)
+
+Rollback: unset the flag in Vercel and redeploy. The current brand, logo and palette stay the default; the Pro theme is a proposal for the owner's approval.
+
+| Spec | Change | Where | Flag |
+|---|---|---|---|
+| 9.4 | Homepage order: market strip (layout) → lead story (with its chart, WS4) → Top stories → Markets now → Wall Street → Mizaan Edge (the Original first) → GCC desk (Qatar, UAE, Saudi Arabia, rest of the region) → Global desk (global and sector rails) → Deals → Calendar and Trending → Sports → Morning Brief. Every block is the same component as before, only reordered | `components/home/HomeV2.tsx` | M2_WS6 |
+| 9.5 | A time and a source count on every card: compact cards, "Also from the region" rows and Trending gain them (standard and lead cards had them) | `StoryCard.tsx`, `HomeV2.tsx` | M2_WS6 |
+| 9.6 | WCAG 2.2 AA: notes set in `--ink-4` (2.4:1) use `--ink-3` (≥ 4.6:1); "/100" in the importance score at full colour; links inside running text underlined; a visible focus ring. Lighthouse accessibility 100 on home, story and quote (sample data, mobile) | `app/globals.css`, `SignalScore.tsx`, `app/layout.tsx` | M2_WS6 |
+| 9.1–9.3 | "Mizaan Pro" theme proposal: neutral greys instead of the warm cream (light and dark), story headlines in the serif, headline scale 32 / 24 / 18 px, meta 13 px (article body already 17 px). Brand, accents, gain/loss colours and the colour-blind mode unchanged | `app/globals.css` (`[data-pro="1"]`), `story-title` class on headlines | M2_PRO |
+| — | The 16:9 story hero (WS4) is capped at 880 px wide on desktop, so the headline stays above the fold | story page | M2_WS4 |
+
+Screenshots, current vs Pro, light and dark (sample data): `docs/mizaan2/ws6/{current,pro}-{markets,story}-{light,dark}.jpg`.
+
+9.7 (performance): with sample data, mobile Lighthouse here gives 79–82 performance, LCP 4.6–4.9 s, CLS 0, TBT 98–245 ms. The largest element is the "Demo mode" banner, so these numbers do not describe production; a measurement needs a preview deployment with live data and the flags set.
+
+### Hidden
+
+Nothing hidden. Nothing removed.

@@ -26,7 +26,9 @@ export type FlagName =
   | "m2Ws1"
   | "m2Ws2"
   | "m2Ws3"
-  | "m2Ws4";
+  | "m2Ws4"
+  | "m2Ws6"
+  | "m2Pro";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -146,5 +148,16 @@ export function flag(name: FlagName): boolean {
       // cards and large image previews. OFF unless "1"; unset and redeploy to
       // roll back (docs/mizaan2/CHANGELOG.md).
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS4);
+    case "m2Ws6":
+      // Mizaan 2.0 Workstream 6, design system (current look kept): the
+      // homepage in the master prompt's order, a time and source count on
+      // every card, AA contrast for small notes, underlined in-text links.
+      // OFF unless "1"; unset and redeploy to roll back.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS6);
+    case "m2Pro":
+      // Mizaan 2.0 §9.1: the proposed "Mizaan Pro" theme (neutral greys,
+      // serif headlines, the 32/24/18 · 17 · 13 type scale), for the owner's
+      // approval. OFF unless "1"; the current theme stays the default.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_PRO);
   }
 }
