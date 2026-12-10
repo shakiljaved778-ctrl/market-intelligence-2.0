@@ -23,7 +23,8 @@ export type FlagName =
   | "homeV3"
   | "seoV3"
   | "distV3"
-  | "m2Ws1";
+  | "m2Ws1"
+  | "m2Ws3";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -123,5 +124,12 @@ export function flag(name: FlagName): boolean {
       // tickers that need an entity match, the AI-text validator. OFF unless
       // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS1);
+    case "m2Ws3":
+      // Mizaan 2.0 Workstream 3, data truth layer: every Markets tab filled
+      // from the existing providers (labelled ETF proxies, FRED rates and
+      // VIX, the GCC pegs, CoinGecko's top 10), the GCC provider interface
+      // and the price-history backfill that no longer stalls. OFF unless
+      // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS3);
   }
 }

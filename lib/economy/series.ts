@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 /**
  * The macro, commodity and yield-curve series Mizaan tracks. Reference config
  * only — every VALUE comes from the provider named here, fetched by the macro
@@ -226,6 +227,38 @@ function worldBankDashboardSeries(): SeriesConfig[] {
   ];
 }
 
+/**
+ * Mizaan 2.0 Workstream 3 (§6.4): SOFR for the Rates tab and the VIX daily
+ * close for the US tab. Fetched by the macro job only with
+ * NEXT_PUBLIC_FLAG_M2_WS3 (no group, so no dashboard lists them).
+ */
+export const M2_WS3_SERIES: SeriesConfig[] = [
+  {
+    id: "FRED:SOFR",
+    provider: "fred",
+    code: "SOFR",
+    name: "Secured overnight financing rate (SOFR)",
+    unit: "%",
+    frequency: "daily",
+    region: "US",
+    source: "FRED (New York Fed)",
+    groups: [],
+    historyDays: D,
+  },
+  {
+    id: "FRED:VIXCLS",
+    provider: "fred",
+    code: "VIXCLS",
+    name: "Cboe Volatility Index (VIX), close",
+    unit: "index",
+    frequency: "daily",
+    region: "US",
+    source: "FRED (Cboe)",
+    groups: [],
+    historyDays: D,
+  },
+];
+
 const WORLD_SERIES: SeriesConfig[] = [
   ...WORLD_FRED,
   ECB_RATE,
@@ -427,6 +460,7 @@ export const SERIES: SeriesConfig[] = [
   // dashboards. Ids were checked from the Actions runner
   // (scripts/probe-data-series.ts) because the build sandbox cannot reach FRED.
   ...WORLD_SERIES,
+  ...(flag("m2Ws3") ? M2_WS3_SERIES : []),
 ];
 
 export function seriesConfig(id: string): SeriesConfig | null {

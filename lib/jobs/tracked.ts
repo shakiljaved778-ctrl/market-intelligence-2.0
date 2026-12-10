@@ -1,5 +1,6 @@
 import { instrumentBySymbol } from "@/content/instruments";
 import { flag } from "@/lib/flags";
+import { M2_WS3_PROXIES } from "@/content/markets-now-m2";
 
 /**
  * Symbols refreshed by the scheduled jobs (§6 budget discipline): quotes are
@@ -155,6 +156,8 @@ const BASE_TRACKED: readonly string[] = [
 export const TRACKED_SYMBOLS: readonly string[] = [
   ...BASE_TRACKED,
   ...(flag("m2Ws1") ? M2_SECTOR_FILL : []),
+  // Mizaan 2.0 Workstream 3: the funds that fill the Markets tabs.
+  ...(flag("m2Ws3") ? M2_WS3_PROXIES : []),
 ];
 
 /**

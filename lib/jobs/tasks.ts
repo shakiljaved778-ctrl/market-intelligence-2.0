@@ -1,4 +1,6 @@
 import { INSTRUMENTS } from "@/content/instruments";
+import { flag } from "@/lib/flags";
+import { gccProvider, validLevel } from "@/lib/providers/gcc";
 import { fredSeries } from "@/lib/providers/fred";
 import { referenceRates } from "@/lib/providers/frankfurter";
 import { worldBankSeries } from "@/lib/providers/worldbank";
@@ -53,11 +55,23 @@ export const HISTORY_DEPTH_DAYS = 4 * 365;
  * is stale, or when its history does not reach back HISTORY_DEPTH_DAYS (a
  * recent listing such as ANT is then simply re-fetched whole — one small call).
  */
+/**
+ * Mizaan 2.0 (§6.5, NEXT_PUBLIC_FLAG_M2_WS3): a symbol whose five-year fetch
+ * was tried rests this long before it is tried in full again. Without it the
+ * same twelve symbols that no free provider serves in full (seen 10 Dec 2026:
+ * LLY, AVGO, ORCL… none stored) took every full slot every night, and the 30
+ * tracked equities after them were never fetched at all.
+ */
+export const HISTORY_FULL_RETRY_DAYS = 7;
+export const historyTriedKey = (sym: string) => `history:full-tried:${sym}`;
+
 export function planHistoryRefresh(
   symbols: readonly string[],
   spans: ReadonlyMap<string, { first: string; last: string }>,
   now: Date = new Date(),
   fullPerRun: number = FULL_HISTORY_PER_RUN,
+  /** Symbols whose full fetch was tried within HISTORY_FULL_RETRY_DAYS. */
+  triedFull: ReadonlySet<string> = new Set(),
 ): { full: string[]; recent: string[] } {
   const full: string[] = [];
   const recent: string[] = [];
@@ -71,7 +85,10 @@ export function planHistoryRefresh(
     const current = Number.isFinite(lastMs) && lastMs >= freshSince;
     const deep = Number.isFinite(firstMs) && firstMs <= deepUntil;
     if (current && deep) recent.push(sym);
-    else if (full.length < fullPerRun) full.push(sym);
+    else if (triedFull.has(sym)) {
+      // Resting after a full try: keep what it has current, wait otherwise.
+      if (current) recent.push(sym);
+    } else if (full.length < fullPerRun) full.push(sym);
   }
   return { full, recent };
 }
@@ -393,10 +410,28 @@ export async function eodTask(): Promise<JobSummary> {
   let historyPlan = { full: 0, recent: 0 };
   try {
     const symbols = historySymbols();
-    const plan = planHistoryRefresh(symbols, await candleDateSpans(symbols));
+    const rotate = flag("m2Ws3");
+    const tried = new Set<string>();
+    if (rotate)
+      for (const sym of symbols)
+        if (await cacheGet<string>(historyTriedKey(sym.toUpperCase())))
+          tried.add(sym.toUpperCase());
+    const plan = planHistoryRefresh(
+      symbols,
+      await candleDateSpans(symbols),
+      new Date(),
+      FULL_HISTORY_PER_RUN,
+      tried,
+    );
     historyPlan = { full: plan.full.length, recent: plan.recent.length };
     for (const symbol of plan.full) {
       if ((await refreshCandles(symbol, "5Y")).length > 0) backfilled += 1;
+      if (rotate)
+        await cachePut(
+          historyTriedKey(symbol.toUpperCase()),
+          HISTORY_FULL_RETRY_DAYS * 86_400,
+          new Date().toISOString(),
+        );
     }
     for (const symbol of plan.recent) {
       if ((await refreshCandles(symbol, "1M")).length > 0) backfilled += 1;
@@ -406,6 +441,29 @@ export async function eodTask(): Promise<JobSummary> {
     );
   } catch (err) {
     console.error("[eod] price history refresh failed:", err);
+  }
+  // Mizaan 2.0 (§6.4): Gulf index levels from a licensed feed, when one is
+  // configured (lib/providers/gcc.ts; "none" today, so nothing is fetched).
+  if (flag("m2Ws3")) {
+    const gcc = gccProvider();
+    if (gcc.id !== "none") {
+      try {
+        const levels = (
+          await gcc.indices(["DSM", "TASI", "ADI", "DFMGI", "BKP"])
+        ).filter(validLevel);
+        for (const l of levels)
+          await cachePut(`market:index:${l.symbol}`, 3 * 86_400, {
+            level: l.level,
+            change: l.change,
+            changePct: l.changePct,
+            asOf: l.asOf,
+            source: gcc.id,
+          });
+        console.log(`[eod] gcc indices: ${levels.length} from ${gcc.id}`);
+      } catch (err) {
+        console.error("[eod] gcc indices failed:", err);
+      }
+    }
   }
   // Refresh fundamentals for the core symbols (§6): low-frequency (daily) and
   // FMP-only, so it stays well within FMP's ~250/day free budget. Cached +
