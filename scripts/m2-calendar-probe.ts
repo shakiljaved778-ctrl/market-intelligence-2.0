@@ -1,50 +1,40 @@
 /**
- * READ-ONLY probe for Mizaan 2.0 §8.5: fetches each official release
- * calendar once and prints its status, type and a short excerpt, so the
- * parsers can be written against the real formats. Writes nothing.
+ * READ-ONLY probe for Mizaan 2.0 §8.5: fetches the four official release
+ * calendars through lib/providers/release-calendar.ts, parses them and prints
+ * the next 14 days. Writes nothing (the refresh's KV write is skipped).
  */
-import { RELEASE_SOURCES, fetchOfficialText } from "@/lib/providers/release-calendar";
+import {
+  RELEASE_SOURCES,
+  fetchOfficialText,
+  parseBea,
+  parseBlsIcs,
+  parseEcb,
+  parseFomc,
+  upcomingReleases,
+  type Release,
+} from "@/lib/providers/release-calendar";
 
 async function main(): Promise<void> {
-  for (const [id, url] of Object.entries(RELEASE_SOURCES)) {
-    const r = await fetchOfficialText(url);
-    console.log(`== ${id} ${url}`);
-    if (!r) {
-      console.log("   failed");
-      continue;
-    }
-    console.log(`   HTTP ${r.status} · ${r.type} · ${r.text.length} chars`);
-    if (id === "bls") {
-      const ev = r.text.split("BEGIN:VEVENT").slice(1, 4);
-      for (const e of ev)
-        console.log(
-          "   ---\n" +
-            e
-              .trim()
-              .split("\n")
-              .slice(0, 8)
-              .map((l) => "   " + l.trim())
-              .join("\n"),
-        );
-    } else {
-      // Raw markup around the first schedule entries, to write the parser.
-      const marker =
-        id === "fomc"
-          ? "2026 FOMC Meetings"
-          : id === "ecb"
-            ? "Governing Council"
-            : "December 18";
-      const i = Math.max(0, r.text.indexOf(marker));
-      console.log("   " + r.text.slice(i, i + 2500).replace(/\s+/g, " "));
-      if (id === "ecb") {
-        const j = r.text.indexOf("monetary policy meeting");
-        console.log(
-          "   [mpm] " +
-            r.text.slice(Math.max(0, j - 600), j + 900).replace(/\s+/g, " "),
-        );
-      }
-    }
+  const now = new Date();
+  const parsers: [keyof typeof RELEASE_SOURCES, (t: string) => Release[]][] = [
+    ["bls", parseBlsIcs],
+    ["fomc", parseFomc],
+    ["ecb", parseEcb],
+    ["bea", (t) => parseBea(t, now)],
+  ];
+  const all: Release[] = [];
+  for (const [id, parse] of parsers) {
+    const r = await fetchOfficialText(RELEASE_SOURCES[id]);
+    const got = r && r.status === 200 ? parse(r.text) : [];
+    const next = upcomingReleases(got, now);
+    console.log(
+      `${id}: HTTP ${r?.status ?? "failed"} · ${got.length} parsed · ${next.length} in the next 90 days`,
+    );
+    all.push(...next);
   }
+  console.log("\nNext 14 days:");
+  for (const r of upcomingReleases(all, now, 14))
+    console.log(`  ${r.at.slice(0, 16)}Z  ${r.agency.padEnd(15)} ${r.title}`);
 }
 
 main().then(

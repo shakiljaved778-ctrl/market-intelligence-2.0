@@ -504,6 +504,16 @@ export async function eodTask(): Promise<JobSummary> {
       console.error("[eod] sec facts failed:", err);
     }
   }
+  // Mizaan 2.0 (§8.5): official release dates (BLS, BEA, Fed, ECB).
+  if (flag("m2Ws5")) {
+    try {
+      const { refreshReleases } = await import("@/lib/providers/release-calendar");
+      const r = await refreshReleases();
+      console.log(`[eod] releases: ${r.releases.length} stored`, r.counts);
+    } catch (err) {
+      console.error("[eod] releases failed:", err);
+    }
+  }
   // Refresh fundamentals for the core symbols (§6): low-frequency (daily) and
   // FMP-only, so it stays well within FMP's ~250/day free budget. Cached +
   // persisted; the quote page reads from cache, never the vendor (§2).
