@@ -102,3 +102,31 @@ jobs:
             playwright-report/
             .lighthouseci/
           retention-days: 14
+
+  # Mizaan 2.0 acceptance (docs/mizaan2): today's production settings plus the
+  # Mizaan 2.0 flags, on sample data.
+  e2e-m2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build (demo data, Mizaan 2.0 flags on)
+        run: pnpm build:m2
+      - name: Mizaan 2.0 acceptance
+        run: pnpm test:e2e:m2
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-m2-report
+          path: playwright-report/
+          retention-days: 14

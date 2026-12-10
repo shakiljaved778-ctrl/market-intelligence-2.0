@@ -73,7 +73,9 @@ export default async function DataCalendarPage({
           <NoData>
             {cal
               ? "Nothing scheduled in the stored calendar for this filter."
-              : "The calendar appears here once the data job has stored it."}
+              : flag("m2Ws1")
+                ? "The calendar is coming soon."
+                : "The calendar appears here once the data job has stored it."}
           </NoData>
         ) : (
           <ol className="space-y-5">

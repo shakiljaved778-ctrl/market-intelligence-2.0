@@ -79,3 +79,69 @@ export function nonEnglishLanguage(text: string | null | undefined): string | nu
 export function isEnglish(headline: string, dek?: string | null): boolean {
   return nonEnglishLanguage(`${headline} ${dek ?? ""}`) === null;
 }
+
+/**
+ * Mizaan 2.0 (5.6, audit #7): translated press-release headlines such as
+ * "ADGM presenta el 'Global Family Office Programme'" carry English names and
+ * too few function words for nonEnglishLanguage to see. A headline whose verb
+ * is a common release verb of another language, next to one of that
+ * language's articles or prepositions, is not English. PURE.
+ */
+const RELEASE_VERBS: Record<string, { verbs: Set<string>; small: Set<string> }> = {
+  spanish: {
+    verbs: new Set(
+      "presenta anuncia lanza firma nombra adquiere inaugura celebra amplía refuerza impulsa abre cierra logra recibe".split(
+        " ",
+      ),
+    ),
+    small: new Set("el la los las del al un una en con para por y su sus".split(" ")),
+  },
+  portuguese: {
+    verbs: new Set(
+      "apresenta anuncia lança assina nomeia adquire inaugura celebra".split(" "),
+    ),
+    small: new Set(
+      "o a os as do da dos das no na um uma em com para por e seu sua".split(" "),
+    ),
+  },
+  french: {
+    verbs: new Set(
+      "présente annonce lance signe nomme acquiert inaugure célèbre renforce".split(
+        " ",
+      ),
+    ),
+    small: new Set(
+      "le la les du des un une en avec pour par et son sa ses au aux".split(" "),
+    ),
+  },
+  german: {
+    verbs: new Set(
+      "präsentiert kündigt erwirbt eröffnet startet ernennt unterzeichnet stellt feiert".split(
+        " ",
+      ),
+    ),
+    small: new Set(
+      "der die das den dem des ein eine einen mit für und von zu im am".split(" "),
+    ),
+  },
+  italian: {
+    verbs: new Set(
+      "presenta annuncia lancia firma nomina acquisisce inaugura celebra".split(" "),
+    ),
+    small: new Set(
+      "il lo la i gli le del della dei un una con per e il suo sua".split(" "),
+    ),
+  },
+};
+
+export function headlineLanguage(headline: string | null | undefined): string | null {
+  if (!headline) return null;
+  const ws = words(headline);
+  for (const [lang, { verbs, small }] of Object.entries(RELEASE_VERBS)) {
+    const verbAt = ws.findIndex((w) => verbs.has(w));
+    // The verb follows the subject: not the first word of the headline.
+    if (verbAt < 1) continue;
+    if (ws.some((w, i) => i !== verbAt && small.has(w) && !EN.has(w))) return lang;
+  }
+  return null;
+}

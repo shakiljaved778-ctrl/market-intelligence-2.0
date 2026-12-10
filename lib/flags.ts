@@ -22,7 +22,8 @@ export type FlagName =
   | "layoutV3"
   | "homeV3"
   | "seoV3"
-  | "distV3";
+  | "distV3"
+  | "m2Ws1";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -115,5 +116,12 @@ export function flag(name: FlagName): boolean {
       // IndexNow pings for newly published stories (also needs INDEXNOW_KEY)
       // and corrections issued from the admin queue. OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_DIST_V3);
+    case "m2Ws1":
+      // Mizaan 2.0 Workstream 1, live-defect fixes (audit of 10 Dec 2026):
+      // banners and reaction chips with provider + time and a contradiction
+      // hold, reader-facing empty states, dates with the year, labels and
+      // tickers that need an entity match, the AI-text validator. OFF unless
+      // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS1);
   }
 }

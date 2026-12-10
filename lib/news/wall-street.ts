@@ -1,6 +1,7 @@
 import raw from "@/config/wall-street.json";
 import { isLargeCapTicker } from "@/content/us-large-caps";
 import type { WireCluster } from "@/lib/news/read";
+import { LABEL_RULES, labelHolds, type M2Label } from "@/lib/news/labels";
 
 /**
  * The homepage's Wall Street block (owner request, 2026-12-01): the biggest US
@@ -21,7 +22,8 @@ export type WallStreetKind =
   | "deal"
   | "mover"
   | "company"
-  | "markets";
+  | "markets"
+  | "regulation";
 
 export const KIND_LABELS: Record<WallStreetKind, string> = {
   fed: "Federal Reserve",
@@ -33,6 +35,7 @@ export const KIND_LABELS: Record<WallStreetKind, string> = {
   mover: "Big mover",
   company: "Company news",
   markets: "Wall Street",
+  regulation: "Regulation",
 };
 
 export interface WallStreetConfig {
@@ -200,6 +203,8 @@ export function selectWallStreet(
     movers?: ReadonlyMap<string, number>;
     exclude?: ReadonlySet<string>;
     config?: WallStreetConfig;
+    /** Mizaan 2.0 label rule table (5.3): keep a kind only when its rule holds. */
+    checkLabels?: boolean;
   },
 ): WallStreetPick[] {
   const cfg = opts.config ?? WALL_STREET_CONFIG;
@@ -209,7 +214,8 @@ export function selectWallStreet(
     if (opts.exclude?.has(c.slug)) continue;
     const t = Date.parse(c.eventTime);
     if (!Number.isFinite(t) || t < since || t > opts.now + 3_600_000) continue;
-    const kind = wallStreetKind(c, opts.movers, cfg);
+    const raw = wallStreetKind(c, opts.movers, cfg);
+    const kind = raw && opts.checkLabels ? checkedKind(c, raw) : raw;
     if (kind) candidates.push({ cluster: c, kind });
   }
   candidates.sort((a, b) => b.cluster.importanceScore - a.cluster.importanceScore);
@@ -294,4 +300,37 @@ export function moversRule(
     `each row shows its source and time, and quotes older than ${cfg.moverMaxAgeHours} hours are left out. ` +
     "Not investment advice."
   );
+}
+
+/** The Mizaan 2.0 rule behind each Wall Street kind (null: no rule to check). */
+const RULE_FOR: Partial<Record<WallStreetKind, M2Label>> = {
+  earnings: "earnings",
+  deal: "deal",
+  mover: "mover",
+  fiscal: "fiscal",
+  fed: "monetary",
+  ipo: "ipo",
+};
+
+const US_CONTEXT =
+  /\b(SEC|CFTC|FINRA|DOJ|U\.S\.|US|Nasdaq|NYSE|Wall Street|Treasury)\b/;
+
+/**
+ * PURE (Mizaan 2.0, audit #5): the kind when its label rule holds; otherwise
+ * Regulation for a US enforcement or regulatory story, else null — the story
+ * leaves the block rather than carry a wrong label.
+ */
+export function checkedKind(
+  c: WireCluster,
+  kind: WallStreetKind,
+): WallStreetKind | null {
+  const text = `${c.sourceTitle ?? c.title} ${c.dek ?? ""}`;
+  const rule = RULE_FOR[kind];
+  if (!rule || labelHolds(rule, text)) return kind;
+  // A real company story whose headline does not speak of the share price is
+  // company news, not a Big mover; a regulator's notice is neither.
+  if (kind === "mover" && !(LABEL_RULES.mover.forbids?.test(text) ?? false))
+    return "company";
+  if (labelHolds("regulation", text) && US_CONTEXT.test(text)) return "regulation";
+  return null;
 }

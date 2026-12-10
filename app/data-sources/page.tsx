@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import Link from "next/link";
 import { Prose } from "@/components/layout/Prose";
 import { pageMeta } from "@/lib/seo";
@@ -45,7 +46,9 @@ const ROWS: { what: string; source: string; latency: string }[] = [
 ];
 
 const GAPS = [
-  "Gulf index levels (QE Index, TASI, ADX, DFM, Boursa Kuwait, MSX 30, Bahrain All Share) and Gulf share prices: these need a licensed exchange feed, which Mizaan does not have yet.",
+  flag("m2Ws1")
+    ? "Gulf index levels (QE Index, TASI, ADX, DFM, Boursa Kuwait, MSX 30, Bahrain All Share) and Gulf share prices: coming soon, once a licensed exchange feed is in place."
+    : "Gulf index levels (QE Index, TASI, ADX, DFM, Boursa Kuwait, MSX 30, Bahrain All Share) and Gulf share prices: these need a licensed exchange feed, which Mizaan does not have yet.",
   'True index levels for the S&P 500, Dow, Nasdaq, FTSE, DAX, Nikkei, Hang Seng and others: we show the price of a fund that tracks each market, labelled "via" the fund, never as the index level.',
   "VIX, Nasdaq Composite, Shanghai Composite, CAC 40, Euro Stoxx 50, KOSPI, silver and copper.",
   "An economic calendar (data releases and central-bank meetings) and GCC IPO dates.",

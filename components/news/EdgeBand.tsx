@@ -1,3 +1,5 @@
+import { flag } from "@/lib/flags";
+import { edgeLensLabel } from "@/lib/news/labels";
 import Link from "next/link";
 import { listAnalyses } from "@/lib/news/analyses";
 import { relativeTime } from "@/lib/format/relative-time";
@@ -26,7 +28,11 @@ export async function EdgeBand({ heading = true }: { heading?: boolean } = {}) {
         >
           <p className="ours t-micro inline-flex items-center gap-1.5">
             <span aria-hidden>◆</span> AI analysis ·{" "}
-            {a.lens === "gulf" ? "Gulf impact" : "Global lens"}
+            {flag("m2Ws1")
+              ? edgeLensLabel(a)
+              : a.lens === "gulf"
+                ? "Gulf impact"
+                : "Global lens"}
           </p>
           <Link
             href={`/analysis/${a.slug}`}

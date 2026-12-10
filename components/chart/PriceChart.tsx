@@ -1,5 +1,7 @@
 "use client";
 
+import { flag } from "@/lib/flags";
+
 import { useEffect, useRef, useState } from "react";
 import type { IChartApi } from "lightweight-charts";
 import type { Range } from "@/lib/providers/types";
@@ -41,6 +43,7 @@ export function PriceChart({ symbol }: { symbol: string }) {
       ]);
       if (disposed || !containerRef.current) return;
 
+      if (flag("m2Ws1") && !res.ok) throw new Error(`candles HTTP ${res.status}`);
       const data = (await res.json()) as {
         candles: CandlePoint[];
         stamp?: string | null;
@@ -102,7 +105,15 @@ export function PriceChart({ symbol }: { symbol: string }) {
       setLoading(false);
     }
 
-    void draw();
+    // Mizaan 2.0 (#15): a failed request must not leave "Loading…" on screen.
+    if (flag("m2Ws1"))
+      draw().catch((err: unknown) => {
+        console.error("[chart] candles failed:", err);
+        if (disposed) return;
+        setEmpty(true);
+        setLoading(false);
+      });
+    else void draw();
     return () => {
       disposed = true;
       chart?.remove();
@@ -135,7 +146,9 @@ export function PriceChart({ symbol }: { symbol: string }) {
         ) : null}
         {empty ? (
           <p className="text-text-mid absolute inset-0 flex items-center justify-center px-6 text-center text-[13px]">
-            No price history is stored for this range.
+            {flag("m2Ws1")
+              ? "Price history for this range is coming soon."
+              : "No price history is stored for this range."}
           </p>
         ) : null}
       </div>

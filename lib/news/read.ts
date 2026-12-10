@@ -23,7 +23,8 @@ import { cleanText } from "@/lib/curation/normalize";
 import { HashEmbedder } from "@/lib/curation/embed";
 import { demoNow, shiftFixtureDate } from "@/lib/demo/clock";
 import { titleSimilarity, DEFAULT_JACCARD_THRESHOLD } from "@/lib/curation/dedupe";
-import { nonEnglishLanguage } from "@/lib/curation/language";
+import { nonEnglishLanguage, headlineLanguage } from "@/lib/curation/language";
+import { confirmedTickers } from "@/lib/news/ticker-guard";
 import { dekRepeatsHeadline, displayHeadline } from "@/lib/news/headline";
 import { runPipeline, type SluggedCluster } from "@/lib/curation/pipeline";
 import {
@@ -206,9 +207,14 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
   // Tickers are RE-DERIVED at read time from the member headlines and deks with
   // the current matcher, rather than trusted from storage: rows written before
   // the matcher was tightened carry false tickers ("now" → NOW, "low" → LOW).
-  const tickers = [
-    ...new Set(row.members.flatMap((m) => classify(m.headline, m.dek).tickers)),
-  ];
+  // Mizaan 2.0 (#6): tickers from the main report only, and an ambiguous
+  // company name needs the ticker or a corporate context beside it.
+  const tickers = flag("m2Ws1")
+    ? confirmedTickers(
+        `${row.title} ${row.primaryDek ?? ""}`,
+        classify(row.title, row.primaryDek).tickers,
+      )
+    : [...new Set(row.members.flatMap((m) => classify(m.headline, m.dek).tickers))];
   // Text stored before the sanitiser existed is cleaned on the way out too.
   const cluster: WireCluster = {
     slug: row.slug,
@@ -216,13 +222,16 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
     tickers,
     // v3 L4 (contentV3): topics from the main report only, with the
     // enforcement and energy rules (lib/curation/refine.ts).
-    topics: flag("contentV3")
-      ? refineTopics({
-          headline: row.title,
-          dek: row.primaryDek,
-          sourceTier: sourceTier(row.primarySourceId),
-        })
-      : row.topics,
+    // Mizaan 2.0 (#5) uses the same main-report topics with the enforcement
+    // rule, so an SEC enforcement action is no longer "Earnings".
+    topics:
+      flag("contentV3") || flag("m2Ws1")
+        ? refineTopics({
+            headline: row.title,
+            dek: row.primaryDek,
+            sourceTier: sourceTier(row.primarySourceId),
+          })
+        : row.topics,
     entities: row.entities,
     sourceIds: row.sourceIds,
     sourceCount: row.sourceCount,
@@ -284,6 +293,8 @@ function isAllowedStory(l: LoadedCluster): boolean {
   // English only (owner decision, 2026-12-02): a story stored before the rule
   // existed in another language is hidden everywhere, never edited.
   if (nonEnglishLanguage(`${c.title} ${c.dek ?? ""}`)) return false;
+  // Mizaan 2.0 (#7): translated release headlines ("ADGM presenta el …").
+  if (flag("m2Ws1") && headlineLanguage(c.sourceTitle ?? c.title)) return false;
   return !isExcluded({
     texts: [c.title, c.dek, ...l.members.flatMap((m) => [m.headline, m.dek])],
     sourceRegion: l.sourceRegion,

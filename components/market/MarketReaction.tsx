@@ -3,6 +3,8 @@ import type { NowRow } from "@/lib/market/markets-now";
 import { buildRow } from "@/lib/market/markets-now";
 import { itemsByKey, readMarketsNowInputs } from "@/lib/market/markets-now-read";
 import type { DisplayCurrency } from "@/lib/currency/peg";
+import { flag } from "@/lib/flags";
+import { contradicts, speaksAbout } from "@/lib/news/contradiction";
 
 const LATENCY: Record<string, string> = {
   daily: "Daily",
@@ -34,12 +36,29 @@ export async function readReactionRows(
  * stored value, change and latency, with its source and time on hover.
  */
 export function MarketReaction({
-  rows,
+  rows: allRows,
   id = "reaction-heading",
+  headline,
 }: {
   rows: NowRow[];
   id?: string;
+  /** The story's headline, for the Mizaan 2.0 contradiction hold (#14). */
+  headline?: string;
 }) {
+  const m2 = flag("m2Ws1");
+  // Mizaan 2.0 (6.3): a chip whose move contradicts the story's own direction
+  // ("Oil prices decline…" beside Brent +6.5%) is held back and logged.
+  const rows =
+    m2 && headline
+      ? allRows.filter((r) => {
+          const held =
+            (speaksAbout(headline, r.key) || speaksAbout(headline, r.label)) &&
+            contradicts(headline, r.changePct);
+          if (held)
+            console.warn(`[reaction] held ${r.label} ${r.changePct}%: "${headline}"`);
+          return !held;
+        })
+      : allRows;
   if (rows.length === 0) return null;
   return (
     <section className="mt-4" aria-labelledby={id}>
@@ -61,7 +80,9 @@ export function MarketReaction({
             </span>
             <span className="tnum text-ink">{r.value}</span>
             <ChangePill pct={r.changePct} className="text-[11px]" />
-            {r.latency && r.latency !== "live" ? (
+            {m2 && r.stamp ? (
+              <span className="text-ink-3 text-[11px]">{r.stamp}</span>
+            ) : r.latency && r.latency !== "live" ? (
               <span className="t-micro text-ink-4">{LATENCY[r.latency]}</span>
             ) : null}
           </li>

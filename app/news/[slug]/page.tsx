@@ -16,6 +16,7 @@ import { relativeTime } from "@/lib/format/relative-time";
 import { formatMoney } from "@/lib/format/currency";
 import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
+import { validatedMd } from "@/lib/news/ai-validator";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
 import { AnalysisPanel } from "@/components/news/AnalysisPanel";
@@ -97,7 +98,21 @@ export default async function ClusterPage({ params }: Params) {
     if (next) permanentRedirect(`/news/${next}`);
     notFound();
   }
-  const { cluster, members, body, gallery } = detail;
+  const { cluster, members, body: storedBody, gallery } = detail;
+  // Mizaan 2.0 (#12, #13): the AI text is shown through the post-generation
+  // validator — weekdays from data, no unattributed voices. Stored text is
+  // unchanged.
+  const body =
+    storedBody && flag("m2Ws1")
+      ? {
+          ...storedBody,
+          md: validatedMd(cluster.slug, {
+            md: storedBody.md,
+            sourceTexts: members.flatMap((m) => [m.headline, m.dek ?? ""]),
+            eventTime: cluster.eventTime,
+          }),
+        }
+      : storedBody;
   const storyEntities = flag("contentV3")
     ? extractEntities({
         headline: cluster.sourceTitle ?? cluster.title,
@@ -438,7 +453,10 @@ export default async function ClusterPage({ params }: Params) {
         </div>
       ) : null}
 
-      <MarketReaction rows={reactions} />
+      <MarketReaction
+        rows={reactions}
+        headline={cluster.sourceTitle ?? cluster.title}
+      />
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section className="lg:col-span-8">

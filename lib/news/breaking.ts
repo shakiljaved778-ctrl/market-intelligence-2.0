@@ -1,6 +1,7 @@
 import { isGccRegion } from "@/lib/curation/region";
 import { MIX_CONFIG, type MixConfig } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
+import { conflictingHeadline } from "@/lib/news/contradiction";
 
 /**
  * Breaking / Developing banner (global repositioning §5.3). PURE and
@@ -26,6 +27,8 @@ export interface BreakingItem {
   href: string;
   /** ISO time the item refers to. */
   at: string;
+  /** Provider of a market-move item, e.g. "FRED (EIA)" (Mizaan 2.0, #2). */
+  source?: string;
 }
 
 export interface MarketMove {
@@ -37,6 +40,8 @@ export interface MarketMove {
   href: string;
   /** Max age in hours for this move to still count. */
   maxAgeHours: number;
+  /** Provider named beside the figure, e.g. "Finnhub" (Mizaan 2.0, #2). */
+  source?: string;
 }
 
 const RATE_RE =
@@ -72,6 +77,12 @@ export function breakingItem(
     liveSlugs?: ReadonlySet<string>;
     moves?: MarketMove[];
     config?: MixConfig;
+    /**
+     * Mizaan 2.0 contradiction check (6.3): hold a market-move item when a
+     * story of the last 48 hours about the same instrument states the
+     * opposite direction.
+     */
+    holdContradictions?: boolean;
   },
 ): BreakingItem | null {
   const cfg = (opts.config ?? MIX_CONFIG).breaking;
@@ -106,14 +117,30 @@ export function breakingItem(
   for (const m of opts.moves ?? []) {
     if (ageH(m.asOf, opts.now) > m.maxAgeHours) continue;
     const threshold = m.label.startsWith("Brent") ? cfg.oilMovePct : cfg.indexMovePct;
-    if (Math.abs(m.changePct) >= threshold)
-      return {
-        kind: m.label.startsWith("Brent") ? "oil" : "index",
-        label: "Breaking",
-        text: `${m.label} ${pct(m.changePct)} on its latest move`,
-        href: m.href,
-        at: m.asOf,
-      };
+    if (Math.abs(m.changePct) < threshold) continue;
+    if (opts.holdContradictions) {
+      const recent = wire
+        .filter((c) => {
+          const a = ageH(c.eventTime, opts.now);
+          return a >= -1 && a <= 48;
+        })
+        .map((c) => c.sourceTitle ?? c.title);
+      const conflict = conflictingHeadline(recent, m.label, m.changePct);
+      if (conflict) {
+        console.warn(
+          `[breaking] held "${m.label} ${pct(m.changePct)}": contradicts "${conflict}"`,
+        );
+        continue;
+      }
+    }
+    return {
+      kind: m.label.startsWith("Brent") ? "oil" : "index",
+      label: "Breaking",
+      text: `${m.label} ${pct(m.changePct)} on its latest move`,
+      href: m.href,
+      at: m.asOf,
+      ...(m.source ? { source: m.source } : {}),
+    };
   }
 
   const deal = fresh.find(
