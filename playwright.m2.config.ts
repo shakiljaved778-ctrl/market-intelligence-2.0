@@ -14,6 +14,7 @@ export const M2_FLAGS: Record<string, string> = {
   NEXT_PUBLIC_FLAG_M2_WS1: "1",
   NEXT_PUBLIC_FLAG_M2_WS2: "1",
   NEXT_PUBLIC_FLAG_M2_WS3: "1",
+  NEXT_PUBLIC_FLAG_M2_WS4: "1",
 };
 
 const PORT = 3214;

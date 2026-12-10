@@ -74,7 +74,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const description = (cluster.dek ?? cluster.title).slice(0, 150);
   const section = sectionMeta(cluster.section).label;
   // v3 Phase 7A (seoV3): the share card adds a stored market move + mini chart.
-  const image = ogImage(cluster.title, section, await storyKeyNumber(cluster));
+  const image = ogImage(
+    cluster.title,
+    section,
+    await storyKeyNumber(cluster),
+    // Mizaan 2.0 (§7.4): the share card carries the section colour.
+    flag("m2Ws4") ? sectionMeta(cluster.section).hue : undefined,
+  );
   const url = canonical(`/news/${slug}`);
   return {
     title: cluster.title,
@@ -285,7 +291,9 @@ export default async function ClusterPage({ params }: Params) {
       />
       {/* Cover hero. */}
       <figure className="mb-6">
-        <div className="border-line bg-surface aspect-[16/6] w-full overflow-hidden rounded-[14px] border">
+        <div
+          className={`border-line bg-surface w-full overflow-hidden rounded-[14px] border ${flag("m2Ws4") ? "aspect-[16/9]" : "aspect-[16/6]"}`}
+        >
           <CoverArt
             section={cluster.section}
             seed={cluster.slug}
@@ -296,14 +304,21 @@ export default async function ClusterPage({ params }: Params) {
             priority
             sizes={COVER_SIZES.hero}
             alt={
-              flag("m2Ws1")
-                ? `Illustrative photo for: ${cluster.title}${cluster.imageCredit ? ` (${cluster.imageCredit})` : ""}`
-                : undefined
+              flag("m2Ws4")
+                ? cluster.imageAlt
+                : flag("m2Ws1")
+                  ? `Illustrative photo for: ${cluster.title}${cluster.imageCredit ? ` (${cluster.imageCredit})` : ""}`
+                  : undefined
             }
             className="h-full w-full"
           />
         </div>
-        {cluster.imageCredit ? (
+        {flag("m2Ws4") && cluster.imageKind === "chart" ? (
+          <figcaption className="text-text-low mt-1.5 text-[11px]">
+            Chart: Mizaan, from stored daily closes. The dot marks this story&rsquo;s
+            date.
+          </figcaption>
+        ) : cluster.imageCredit ? (
           <figcaption className="text-text-low mt-1.5 text-[11px]">
             Photo:{" "}
             <a

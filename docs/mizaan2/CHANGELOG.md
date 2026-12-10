@@ -149,3 +149,28 @@ Not changed: the moving tape (`TickerTape`) and the index board stay as they are
 | The moving market tape (replaced by the fixed strip) | 6.7: a fixed thirteen-market strip with a state on every value |
 | Market strip entries with no current stored value | Never a placeholder number; each returns when its value is stored |
 | Chart range buttons with no stored bars | 6.6 |
+
+## Workstream 4 — imagery (flag `NEXT_PUBLIC_FLAG_M2_WS4`)
+
+Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS4` in Vercel and redeploy.
+
+| Spec | Change | Where |
+|---|---|---|
+| 7.1 | Image resolver, a read-time layer over the stored covers (the cover job and its searches are unchanged). (1) CHART: a market or company story whose headline names its first linked instrument, with ≥ 6 weeks of stored daily closes, gets that instrument's price chart, story date marked. (2) PHOTO: a stored licensed photo only where it matches — a Gulf story's place photo or a non-finance section's photo. Other finance stories got their photo from a generic search (trading screens, anonymous skylines) and no longer show it. (3) ART: the drawn section cover | `lib/news/image-resolver.ts`, `lib/news/read.ts` (`withResolvedImages`) |
+| 7.1 | `/api/chart-image`: six months of stored closes (cache → Postgres, never a vendor), the story's date marked, section colour, wordmark and source; 1200 × 675 with everything inside the centre 900 px so a 4:3 crop keeps it; 404 with nothing stored; cached at the CDN for an hour | `app/api/chart-image/route.tsx`, `lib/og/chart-image.ts` |
+| 7.2 | Alt text on every cover: the chart's instrument and date, "Illustrative photo (section): headline", or "section illustration: headline". The cover is one named image (the WS1 hero alt sat inside `aria-hidden` and was never read; fixed). Credits kept; a chart's caption says it is drawn by Mizaan from stored closes | `CoverArt.tsx`, `StoryCard.tsx`, story page |
+| 7.3 | Crops: story hero 16:9 (was 16:6), lead card 16:9, cards 4:3, thumbnails 1:1. Every cover sits in a fixed-ratio box (no layout shift) over a section-tint wash that shows while it loads | `StoryCard.tsx`, story page |
+| 7.4 | Share cards take the story's section colour (kicker and a rule); `max-image-preview:large` on every page | `app/api/og/route.tsx`, `lib/seo.ts`, `app/layout.tsx` |
+
+Not done, with the reason:
+- `next/image` (AVIF/WebP, blur placeholders) is not used: on Vercel Hobby every optimised source image counts against a monthly image-optimisation allowance, and Pexels already serves sized copies (`srcset`). Switching needs the owner's decision on that usage.
+- The banned-photo list (`BANNED_PHOTO_TERMS`) checks photo descriptions; stored covers carry none, so for them the section rule above decides.
+
+Screenshots (sample data): `docs/mizaan2/ws4/markets-cards.jpg`, `docs/mizaan2/ws4/story-hero-chart.jpg`, `docs/mizaan2/ws4/story-hero-art.jpg`, `docs/mizaan2/ws4/chart-aapl.png`.
+
+### Hidden (restored by unsetting `NEXT_PUBLIC_FLAG_M2_WS4`)
+
+| Element | Reason |
+|---|---|
+| Generic stock photos on finance stories outside the Gulf (from searches such as "stock market trading", "business finance city", and the section filler pools) | 7.1: no image is better than a wrong image; the drawn section cover shows instead |
+| The photo scrim and section label over a chart image | The chart carries its own title and source |

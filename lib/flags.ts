@@ -25,7 +25,8 @@ export type FlagName =
   | "distV3"
   | "m2Ws1"
   | "m2Ws2"
-  | "m2Ws3";
+  | "m2Ws3"
+  | "m2Ws4";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -138,5 +139,12 @@ export function flag(name: FlagName): boolean {
       // and the price-history backfill that no longer stalls. OFF unless
       // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS3);
+    case "m2Ws4":
+      // Mizaan 2.0 Workstream 4, imagery: a price chart for market and company
+      // stories, place- and section-matched photos only, section art otherwise;
+      // alt text on every image; 16:9 / 4:3 / 1:1 crops; section-coloured share
+      // cards and large image previews. OFF unless "1"; unset and redeploy to
+      // roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS4);
   }
 }

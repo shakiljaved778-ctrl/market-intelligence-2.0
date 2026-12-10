@@ -1,5 +1,6 @@
 import { COVER_SIZES, pexelsSrcSet } from "@/lib/news/images";
 import { sectionMeta } from "@/lib/curation/section";
+import { flag } from "@/lib/flags";
 
 /**
  * Cover art (§12, §13). Every story carries a cover. A real image reference
@@ -279,11 +280,21 @@ export function CoverArt({
   // none, the generated section cover IS the cover — no random stock photo, and
   // no third-party request from the reader's browser.
   const photo = imageUrl ?? null;
+  const named = flag("m2Ws4") && Boolean(alt);
+  // A chart image (m2 §7.1) carries its own title and source: no scrim, no label.
+  const chart = flag("m2Ws4") && Boolean(photo?.startsWith("/api/chart-image"));
 
   return (
     // Decorative: the card beside it already names the story and section, so
-    // screen readers skip the cover's own label text.
-    <div aria-hidden className={`relative overflow-hidden ${className ?? ""}`}>
+    // screen readers skip the cover's own label text. Mizaan 2.0 (§7.2,
+    // m2Ws4): with alt text, the whole cover — chart, photo or drawn art — is
+    // one image named by it (the alt was otherwise hidden inside aria-hidden).
+    <div
+      {...(named
+        ? { role: "img", "aria-label": alt }
+        : { "aria-hidden": true as const })}
+      className={`relative overflow-hidden ${className ?? ""}`}
+    >
       {/* Base layer. Under a photo it is a light CSS wash in the section tint
           (shows while the photo loads or if it fails); the full generative art
           is drawn only when it IS the cover. The art is ~3 KB of SVG per card,
@@ -312,7 +323,7 @@ export function CoverArt({
           src={photo}
           srcSet={pexelsSrcSet(photo) ?? undefined}
           sizes={sizes}
-          alt={alt ?? ""}
+          alt={named ? "" : (alt ?? "")}
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           decoding="async"
@@ -345,13 +356,13 @@ export function CoverArt({
       ) : null}
       {/* Legibility scrim + a subtle top vignette to seat text. */}
       <div
-        className={`pointer-events-none absolute inset-0 ${feature && !photo ? "hidden" : ""}`}
+        className={`pointer-events-none absolute inset-0 ${(feature && !photo) || chart ? "hidden" : ""}`}
         style={{
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--canvas) 22%, transparent) 0%, transparent 38%, color-mix(in srgb, var(--canvas) 82%, transparent) 100%)",
         }}
       />
-      {label && !(feature && !photo) ? (
+      {label && !(feature && !photo) && !chart ? (
         <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2 py-0.5 text-[10px] tracking-[0.12em] text-white/90 uppercase backdrop-blur-sm">
           <span
             aria-hidden

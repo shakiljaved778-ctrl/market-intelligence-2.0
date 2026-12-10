@@ -9,6 +9,9 @@ export function GET(request: Request) {
   const url = new URL(request.url);
   const title = (url.searchParams.get("title") ?? "Signal over noise.").slice(0, 120);
   const kicker = url.searchParams.get("kicker") ?? "market intelligence";
+  // Mizaan 2.0 (§7.4): a story's section colour for the kicker and a rule.
+  const hueParam = url.searchParams.get("hue") ?? "";
+  const hue = /^#[0-9a-f]{6}$/i.test(hueParam) ? hueParam : null;
   // v3 Phase 7A (seoV3): an optional stored market move + mini chart, passed
   // in by the story page; anything malformed draws no number at all.
   const key = parseKeyNumber(url.searchParams);
@@ -87,9 +90,14 @@ export function GET(request: Request) {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          {hue ? (
+            <div
+              style={{ display: "flex", width: 96, height: 6, backgroundColor: hue }}
+            />
+          ) : null}
           <div
             style={{
-              color: "#7fa6ff",
+              color: hue ?? "#7fa6ff",
               fontSize: 22,
               letterSpacing: 1,
               fontFamily: "sans-serif",

@@ -26,6 +26,11 @@ import { titleSimilarity, DEFAULT_JACCARD_THRESHOLD } from "@/lib/curation/dedup
 import { nonEnglishLanguage, headlineLanguage } from "@/lib/curation/language";
 import { confirmedTickers } from "@/lib/news/ticker-guard";
 import { mergeSameEvents } from "@/lib/news/merge-events";
+import {
+  CHART_MIN_BARS,
+  resolveImage,
+  type ImageKind,
+} from "@/lib/news/image-resolver";
 import { dekRepeatsHeadline, displayHeadline } from "@/lib/news/headline";
 import { runPipeline, type SluggedCluster } from "@/lib/curation/pipeline";
 import {
@@ -71,6 +76,13 @@ export interface WireCluster extends SluggedCluster {
   dek: string | null;
   imageUrl: string | null;
   imageCredit: { credit: string; creditUrl: string } | null;
+  /**
+   * Mizaan 2.0 (§7.1–7.2, m2Ws4): which kind of image the resolver chose for
+   * `imageUrl` (a chart, a matched photo or the drawn section art) and its alt
+   * text. Absent with the flag off.
+   */
+  imageKind?: ImageKind;
+  imageAlt?: string;
   /**
    * v3 L6: the importance score taken apart, from the same re-rank that set
    * `importanceScore` (so the card can never disagree with it). Absent for
@@ -626,7 +638,9 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
   }
 
   if (live.length === 0 && isDemoMode())
-    return (await computeDemoWire()).filter(isAllowedStory).map(presented);
+    return withResolvedImages(
+      (await computeDemoWire()).filter(isAllowedStory).map(presented),
+    );
 
   const liveSlugs = new Set(live.map((l) => l.cluster.slug));
   const [eureka, editorial] = await Promise.all([
@@ -636,18 +650,80 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
   // Real news leads; the evergreen explainers + curated editorial fall to their
   // natural rank by importance. Stub stories (no brief, no real dek) are hidden
   // so readers never get a two-line "article".
-  return withFillers(
-    [
-      ...live,
-      ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
-      ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
-    ]
-      .filter(isSubstantive)
-      .filter(isAllowedStory)
-      .sort(byImportance)
-      .map(presented),
+  return withResolvedImages(
+    await withFillers(
+      [
+        ...live,
+        ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
+        ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
+      ]
+        .filter(isSubstantive)
+        .filter(isAllowedStory)
+        .sort(byImportance)
+        .map(presented),
+    ),
   );
 });
+
+/**
+ * Symbols with enough stored daily closes for a chart image: Postgres spans
+ * (one query), or the sample candles in demo mode. Never a vendor call.
+ */
+async function chartedSymbols(symbols: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (symbols.length === 0) return out;
+  if (isDbConfigured()) {
+    const { candleDateSpans } = await import("@/lib/db/queries/candles");
+    const spans = await candleDateSpans(symbols);
+    const now = Date.now();
+    for (const [sym, sp] of spans) {
+      const first = Date.parse(`${sp.first}T00:00:00Z`);
+      const last = Date.parse(`${sp.last}T00:00:00Z`);
+      // Current (within 10 days) and at least ~6 weeks deep (≥ 20 closes).
+      if (now - last <= 10 * 86_400_000 && last - first >= 42 * 86_400_000)
+        out.add(sym.toUpperCase());
+    }
+  } else if (isDemoMode()) {
+    for (const sym of symbols)
+      if (demo.candles(sym, "6M").length >= CHART_MIN_BARS) out.add(sym);
+  }
+  return out;
+}
+
+/**
+ * Mizaan 2.0 image resolver (§7.1, m2Ws4): a chart, a matched photo or the
+ * drawn section art for every story (lib/news/image-resolver.ts). Flag off,
+ * or any failure: the stories pass through unchanged.
+ */
+async function withResolvedImages(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  if (!flag("m2Ws4")) return list;
+  try {
+    const symbols = [
+      ...new Set(
+        list
+          .map((l) => l.cluster.tickers[0]?.toUpperCase())
+          .filter((s): s is string => Boolean(s)),
+      ),
+    ];
+    const charted = await chartedSymbols(symbols);
+    return list.map((l) => {
+      const img = resolveImage(l.cluster, charted);
+      return {
+        ...l,
+        cluster: {
+          ...l.cluster,
+          imageUrl: img.src,
+          imageCredit: img.credit,
+          imageKind: img.kind,
+          imageAlt: img.alt,
+        },
+      };
+    });
+  } catch (err) {
+    console.error("[wire] image resolver failed; stored covers kept:", err);
+    return list;
+  }
+}
 
 /**
  * Every story without its own photo gets a filler from its section's pool
