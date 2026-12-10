@@ -13,3 +13,15 @@ test("quote page: 52-week range, What moved it and peers", async ({ page }) => {
   // A peer is never the company itself.
   await expect(peers.filter({ hasText: /^AAPL\b/ })).toHaveCount(0);
 });
+
+test("homepage calendar: economic releases with a reader-facing empty state (§8.5)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cal = page.locator("section[aria-labelledby='calendar-heading']");
+  await expect(cal).toContainText("Economic releases · next 7 days");
+  // Sample mode stores no release dates, so the empty state shows.
+  await expect(cal).toContainText(
+    /Official release dates coming soon|Rate decision|BLS|BEA/,
+  );
+});

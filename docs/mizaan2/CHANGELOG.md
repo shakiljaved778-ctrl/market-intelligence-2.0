@@ -212,3 +212,18 @@ Evidence: unit tests for the SEC parser, peers and "What moved it"; browser test
 ### Hidden
 
 Nothing hidden. Nothing removed.
+
+## Workstream 5 — part 2: economic calendar (same flag, `NEXT_PUBLIC_FLAG_M2_WS5`)
+
+| Spec | Change | Where |
+|---|---|---|
+| 8.5 | Official release and rate-decision dates from the agencies' own schedules: BLS (iCalendar), BEA (release schedule), Federal Reserve (FOMC calendar; the decision day at 2:00 pm New York, "and economic projections" where the Fed marks it) and ECB (monetary-policy decision days at 14:15 Frankfurt). Free, no keys, robots.txt checked. Fetched by the EOD job, the next 90 days kept in KV (the last good list survives a failed night) | `lib/providers/release-calendar.ts`, `lib/jobs/tasks.ts` |
+| 8.5 | "Economic releases · next 7 days" on `/data/calendar` and in the homepage Calendar block, grouped by Doha date, each with the agency's own time and Doha time and a link to the agency's schedule | `components/data/ReleaseList.tsx`, `app/data/calendar/page.tsx`, `HomeV2.tsx` |
+
+Evidence: parser tests written from the live formats (`lib/providers/release-calendar.test.ts`); the read-only probe on the runner, 10 Dec 2026: BLS 313 events parsed, FOMC 57, ECB 18, BEA 4; the next 14 days included the ECB decision on 17 Dec, the PPI on 15 Dec and the GDP third estimate on 23 Dec.
+
+Not included, with the reason:
+- Actual / forecast / prior values: forecasts need a licensed consensus feed; actual and prior values for the main series are on `/data/economy` (FRED).
+- Gulf agencies (Qatar PSA, Saudi GASTAT, UAE central bank): no machine-readable release calendar found; the page says so.
+
+Finnhub earnings and IPO calendars are unchanged.
