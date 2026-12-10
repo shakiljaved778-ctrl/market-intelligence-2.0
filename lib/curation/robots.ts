@@ -1,4 +1,5 @@
 import { swr } from "@/lib/cache/swr";
+import { feedTimeout } from "@/lib/curation/feed-timeout";
 
 /**
  * robots.txt honoured INSIDE the fetcher (§10) — not around it. Every ingest
@@ -15,7 +16,12 @@ interface RobotsRules {
 async function fetchRobots(origin: string): Promise<RobotsRules> {
   const { value } = await swr(`robots:${origin}`, 24 * 60 * 60, async () => {
     try {
-      const res = await fetch(`${origin}/robots.txt`, { cache: "no-store" });
+      // A robots.txt that never answers is treated as unreachable (fail-open,
+      // cached), within the same time limit as the feed itself.
+      const res = await fetch(`${origin}/robots.txt`, {
+        cache: "no-store",
+        ...feedTimeout(),
+      });
       if (!res.ok) return { disallow: [] };
       return parseRobots(await res.text());
     } catch {
