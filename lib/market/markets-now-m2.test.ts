@@ -215,3 +215,12 @@ describe("crypto top 10 by stored market cap", () => {
     expect(topCoins(items, rows, inputs, false)).toBe(rows);
   });
 });
+
+describe("market strip (m2 §6.7)", () => {
+  it("lists thirteen markets, each an existing Markets Now item", async () => {
+    const { STRIP_KEYS } = await import("@/content/market-strip");
+    const keys = new Set(MARKETS_NOW.flatMap((t) => t.items.map((i) => i.key)));
+    expect(STRIP_KEYS).toHaveLength(13);
+    for (const k of STRIP_KEYS) expect(keys.has(k), k).toBe(true);
+  });
+});

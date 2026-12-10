@@ -8,6 +8,7 @@ import { FundamentalsPanel } from "@/components/market/Fundamentals";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import { readCandles, readFundamentals } from "@/lib/market/read";
 import { getQuote, getSeries } from "@/lib/market/service";
+import { availableRanges } from "@/lib/market/ranges";
 import { priceHistory } from "@/lib/market/history";
 import { PriceHistory } from "@/components/market/PriceHistory";
 import { instrumentBySymbol } from "@/content/instruments";
@@ -204,6 +205,13 @@ export default async function QuotePage({ params }: Params) {
   // the stored five-year daily series.
   const series5y = await getSeries(sym, "5Y");
   const history = priceHistory(series5y.value ?? []);
+  // Mizaan 2.0 (§6.6): offer only the chart ranges with stored bars.
+  const chartRanges = flag("m2Ws3")
+    ? availableRanges(series5y.value ?? [], {
+        "1D": (await readCandles(sym, "1D")).length,
+        "5D": (await readCandles(sym, "5D")).length,
+      })
+    : undefined;
   const recap =
     candles.length >= 5
       ? instrumentRecap(
@@ -333,7 +341,7 @@ export default async function QuotePage({ params }: Params) {
           style={{ "--d": "80ms" } as React.CSSProperties}
         >
           <div className="card p-4">
-            <PriceChart symbol={sym} />
+            <PriceChart symbol={sym} ranges={chartRanges} />
           </div>
 
           <h2 className="text-text-mid mt-8 mb-2.5 text-[13px] font-medium">

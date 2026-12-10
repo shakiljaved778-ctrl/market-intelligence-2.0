@@ -20,14 +20,30 @@ interface CandlePoint {
  * overall direction. A range with nothing stored shows an empty state. Respects prefers-reduced-motion implicitly (no entrance
  * animation is used).
  */
-export function PriceChart({ symbol }: { symbol: string }) {
+export function PriceChart({
+  symbol,
+  ranges,
+}: {
+  symbol: string;
+  /**
+   * Mizaan 2.0 (§6.6): the ranges with stored data (lib/market/ranges.ts).
+   * Absent: every range is offered, as before.
+   */
+  ranges?: readonly Range[];
+}) {
+  const offered = ranges ?? RANGES;
   const containerRef = useRef<HTMLDivElement>(null);
-  const [range, setRange] = useState<Range>("1M");
+  const [range, setRange] = useState<Range>(
+    offered.includes("1M") ? "1M" : (offered[0] ?? "1M"),
+  );
   const [loading, setLoading] = useState(true);
   const [empty, setEmpty] = useState(false);
   const [stamp, setStamp] = useState<string | null>(null);
 
+  const nothingStored = offered.length === 0;
   useEffect(() => {
+    // No stored range (m2 §6.6): nothing to fetch or draw.
+    if (nothingStored) return;
     let disposed = false;
     let chart: IChartApi | null = null;
 
@@ -118,12 +134,19 @@ export function PriceChart({ symbol }: { symbol: string }) {
       disposed = true;
       chart?.remove();
     };
-  }, [symbol, range]);
+  }, [symbol, range, nothingStored]);
+
+  if (nothingStored)
+    return (
+      <p className="text-text-mid flex h-[320px] items-center justify-center px-6 text-center text-[13px]">
+        Price history for this instrument is coming soon.
+      </p>
+    );
 
   return (
     <div>
       <div role="group" aria-label="Chart range" className="mb-3 flex flex-wrap gap-1">
-        {RANGES.map((r) => (
+        {offered.map((r) => (
           <button
             key={r}
             type="button"
