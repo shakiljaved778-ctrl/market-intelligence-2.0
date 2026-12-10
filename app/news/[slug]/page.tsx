@@ -292,7 +292,7 @@ export default async function ClusterPage({ params }: Params) {
       {/* Cover hero. */}
       <figure className="mb-6">
         <div
-          className={`border-line bg-surface w-full overflow-hidden rounded-[14px] border ${flag("m2Ws4") ? "aspect-[16/9]" : "aspect-[16/6]"}`}
+          className={`border-line bg-surface w-full overflow-hidden rounded-[14px] border ${flag("m2Ws4") ? "aspect-[16/9] lg:max-w-[880px]" : "aspect-[16/6]"}`}
         >
           <CoverArt
             section={cluster.section}
@@ -343,7 +343,7 @@ export default async function ClusterPage({ params }: Params) {
       </Link>
 
       {/* Bold sans story headlines (owner decision, 2026-11-27). */}
-      <h1 className="text-ink mt-1 max-w-[24ch] font-sans text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+      <h1 className="story-title text-ink mt-1 max-w-[24ch] font-sans text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
         {cluster.title}
       </h1>
 

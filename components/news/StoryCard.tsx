@@ -111,10 +111,20 @@ export function StoryCard({
               explanation={explanation}
             />
           </div>
-          <h3 className="text-ink mt-1.5 line-clamp-2 font-sans text-[15px] leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline">
+          <h3 className="story-title text-ink mt-1.5 line-clamp-2 font-sans text-[15px] leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline">
             {cluster.title}
           </h3>
           {byline}
+          {/* Mizaan 2.0 §9.5: a time and source count on every card. */}
+          {flag("m2Ws6") ? (
+            <p className="mt-1 flex items-center gap-2 text-[11px]">
+              {sources}
+              <span aria-hidden className="text-ink-4">
+                ·
+              </span>
+              {time}
+            </p>
+          ) : null}
         </div>
       </Link>
     );
@@ -150,7 +160,7 @@ export function StoryCard({
           {time}
         </div>
         <Heading
-          className={`text-ink font-sans font-bold tracking-tight underline-offset-2 group-hover:underline ${
+          className={`story-title text-ink font-sans font-bold tracking-tight underline-offset-2 group-hover:underline ${
             isLead
               ? "text-2xl leading-tight sm:text-3xl"
               : "line-clamp-3 text-[18px] leading-snug"

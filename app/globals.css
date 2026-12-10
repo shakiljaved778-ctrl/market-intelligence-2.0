@@ -1223,3 +1223,89 @@ body {
     animation: none !important;
   }
 }
+
+/* ============================================================
+   Mizaan 2.0 Workstream 6 (NEXT_PUBLIC_FLAG_M2_WS6, data-m2="6").
+   The current look, with WCAG 2.2 AA fixes:
+   - small notes set in --ink-4 (2.4:1) use --ink-3 (≥ 4.6:1);
+   - a link inside running text is underlined, not told by colour alone.
+   ============================================================ */
+:root[data-m2="6"] .text-ink-4 {
+  color: var(--ink-3);
+}
+:root[data-m2="6"] p a.text-brand,
+:root[data-m2="6"] li a.text-brand:not([class*="whitespace"]) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+:root[data-m2="6"] :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   "Mizaan Pro" theme — a PROPOSAL (master prompt §9.1), shown only with
+   NEXT_PUBLIC_FLAG_M2_PRO (data-pro="1"). Same brand, logo and accents; it
+   changes the canvas to neutral greys (no warm cast), sets story headlines
+   in the serif, and applies the §9.2 scale: headlines 32 / 24 / 18 px,
+   meta 13 px (article body is already 17 px). Light and dark.
+   ============================================================ */
+:root[data-pro="1"] {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #eff0f2;
+  --hairline: #e1e3e7;
+  --hairline-strong: #c9cdd4;
+  --ink: #0f1114;
+  --ink-2: #353a42;
+  --ink-3: #5a606a; /* 6.1:1 on --bg */
+  --ink-4: #8a9099;
+}
+:root[data-pro="1"][data-theme="dark"] {
+  --bg: #0c0d0f;
+  --surface: #141619;
+  --surface-2: #1b1e22;
+  --hairline: #272b31;
+  --hairline-strong: #343a42;
+  --ink: #eef0f2;
+  --ink-2: #b9bec6;
+  --ink-3: #8f96a0;
+  --ink-4: #646b75;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-pro="1"]:not([data-theme="light"]) {
+    --bg: #0c0d0f;
+    --surface: #141619;
+    --surface-2: #1b1e22;
+    --hairline: #272b31;
+    --hairline-strong: #343a42;
+    --ink: #eef0f2;
+    --ink-2: #b9bec6;
+    --ink-3: #8f96a0;
+    --ink-4: #646b75;
+  }
+}
+:root[data-pro="1"] .story-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-pro="1"] h3.story-title,
+:root[data-pro="1"] h2.story-title {
+  font-size: 18px;
+  line-height: 1.3;
+}
+:root[data-pro="1"] h1.story-title,
+:root[data-pro="1"] .story-title.text-2xl {
+  font-size: 32px;
+  line-height: 1.15;
+}
+:root[data-pro="1"] h1.story-title {
+  max-width: 30ch;
+}
+:root[data-pro="1"] main h2.t-h3 {
+  font-size: 24px;
+}
+:root[data-pro="1"] .t-micro {
+  font-size: 13px;
+}
