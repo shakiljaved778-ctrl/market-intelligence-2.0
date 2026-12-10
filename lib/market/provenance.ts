@@ -1,3 +1,5 @@
+import { flag } from "@/lib/flags";
+
 /**
  * Provenance of a price (trust invariant): every figure states WHERE it came
  * from and WHEN, and how delayed it is. This module turns the fields a stored
@@ -19,6 +21,8 @@ export interface StampInput {
   cadence?: string | null;
   /** True only under DEMO_MODE. */
   demo?: boolean;
+  /** IANA zone of the listing exchange, when known (Mizaan 2.0, 6.2). */
+  exchangeTz?: string | null;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -120,6 +124,7 @@ function qualifier(s: StampInput): string | null {
 export function stampText(s: StampInput, withYear = false): string | null {
   if (s.demo) return "Demo data — not market data";
   if (!s.source || !s.asOf) return null;
+  if (flag("m2Ws1")) return stampTextM2(s);
   const parts = [sourceLabel(s.source)];
   const when = formatAsOf(s.asOf, withYear);
   if (when) parts.push(when);
@@ -157,4 +162,78 @@ export function compactStamp(s: StampInput): string | null {
     .replace(/ \(.*\)$/, "");
   const when = formatAsOf(s.asOf);
   return when ? `${label} ${when}` : label;
+}
+
+// ---------------------------------------------------------------------------
+// Mizaan 2.0 timestamp model (master prompt 6.2, defect #8). Always the year;
+// a last close is stated as "Prior close" in the exchange's own time with the
+// Doha time beside it, so "00:00 AST · close" no longer sits next to "Before
+// the open".
+
+const CITY: Record<string, string> = {
+  "America/New_York": "New York",
+  "Europe/London": "London",
+  "Europe/Berlin": "Frankfurt",
+  "Asia/Tokyo": "Tokyo",
+  "Asia/Hong_Kong": "Hong Kong",
+  "Asia/Qatar": "Doha",
+  "Asia/Riyadh": "Riyadh",
+  "Asia/Dubai": "Dubai",
+};
+
+function zoned(tz: string) {
+  return {
+    date: new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
+    time: new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }),
+  };
+}
+
+/** True when the instant is the 16:00 New York close (US listings). */
+function isUsClose(d: Date): boolean {
+  return zoned("America/New_York").time.format(d) === "16:00";
+}
+
+/**
+ * "Prior close · 9 Dec 2026, 16:00 New York (00:00 Doha)" for a last close;
+ * "10 Dec 2026, 09:40 Doha" for a timestamped value; "8 Dec 2026" for a daily
+ * observation. Provider first, cadence or delay last.
+ */
+export function stampTextM2(s: StampInput): string | null {
+  if (s.demo) return "Demo data — not market data";
+  if (!s.source || !s.asOf) return null;
+  const parts = [sourceLabel(s.source)];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s.asOf)) {
+    const when = formatAsOf(s.asOf, true);
+    if (when) parts.push(when);
+  } else {
+    const d = new Date(s.asOf);
+    if (Number.isNaN(d.getTime())) return null;
+    const doha = zoned("Asia/Qatar");
+    const dohaTime = doha.time.format(d);
+    const tz =
+      s.exchangeTz ?? (s.status === "eod" && isUsClose(d) ? "America/New_York" : null);
+    if (s.status === "eod" && tz && tz !== "Asia/Qatar") {
+      const z = zoned(tz);
+      parts.push(
+        `Prior close · ${z.date.format(d)}, ${z.time.format(d)} ${CITY[tz] ?? tz} (${dohaTime} Doha)`,
+      );
+    } else {
+      parts.push(
+        `${s.status === "eod" ? "Close · " : ""}${doha.date.format(d)}, ${dohaTime} Doha`,
+      );
+    }
+  }
+  const q = s.cadence ?? (s.status === "eod" ? null : delayLabel(s.delayMinutes ?? 0));
+  if (q) parts.push(q);
+  return parts.join(" · ");
 }

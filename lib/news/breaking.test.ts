@@ -118,4 +118,28 @@ describe("breaking banner", () => {
     expect(statedUsdBillions("USD 3 billion sukuk")).toBe(3);
     expect(statedUsdBillions("QR 5 billion bond")).toBeNull();
   });
+
+  it("Mizaan 2.0: holds a move that contradicts a recent story, and names its source (#2)", () => {
+    const wire = [c({ title: "Oil Prices Decline for 5th Consecutive Day" })];
+    const moves = [
+      {
+        label: "Brent crude",
+        changePct: 6.48,
+        asOf: "2026-11-29",
+        href: "/markets",
+        maxAgeHours: 96,
+        source: "FRED (EIA)",
+      },
+    ];
+    expect(breakingItem(wire, { now: NOW, moves })?.kind).toBe("oil");
+    expect(breakingItem(wire, { now: NOW, moves })?.source).toBe("FRED (EIA)");
+    expect(
+      breakingItem(wire, { now: NOW, moves, holdContradictions: true }),
+    ).toBeNull();
+    // A story in the same direction does not hold it.
+    const agree = [c({ title: "Oil prices jump on supply cut" })];
+    expect(
+      breakingItem(agree, { now: NOW, moves, holdContradictions: true })?.kind,
+    ).toBe("oil");
+  });
 });

@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import { MARKETS_NOW, type NowItem, type NowTab } from "@/content/markets-now";
 import { GCC_PEGS } from "@/content/gcc-pegs";
 import { QAR_PER_USD, pegReviewedOn, type DisplayCurrency } from "@/lib/currency/peg";
@@ -363,10 +364,12 @@ export function buildMarketsNow(
         stateLabel: info.label,
       };
     }),
-    rows: t.items.map((i) => {
-      const row = buildRow(i, inputs, currency, now);
-      return opts.trust ? withTrust(row, i, now) : row;
-    }),
+    rows: t.items
+      .map((i) => {
+        const row = buildRow(i, inputs, currency, now);
+        return opts.trust ? withTrust(row, i, now) : row;
+      })
+      .flatMap((r) => (flag("m2Ws1") ? readerRow(r) : [r])),
   }));
 }
 
@@ -395,4 +398,17 @@ export function nowSymbols(tabs: readonly NowTab[] = MARKETS_NOW): {
       if (i.source.kind === "series") series.push(i.source.id);
     }
   return { quotes, series };
+}
+
+/**
+ * Mizaan 2.0 (#10, N5): no internal wording on a public tab. A Gulf index
+ * with no licensed feed reads "GCC index data coming soon"; any other row with
+ * no source is hidden (logged in docs/mizaan2/CHANGELOG.md) until a source is
+ * added. PURE apart from the build-time flag read by the caller.
+ */
+export function readerRow(r: NowRow): NowRow[] {
+  if (r.value !== null || !r.gap) return [r];
+  if (/licensed exchange feed/i.test(r.gap))
+    return [{ ...r, gap: "GCC index data coming soon" }];
+  return [];
 }

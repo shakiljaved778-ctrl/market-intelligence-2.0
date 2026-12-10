@@ -12,7 +12,7 @@ const SANDBOX_CHROMIUM = "/opt/pw-browsers/chromium";
 export default defineConfig({
   testDir: "./e2e",
   // The v3 suite needs a build with every v3 flag on (playwright.v3.config.ts).
-  testIgnore: ["v3/**"],
+  testIgnore: ["v3/**", "m2/**"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

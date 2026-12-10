@@ -7,7 +7,7 @@ import {
   type SectorRail,
 } from "@/content/home-rails";
 import { maxAgeHours } from "@/lib/curation/freshness";
-import { visibleSections } from "@/lib/curation/section";
+import { isFinancialSection, visibleSections } from "@/lib/curation/section";
 import {
   geoTags,
   logDeviations,
@@ -100,7 +100,11 @@ export function buildHomeV2(
   // v3 L7 (contentV3): sport fills the Sports rail only — it does not count
   // towards the regional finance mix or fill the region rails.
   const financeMix = flag("contentV3");
-  const mixable = (c: WireCluster) => !financeMix || c.section !== "sports";
+  // Mizaan 2.0 (#4, #19; 5.2): finance blocks never show sport, science,
+  // culture or lifestyle — those keep their own sections and rails.
+  const m2 = flag("m2Ws1");
+  const mixable = (c: WireCluster) =>
+    m2 ? isFinancialSection(c.section) : !financeMix || c.section !== "sports";
   const used = new Set<string>();
   const fresh = (c: WireCluster) => !used.has(c.slug);
   const take = (list: WireCluster[]) => {
@@ -119,6 +123,7 @@ export function buildHomeV2(
     movers: opts.movers,
     exclude: new Set(pick ? [pick.cluster.slug] : []),
     config: opts.wallStreetConfig ?? WALL_STREET_CONFIG,
+    checkLabels: flag("m2Ws1"),
   });
   take(wallStreet.map((p) => p.cluster));
 
@@ -167,8 +172,19 @@ export function buildHomeV2(
     ),
   })).filter((r) => r.stories.length > 0);
 
+  // Mizaan 2.0 (#5): a government decision about athletes (entry bans,
+  // sanctions, visas) is not sport.
+  const sportsPolitics = (c: WireCluster) =>
+    flag("m2Ws1") &&
+    /\b(refus\w*|ban(s|ned)?|sanction\w*|visas?|government|minist\w*|diplomat\w*|admit)\b/i.test(
+      `${c.sourceTitle ?? c.title} ${c.dek ?? ""}`,
+    );
   const sportsPool = pool.filter(
-    (c) => fresh(c) && c.section === "sports" && sectionWindow("sports")(c),
+    (c) =>
+      fresh(c) &&
+      c.section === "sports" &&
+      sectionWindow("sports")(c) &&
+      !sportsPolitics(c),
   );
   const sports = take(
     [
@@ -180,6 +196,8 @@ export function buildHomeV2(
   const trending = take(
     day
       .filter(fresh)
+      // Mizaan 2.0 (#18): routine notices and non-finance items do not trend.
+      .filter((c) => !m2 || (isFinancialSection(c.section) && !isRoutineNotice(c)))
       .sort(
         (a, b) =>
           b.sourceCount - a.sourceCount || b.importanceScore - a.importanceScore,
@@ -199,4 +217,11 @@ export function buildHomeV2(
     sports,
     trending,
   };
+}
+
+/** Routine notices (auction results, letters, statements): not "trending". PURE. */
+const ROUTINE =
+  /\b(auction results?|full auction|cut-?off|letter from|speech by|remarks by|minutes of|statement on|weekly (bulletin|report)|press release no|notification|circular)\b/i;
+export function isRoutineNotice(c: WireCluster): boolean {
+  return ROUTINE.test(c.sourceTitle ?? c.title);
 }

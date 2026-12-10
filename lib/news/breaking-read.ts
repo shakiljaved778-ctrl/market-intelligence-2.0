@@ -3,6 +3,7 @@ import { readSeries } from "@/lib/economy/read";
 import { getQuotes } from "@/lib/market/service";
 import { breakingItem, type BreakingItem, type MarketMove } from "@/lib/news/breaking";
 import type { WireCluster } from "@/lib/news/read";
+import { flag } from "@/lib/flags";
 
 /** The banner's inputs (editor-flagged live stories, stored market moves) and its item. */
 export async function readBreaking(
@@ -33,6 +34,7 @@ export async function readBreaking(
           asOf: q.asOf,
           href: "/markets",
           maxAgeHours: 12,
+          ...(q.source ? { source: q.source } : {}),
         });
     }
     const obs = brent?.observations ?? [];
@@ -45,9 +47,15 @@ export async function readBreaking(
         asOf: last.date,
         href: "/markets",
         maxAgeHours: 96,
+        source: "FRED (EIA)",
       });
   } catch (err) {
     console.error("[breaking] market read failed:", err);
   }
-  return breakingItem(clusters, { now, liveSlugs, moves });
+  return breakingItem(clusters, {
+    now,
+    liveSlugs,
+    moves,
+    holdContradictions: flag("m2Ws1"),
+  });
 }

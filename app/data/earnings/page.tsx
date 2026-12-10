@@ -46,7 +46,9 @@ export default async function EarningsPage() {
           <NoData>
             {cal?.results
               ? "No covered company reported in the last week."
-              : "Results appear here once the data job has stored them."}
+              : flag("m2Ws1")
+                ? "Results coming soon."
+                : "Results appear here once the data job has stored them."}
           </NoData>
         ) : (
           <div className="border-hairline overflow-x-auto rounded-[8px] border">
@@ -100,7 +102,9 @@ export default async function EarningsPage() {
           <NoData>
             {cal
               ? "No covered company reports in the next 14 days."
-              : "Upcoming reports appear here once the data job has stored them."}
+              : flag("m2Ws1")
+                ? "Upcoming reports coming soon."
+                : "Upcoming reports appear here once the data job has stored them."}
           </NoData>
         ) : (
           <div className="border-hairline overflow-x-auto rounded-[8px] border">

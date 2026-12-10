@@ -46,6 +46,14 @@ const DOHA_DAY = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
 });
+// Mizaan 2.0 (#8): the hero date carries the year.
+const DOHA_DAY_YEAR = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Qatar",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 
 const dateLabel = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -193,7 +201,9 @@ export async function HomeV2({
       <div className="mb-5 flex items-baseline justify-between">
         <p className="t-micro text-ink-3 inline-flex items-center gap-2">
           <span className="live-dot inline-block align-middle" aria-hidden />
-          <span data-volatile>{DOHA_DAY.format(now)}</span>
+          <span data-volatile>
+            {(flag("m2Ws1") ? DOHA_DAY_YEAR : DOHA_DAY).format(now)}
+          </span>
         </p>
         <Link href="/news" className="text-brand text-[12px] whitespace-nowrap">
           The wire <span aria-hidden>→</span>
@@ -205,7 +215,8 @@ export async function HomeV2({
       <LiveTicker
         items={live}
         now={now}
-        loop={!trust || live.length >= LIVE_MIN_LOOP}
+        // Mizaan 2.0 (#1): one list, scrolled sideways — no duplicated track.
+        loop={!flag("m2Ws1") && (!trust || live.length >= LIVE_MIN_LOOP)}
       />
 
       {/* Lead: the Mizaan Original, then Wall Street (outside the content mix) */}
@@ -419,8 +430,9 @@ export async function HomeV2({
                 </p>
               ) : (
                 <p className="text-ink-3 text-[13px]">
-                  The earnings and IPO calendars appear here once the data job has
-                  stored them.
+                  {flag("m2Ws1")
+                    ? "Earnings and IPO dates coming soon."
+                    : "The earnings and IPO calendars appear here once the data job has stored them."}
                 </p>
               )
             ) : (
@@ -447,8 +459,9 @@ export async function HomeV2({
               {calendar
                 ? `US listings · Source Finnhub · fetched ${formatAsOf(calendar.fetchedAt)}. `
                 : ""}
-              Economic data releases and GCC IPOs need a licensed calendar Mizaan does
-              not have yet.
+              {flag("m2Ws1")
+                ? "Economic releases and GCC IPO dates coming soon."
+                : "Economic data releases and GCC IPOs need a licensed calendar Mizaan does not have yet."}
             </p>
           </section>
         )}

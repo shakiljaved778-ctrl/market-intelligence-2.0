@@ -35,7 +35,9 @@ export default async function IposPage() {
           <NoData>
             {cal
               ? "No US IPOs in the past week or the month ahead."
-              : "IPOs appear here once the data job has stored them."}
+              : flag("m2Ws1")
+                ? "IPO dates coming soon."
+                : "IPOs appear here once the data job has stored them."}
           </NoData>
         ) : (
           <div className="border-hairline overflow-x-auto rounded-[8px] border">

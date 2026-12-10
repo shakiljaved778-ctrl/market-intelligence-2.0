@@ -26,7 +26,9 @@
     "check:colors": "node scripts/check-colors.mjs",
     "check:fixtures": "node scripts/check-fixture-imports.mjs",
     "dev:demo": "DEMO_MODE=1 next dev",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "build:m2": "DEMO_MODE=1 NEXT_PUBLIC_FLAG_M2_WS1=1 next build",
+    "test:e2e:m2": "playwright test --config playwright.m2.config.ts"
   },
   "dependencies": {
     "@xenova/transformers": "2.17.2",
