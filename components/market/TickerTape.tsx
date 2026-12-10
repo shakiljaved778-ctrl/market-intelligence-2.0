@@ -11,6 +11,7 @@ import { sessionFor, type SessionState } from "@/lib/format/session";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import type { DisplayCurrency } from "@/lib/currency/peg";
 import { formatMoney } from "@/lib/format/currency";
+import { MarketStrip } from "@/components/market/MarketStrip";
 
 /**
  * Market tape — a smooth CSS marquee of the instruments Mizaan holds a REAL
@@ -155,6 +156,8 @@ function Item({ item, now }: { item: TapeItem; now?: Date }) {
 
 export async function TickerTape() {
   const currency = await getDisplayCurrency();
+  // Mizaan 2.0 (§6.7): the fixed thirteen-market strip replaces the tape.
+  if (flag("m2Ws3")) return <MarketStrip currency={currency} />;
   const items = await tapeItems(currency);
   if (items.length === 0) return null;
   // v3 Phase 6 B2 (homeV3): session dots and the reader's watchlist first.

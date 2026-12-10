@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MarketsNowTabs } from "@/components/market/MarketsNowTabs";
 import { marketsNowTabs } from "@/content/markets-now-m2";
-import type { DisplayCurrency } from "@/lib/currency/peg";
+import { QAR_PER_USD, type DisplayCurrency } from "@/lib/currency/peg";
 import { buildMarketsNow, lastUpdated } from "@/lib/market/markets-now";
 import { readMarketsNowInputs } from "@/lib/market/markets-now-read";
 import { flag } from "@/lib/flags";
@@ -53,6 +53,13 @@ export async function MarketsNow({ currency }: { currency: DisplayCurrency }) {
         </p>
       </div>
       <MarketsNowTabs tabs={tabs} />
+      {currency === "QAR" && flag("m2Ws3") ? (
+        <p className="text-ink-3 mt-2 text-[11px]">
+          QAR at {QAR_PER_USD} peg: US-dollar prices are shown in Qatari riyals at the
+          official peg. Yields, spreads, index levels and exchange rates are not
+          converted.
+        </p>
+      ) : null}
       {trust ? (
         <p className="text-ink-4 mt-2 text-[11px]">
           Rows marked &ldquo;ETF proxy&rdquo; show the price of a US-listed fund that

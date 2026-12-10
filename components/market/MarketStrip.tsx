@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { ChangePill } from "@/components/market/ChangePill";
+import { QAR_PER_USD, type DisplayCurrency } from "@/lib/currency/peg";
+import { buildRow } from "@/lib/market/markets-now";
+import { itemsByKey, readMarketsNowInputs } from "@/lib/market/markets-now-read";
+import { quoteOf, quoteStamp } from "@/lib/market/quote-shape";
+import { STRIP_KEYS } from "@/content/market-strip";
+
+/**
+ * Mizaan 2.0 market strip (master prompt §6.7, NEXT_PUBLIC_FLAG_M2_WS3): the
+ * same thirteen markets on every page, in a fixed order, read from stored
+ * values only. A static row that scrolls sideways on a phone (no marquee), so
+ * every figure can be read and compared. Each value carries its state,
+ * provider and date (§6.1); a fund is named as the market it tracks with
+ * "via <fund>", a country fund by its country. A market with no current
+ * stored value is left out (never a placeholder number); with none at all the
+ * strip does not render.
+ */
+
+export async function MarketStrip({ currency }: { currency: DisplayCurrency }) {
+  const items = itemsByKey([...STRIP_KEYS]);
+  const inputs = await readMarketsNowInputs(items);
+  const now = Date.now();
+  const cells = items.map((item) => ({
+    item,
+    row: buildRow(item, inputs, currency, now),
+    stamp: quoteStamp(quoteOf(item, inputs, now)),
+  }));
+  const shown = cells.filter((c) => c.row.value !== null);
+  if (shown.length === 0) return null;
+  return (
+    <div className="border-hairline bg-surface/80 border-b backdrop-blur">
+      <nav
+        aria-label="Market strip: latest stored prices"
+        className="flex overflow-x-auto [scrollbar-width:none]"
+      >
+        {currency === "QAR" ? (
+          // First, so a phone sees it without scrolling (§6.8).
+          <span className="text-ink-3 border-hairline flex shrink-0 items-center border-r px-3 text-[10px]">
+            QAR at {QAR_PER_USD} peg
+          </span>
+        ) : null}
+        {shown.map(({ item, row, stamp }) => (
+          <Link
+            key={item.key}
+            href="/markets"
+            className="border-hairline flex shrink-0 flex-col justify-center border-r px-3 py-1.5"
+            title={stamp ?? undefined}
+          >
+            <span className="flex items-baseline gap-2">
+              <span className="text-ink-2 text-[11px] font-medium">
+                {item.label}
+                {item.proxy ? (
+                  <span className="text-ink-3 font-normal"> via {item.proxy}</span>
+                ) : null}
+              </span>
+              <span className="tnum text-ink text-[12px]">{row.value}</span>
+              <ChangePill pct={row.changePct} className="text-[11px]" />
+            </span>
+            {stamp ? <span className="text-ink-3 text-[10px]">{stamp}</span> : null}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

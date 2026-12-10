@@ -127,3 +127,25 @@ Nasdaq Composite, VIX, CAC 40 (now "France"), Euro Stoxx 50, Shanghai Composite 
 ### Hidden
 
 Nothing new hidden.
+
+## Workstream 3 — data truth layer, part 2 (same flag, `NEXT_PUBLIC_FLAG_M2_WS3`)
+
+| Spec | Change | Where |
+|---|---|---|
+| 6.1 | One quote shape (`M2Quote`: symbol, name, value, change, changePct, currency, provider, asOfUtc, exchangeTz, state, delayMinutes, proxyOf) built from every source kind: stored quote, FRED series, ECB fixing, official peg, licensed Gulf index. States: live, delayed, prior_close, eod, fixing, peg | `lib/market/quote-shape.ts` |
+| 6.2 | A compact stamp from that shape, always with the year: "Prior close · Finnhub · 9 Dec 2026" (a close dated in its own market), "Delayed 15 min · Finnhub · 10 Dec 2026, 17:58 Doha", "Official peg · Qatar Central Bank" | same (`quoteStamp`) |
+| 6.7 | The market strip under the header (sticky, as the tape was): S&P 500, Nasdaq 100, Dow, UK, Germany, Japan, Brent, WTI, gold, Bitcoin, US 10-yr, EUR/USD, USD/QAR — fixed order, no marquee, scrolls sideways on a phone, each value with its state and provider. The FTSE 100, DAX and Nikkei 225 levels have no free source, so those three markets are shown via their MSCI country funds and named by country. A market with no current value is left out | `content/market-strip.ts`, `components/market/MarketStrip.tsx`, `TickerTape.tsx` |
+| 6.8 | "QAR at 3.64 peg" beside the currency switch (wide screens), at the start of the strip, and under Markets Now when QAR is chosen | `CurrencyToggle.tsx`, `MarketStrip.tsx`, `MarketsNow.tsx` |
+| 6.6 | Quote page charts offer only ranges with stored bars (1D/5D need intraday bars; a daily range needs history over 80% of its span). With none, the chart says "Price history for this instrument is coming soon." | `lib/market/ranges.ts`, `PriceChart.tsx`, quote page |
+
+Screenshots (sample data): `docs/mizaan2/ws3/strip-desktop.jpg`, `docs/mizaan2/ws3/strip-mobile-qar.jpg`.
+
+Not changed: the moving tape (`TickerTape`) and the index board stay as they are with the flag off; other widgets keep their own formatting and move to `M2Quote` as they are touched.
+
+### Hidden (restored by unsetting `NEXT_PUBLIC_FLAG_M2_WS3`)
+
+| Element | Reason |
+|---|---|
+| The moving market tape (replaced by the fixed strip) | 6.7: a fixed thirteen-market strip with a state on every value |
+| Market strip entries with no current stored value | Never a placeholder number; each returns when its value is stored |
+| Chart range buttons with no stored bars | 6.6 |
