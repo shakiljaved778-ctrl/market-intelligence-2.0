@@ -8,6 +8,8 @@ import { flag } from "@/lib/flags";
 import { readCalendars } from "@/lib/market/calendar";
 import { formatAsOf } from "@/lib/market/provenance";
 import { pageMeta } from "@/lib/seo";
+import { ReleaseList } from "@/components/data/ReleaseList";
+import { readReleases } from "@/lib/providers/release-calendar";
 
 export const metadata = pageMeta(
   "/data/calendar",
@@ -32,6 +34,7 @@ export default async function DataCalendarPage({
   const kind = sp.kind === "earnings" || sp.kind === "ipo" ? sp.kind : null;
   const now = Date.now();
   const cal = await readCalendars(now).catch(() => null);
+  const releases = flag("m2Ws5") ? await readReleases().catch(() => null) : undefined;
   const events = calendarEvents(cal, new Date(now).toISOString().slice(0, 10)).filter(
     (e) => !kind || e.kind === kind,
   );
@@ -64,6 +67,25 @@ export default async function DataCalendarPage({
           Add to calendar (.ics)
         </a>
       </div>
+      {/* Mizaan 2.0 (§8.5): official release and rate-decision dates. */}
+      {releases !== undefined ? (
+        <DataBlock
+          id="cal-releases"
+          title="Economic releases · next 7 days"
+          note={
+            releases
+              ? `BLS, BEA, Federal Reserve and ECB schedules · checked ${formatAsOf(releases.fetchedAt) ?? ""}`
+              : undefined
+          }
+        >
+          <ReleaseList stored={releases} now={now} />
+          <p className="text-ink-3 mt-3 text-[11px]">
+            Dates and times from each agency&rsquo;s own published schedule. Gulf
+            statistics offices (Qatar PSA, Saudi GASTAT, the UAE central bank) do not
+            publish a machine-readable calendar yet.
+          </p>
+        </DataBlock>
+      ) : null}
       <DataBlock
         id="cal-list"
         title="Coming up"

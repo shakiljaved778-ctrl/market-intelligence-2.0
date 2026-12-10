@@ -15,6 +15,8 @@ on:
       - "lib/jobs/tracked.ts"
       - "lib/providers/sec-xbrl.ts"
       - "scripts/m2-sec-probe.ts"
+      - "lib/providers/release-calendar.ts"
+      - "scripts/m2-calendar-probe.ts"
   workflow_dispatch:
 
 concurrency:
@@ -41,3 +43,5 @@ jobs:
         run: pnpm tsx scripts/m2-data-status.ts
       - name: SEC facts probe (read-only)
         run: pnpm tsx scripts/m2-sec-probe.ts
+      - name: Release calendar probe (read-only)
+        run: pnpm tsx scripts/m2-calendar-probe.ts

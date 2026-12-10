@@ -23,6 +23,8 @@ import { formatAsOf } from "@/lib/market/provenance";
 import { readBreaking } from "@/lib/news/breaking-read";
 import { pickFeatured } from "@/lib/news/featured";
 import { buildHomeV2 } from "@/lib/news/home-v2";
+import { ReleaseList } from "@/components/data/ReleaseList";
+import { readReleases } from "@/lib/providers/release-calendar";
 import { mixFor } from "@/lib/news/region-pref";
 import { getRegionPref } from "@/lib/news/region-pref-server";
 import { RegionSwitcher } from "@/components/home/RegionSwitcher";
@@ -171,11 +173,13 @@ export async function HomeV2({
   const now = new Date();
   const t = now.getTime();
   const pick = pickFeatured(clusters);
-  const [breaking, original, calendar, universe] = await Promise.all([
+  const [breaking, original, calendar, universe, releases] = await Promise.all([
     readBreaking(clusters, t),
     readLatestOriginal(t),
     readCalendars(t).catch(() => null),
     readUniverse().catch(() => []),
+    // Mizaan 2.0 (§8.5): official release dates, stored by the EOD job.
+    flag("m2Ws5") ? readReleases().catch(() => null) : Promise.resolve(undefined),
   ]);
   // Current moves only: an older quote's change is not today's move.
   const quotes = universe.map((r) => ({ ...r, asOf: r.quote.asOf }));
@@ -501,6 +505,14 @@ export async function HomeV2({
               href="/briefing/outlook"
               link="Week ahead"
             />
+            {releases !== undefined ? (
+              <div className="mb-4">
+                <p className="t-micro text-ink-3 mb-2">
+                  Economic releases · next 7 days
+                </p>
+                <ReleaseList stored={releases} now={t} limit={6} />
+              </div>
+            ) : null}
             {earnings.length === 0 && ipos.length === 0 ? (
               trust && calendar ? (
                 <p className="text-ink-3 text-[13px]">
