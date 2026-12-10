@@ -15,7 +15,7 @@ Evidence screenshots (production, 1366 px wide, top of each page) are in
 | Charts | lightweight-charts 4.2.3 (price), Recharts 2.15 (macro). **No Chart.js** — reuse these two (master prompt 6.6) |
 | AI | Groq only (`lib/providers/groq*.ts`), scheduled jobs only, cached |
 | Email | Resend over HTTP (`lib/newsletter.ts`, `lib/briefing.ts`, `lib/health-alert.ts`, `lib/contact.ts`) |
-| Analytics | **None in the repo** (no Vercel Analytics, Plausible, GA or PostHog) |
+| Analytics | **None wired.** `.env.example` reserves `NEXT_PUBLIC_GA_ID` and `NEXT_PUBLIC_CLARITY_ID`, but no code reads them |
 | Hosting | Vercel Hobby (one daily cron) + GitHub Actions for all intraday work |
 | Tests | Vitest: 130 files / 740 tests. Playwright: `e2e/smoke.spec.ts` (9), `e2e/v3/` (28), visual workflow; Lighthouse CI on PRs |
 
@@ -97,7 +97,7 @@ would duplicate it. Proposal: backfill into `candles_daily` instead.
   - Off in production: all ten v3 flags (no watchlist, region switcher, breadcrumbs or "How this was made" on the live pages).
   - Mizaan 2.0 adds its own flags alongside these.
 - **Tests:** see §1. CI runs verify, e2e-smoke, e2e-v3 and Lighthouse budgets.
-- **Analytics:** none. Workstream 7.10 asks to "use the analytics tool already in the repo"; there is none, so the owner has to choose one.
+- **Analytics:** GA4 and Clarity IDs are reserved in `.env.example` but not used anywhere. Workstream 7.10 can wire GA4 (free) once the owner provides the ID and approves a consent banner.
 - **Newsletter:** Resend, double opt-in (`/api/newsletter/confirm`).
 
 ## 7. Defects from the 10 Dec audit
