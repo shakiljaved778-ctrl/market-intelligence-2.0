@@ -1,7 +1,8 @@
 import { isGccRegion } from "@/lib/curation/region";
 import { MIX_CONFIG, type MixConfig } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
-import { conflictingHeadline } from "@/lib/news/contradiction";
+import { conflictingHeadline, contradicts } from "@/lib/news/contradiction";
+import { BREAKING_MIN } from "@/lib/news/materiality";
 
 /**
  * Breaking / Developing banner (global repositioning §5.3). PURE and
@@ -159,4 +160,51 @@ export function breakingItem(
       at: deal.eventTime,
     };
   return null;
+}
+
+/**
+ * Mizaan 2.0 Breaking (5.2), PURE: the most material fresh story with
+ * materiality ≥ BREAKING_MIN, two or more independent sources and a
+ * confirming move — a linked instrument moved at least 0.5% (stored no earlier
+ * than two hours before the story) and not against the story's direction. A
+ * market move with no story behind it is no longer Breaking on its own.
+ */
+export function breakingStoryM2(
+  wire: readonly WireCluster[],
+  opts: {
+    now: number;
+    moves: ReadonlyMap<string, { changePct: number; asOf: string }>;
+    score: (c: WireCluster) => number;
+    maxAgeHours?: number;
+  },
+): BreakingItem | null {
+  const maxAge = opts.maxAgeHours ?? 12;
+  const confirms = (c: WireCluster) =>
+    (c.tickers ?? []).some((t) => {
+      const m = opts.moves.get(t);
+      if (!m || Math.abs(m.changePct) < 0.5) return false;
+      const at = Date.parse(m.asOf);
+      const ev = Date.parse(c.eventTime);
+      if (!Number.isFinite(at) || !Number.isFinite(ev) || at < ev - 2 * 3_600_000)
+        return false;
+      return !contradicts(c.sourceTitle ?? c.title, m.changePct);
+    });
+  const hits = wire
+    .filter((c) => {
+      const a = ageH(c.eventTime, opts.now);
+      return a >= -1 && a <= maxAge && (c.sourceCount ?? 0) >= 2;
+    })
+    .map((c) => ({ c, s: opts.score(c) }))
+    .filter((x) => x.s >= BREAKING_MIN && confirms(x.c))
+    .sort((a, b) => b.s - a.s);
+  const best = hits[0]?.c;
+  return best
+    ? {
+        kind: "deal",
+        label: "Breaking",
+        text: best.title,
+        href: `/news/${best.slug}`,
+        at: best.eventTime,
+      }
+    : null;
 }

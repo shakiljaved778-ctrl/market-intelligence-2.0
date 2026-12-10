@@ -12,6 +12,7 @@ import { defineConfig, devices } from "@playwright/test";
 export const M2_FLAGS: Record<string, string> = {
   DEMO_MODE: "1",
   NEXT_PUBLIC_FLAG_M2_WS1: "1",
+  NEXT_PUBLIC_FLAG_M2_WS2: "1",
   NEXT_PUBLIC_FLAG_M2_WS3: "1",
 };
 

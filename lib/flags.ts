@@ -24,6 +24,7 @@ export type FlagName =
   | "seoV3"
   | "distV3"
   | "m2Ws1"
+  | "m2Ws2"
   | "m2Ws3";
 
 function on(value: string | undefined): boolean {
@@ -124,6 +125,12 @@ export function flag(name: FlagName): boolean {
       // tickers that need an entity match, the AI-text validator. OFF unless
       // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS1);
+    case "m2Ws2":
+      // Mizaan 2.0 Workstream 2, editorial engine: materiality score and its
+      // gates (top stories, lead, breaking), GCC aliases, same-event merge,
+      // claim checks on AI text and story tiers. OFF unless "1"; unset and
+      // redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS2);
     case "m2Ws3":
       // Mizaan 2.0 Workstream 3, data truth layer: every Markets tab filled
       // from the existing providers (labelled ETF proxies, FRED rates and

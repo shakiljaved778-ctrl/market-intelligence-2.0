@@ -57,6 +57,44 @@ Not changed in part 2: #21 (labels already present), #28 (article pages show one
 | Wall Street block stories whose label rule fails | No confident label (5.3) |
 | Tickers on stories that only name an ambiguous word (e.g. "Amazon" the river) | Ticker needs an entity match (5.4) |
 
+## Workstream 2 — editorial engine (`NEXT_PUBLIC_FLAG_M2_WS2`)
+
+New layers after the existing pipeline; the stored importance score, stored
+text and generation prompts are unchanged.
+
+| Spec | Change | Where |
+|---|---|---|
+| 5.1 | Materiality score 0–100: market move against the instrument's typical move (30), issuer or policy scope (25), independent sources (20), GCC relevance (15), freshness over 24 h (10). Computed when read; the importance score stays stored and on the methodology page | `lib/news/materiality.ts` |
+| 5.2 | Top stories need materiality ≥ 60, from financial sections; fewer are shown rather than padded. The lead is the highest-scoring of them with a photo or a linked instrument. Breaking needs ≥ 75, 2+ independent sources and a confirming move (≥ 0.5% in a linked instrument, not against the headline, recorded no earlier than 2 h before the story); a market move with no story is no longer Breaking. An editor's Developing story still comes first | `lib/news/home-v2.ts`, `breaking.ts` (`breakingStoryM2`), `breaking-read.ts` |
+| 5.3 | Label rule table (from WS1) | `lib/news/labels.ts` |
+| 5.4 | Curated GCC alias table (QNB, Industries Qatar, Aramco, Emirates NBD, FAB, QIA, PIF …) for entity matching and GCC relevance | `content/gcc-aliases.ts` |
+| 5.5 | Same-event merge: shared entity + same event type + within 48 h + headline similarity ≥ 0.6 → one card with every report's sources ("N sources"); the merged story keeps its own link | `lib/news/merge-events.ts`, `read.ts` |
+| 5.6 | English-only (from WS1) | — |
+| 5.7 | Claim support on the story page: an AI sentence stating a figure that no cited source and no stored value beside it contains is removed (with the WS1 voice check) | `lib/news/tiers.ts` (`supportedOnly`) |
+| 5.8 | Weekdays from data (from WS1) | `lib/news/ai-validator.ts` |
+| 5.9 | Story tiers: Tier 1 (3+ sources) full article; Tier 2 (2 sources, or materiality ≥ 40) lead and sourced details only, ≤ ~200 words; Tier 3 (1 source, materiality < 40) wire line — headline, summary and source link, no AI text | `lib/news/tiers.ts`, story page |
+
+Thresholds (60 top, 75 breaking, Tier 1 at 3 sources, Tier 2 at materiality 40)
+live in `config/m2-editorial.json`, so they can be tuned without code. Owner
+decision 2026-12-10 (after the replay): interim values Top ≥ 40 and Tier 2
+for every single-source story (no bare wire lines); Breaking stays at 75.
+
+Not in this change (owner decision 2026-12-10, no paid Groq): 5.10 content
+clock notes, 5.12 Gulf-impact paragraphs and longer Tier 1 syntheses need more
+AI output than the free tier allows. The Morning Brief (07:00 Doha), Evening
+Wrap and Weekly Outlook pages already exist; 5.11 is the existing mix layer
+and its dashboard (`/admin/mix`), with deviations logged.
+
+### Hidden by `NEXT_PUBLIC_FLAG_M2_WS2` (restored by unsetting it)
+
+| Element | Reason |
+|---|---|
+| Top stories below materiality 60 | Gate (5.2) |
+| Market-move Breaking banners with no confirming story | Breaking gate (5.2) |
+| AI text on Tier 3 stories; Background / What to watch sections on Tier 2 stories | Tiers (5.9) |
+| AI sentences with figures no source states | Claim support (5.7); logged as `[claims] <slug>: removed …` |
+| Separate cards for the same event | Merged into one card (5.5) |
+
 ## Workstream 3 — data truth layer, part 1 (flag `NEXT_PUBLIC_FLAG_M2_WS3`)
 
 Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS3` in Vercel and redeploy.

@@ -312,6 +312,8 @@ const RULE_FOR: Partial<Record<WallStreetKind, M2Label>> = {
   ipo: "ipo",
 };
 
+const ENFORCEMENT_RE =
+  /\b(charges?|charged|enforcement|fraud\w*|indict\w*|penalt\w*|insider trading|class action|lawsuit)\b/i;
 const US_CONTEXT =
   /\b(SEC|CFTC|FINRA|DOJ|U\.S\.|US|Nasdaq|NYSE|Wall Street|Treasury)\b/;
 
@@ -325,6 +327,10 @@ export function checkedKind(
   kind: WallStreetKind,
 ): WallStreetKind | null {
   const text = `${c.sourceTitle ?? c.title} ${c.dek ?? ""}`;
+  // A US enforcement action is Regulation whatever kind the topic rules gave
+  // it (replay, 10 Dec: "SEC Charges 26 Individuals…" read as Company news).
+  if (kind !== "fed" && ENFORCEMENT_RE.test(text) && US_CONTEXT.test(text))
+    return "regulation";
   const rule = RULE_FOR[kind];
   if (!rule || labelHolds(rule, text)) return kind;
   // A real company story whose headline does not speak of the share price is
