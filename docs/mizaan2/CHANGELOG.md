@@ -74,6 +74,9 @@ text and generation prompts are unchanged.
 | 5.8 | Weekdays from data (from WS1) | `lib/news/ai-validator.ts` |
 | 5.9 | Story tiers: Tier 1 (3+ sources) full article; Tier 2 (2 sources, or materiality ≥ 40) lead and sourced details only, ≤ ~200 words; Tier 3 (1 source, materiality < 40) wire line — headline, summary and source link, no AI text | `lib/news/tiers.ts`, story page |
 
+Thresholds (60 top, 75 breaking, Tier 1 at 3 sources, Tier 2 at materiality 40)
+live in `config/m2-editorial.json`, so they can be tuned without code.
+
 Not in this change (owner decision 2026-12-10, no paid Groq): 5.10 content
 clock notes, 5.12 Gulf-impact paragraphs and longer Tier 1 syntheses need more
 AI output than the free tier allows. The Morning Brief (07:00 Doha), Evening

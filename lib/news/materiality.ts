@@ -1,3 +1,4 @@
+import EDITORIAL from "@/config/m2-editorial.json";
 import { gccEntitiesIn } from "@/content/gcc-aliases";
 import { isLargeCapTicker } from "@/content/us-large-caps";
 import { isGccRegion } from "@/lib/curation/region";
@@ -106,6 +107,6 @@ export function materiality(c: WireCluster, ctx: MaterialityContext): Materialit
   };
 }
 
-/** Gates (5.2). */
-export const TOP_STORY_MIN = 60;
-export const BREAKING_MIN = 75;
+/** Gates (5.2), from config/m2-editorial.json (owner-tunable). */
+export const TOP_STORY_MIN: number = EDITORIAL.topStoryMin;
+export const BREAKING_MIN: number = EDITORIAL.breakingMin;

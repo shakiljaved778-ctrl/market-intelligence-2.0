@@ -1,0 +1,7 @@
+{
+  "$comment": "Mizaan 2.0 editorial thresholds (master prompt 5.2 and 5.9). Owner-tunable; the spec values are the defaults.",
+  "topStoryMin": 60,
+  "breakingMin": 75,
+  "tier1MinSources": 3,
+  "tier2MinMateriality": 40
+}

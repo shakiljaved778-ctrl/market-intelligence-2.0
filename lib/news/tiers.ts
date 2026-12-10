@@ -1,3 +1,5 @@
+import EDITORIAL from "@/config/m2-editorial.json";
+
 /**
  * Story tiers and claim support (Mizaan 2.0, master prompt 5.7 and 5.9). PURE.
  *
@@ -14,8 +16,8 @@
 export type Tier = 1 | 2 | 3;
 
 export function storyTier(sourceCount: number, materialityScore: number): Tier {
-  if (sourceCount >= 3) return 1;
-  if (sourceCount === 2 || materialityScore >= 40) return 2;
+  if (sourceCount >= EDITORIAL.tier1MinSources) return 1;
+  if (sourceCount >= 2 || materialityScore >= EDITORIAL.tier2MinMateriality) return 2;
   return 3;
 }
 
