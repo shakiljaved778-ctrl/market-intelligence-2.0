@@ -27,7 +27,10 @@ concurrency:
 
 jobs:
   visual:
-    runs-on: ubuntu-latest
+    # Pinned (2026-12-10): on the ubuntu-26.04 image `playwright install --with-deps`
+    # fails (fonts-freefont-ttf, fonts-unifont… no longer packaged). Move to
+    # ubuntu-latest again once Playwright supports that image.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
