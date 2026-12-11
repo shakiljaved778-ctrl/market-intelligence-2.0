@@ -33,7 +33,8 @@ export type FlagName =
   | "m2Ask"
   | "m2Ws7"
   | "m2Accounts"
-  | "m2Payments";
+  | "m2Payments"
+  | "m2Ws8";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -193,5 +194,10 @@ export function flag(name: FlagName): boolean {
       // Needs m2Accounts, a price the owner set and an approved provider's
       // keys. OFF unless "1" until launch.
       return on(process.env.NEXT_PUBLIC_FLAG_M2_PAYMENTS);
+    case "m2Ws8":
+      // Mizaan 2.0 Workstream 8, reliability: email the owner when any
+      // scheduled job's last good run is older than twice its schedule (and
+      // once more when all are back). OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS8);
   }
 }

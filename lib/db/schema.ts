@@ -434,16 +434,22 @@ export const analyses = pgTable(
   ],
 );
 
-export const jobRuns = pgTable("job_runs", {
-  id: serial("id").primaryKey(),
-  job: text("job").notNull(),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
-  finishedAt: timestamp("finished_at", { withTimezone: true }),
-  itemsIn: integer("items_in"),
-  itemsOut: integer("items_out"),
-  outcome: text("outcome", { enum: ["ok", "partial", "error"] }),
-  error: text("error"),
-});
+export const jobRuns = pgTable(
+  "job_runs",
+  {
+    id: serial("id").primaryKey(),
+    job: text("job").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    itemsIn: integer("items_in"),
+    itemsOut: integer("items_out"),
+    outcome: text("outcome", { enum: ["ok", "partial", "error"] }),
+    error: text("error"),
+  },
+  // Mizaan 2.0 WS8: the last run of one job is an index lookup (the feed
+  // freshness monitor reads it per job). Additive index.
+  (t) => [index("job_runs_job_id_idx").on(t.job, t.id)],
+);
 
 /*
  * V2 seam (§16): a `briefs` table will slot in after ranking, persisting

@@ -21,6 +21,7 @@ export const M2_FLAGS: Record<string, string> = {
   NEXT_PUBLIC_FLAG_M2_WS7: "1",
   NEXT_PUBLIC_FLAG_M2_ACCOUNTS: "1",
   NEXT_PUBLIC_FLAG_M2_PAYMENTS: "1",
+  NEXT_PUBLIC_FLAG_M2_WS8: "1",
   // Test-only webhook secret (e2e/m2/payments.spec.ts signs events with it);
   // not a Stripe credential. No Stripe API key is set, so no checkout opens.
   STRIPE_WEBHOOK_SECRET: "whsec_e2e_test_only_not_a_real_secret",

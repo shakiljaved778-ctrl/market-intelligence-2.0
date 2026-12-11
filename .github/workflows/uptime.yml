@@ -1,0 +1,50 @@
+name: uptime
+
+# Mizaan 2.0 §11 (WS8): is the public site up? Every 10 minutes, fetch the
+# homepage, the news list, the markets page and /api/health; each gets three
+# tries 20 s apart. The run fails (and GitHub notifies the repo owner) only
+# when a page still fails, or health reads "down". Runs only when repo
+# variable UPTIME_ENABLED=true. Read-only: no secret, no write.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: ${{ vars.UPTIME_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check pages and health
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          if [ -z "${APP_URL:-}" ]; then
+            echo "::error::APP_URL secret is not set (use the stable production domain)."
+            exit 1
+          fi
+          base="${APP_URL%/}"
+          failed=0
+          for path in / /news /markets /api/health; do
+            code=000
+            for try in 1 2 3; do
+              code=$(curl --silent --show-error --max-time 25 -o body.txt -w '%{http_code}' "${base}${path}") || code=000
+              [ "${code}" = "200" ] && break
+              sleep 20
+            done
+            echo "${path}: HTTP ${code}"
+            if [ "${code}" != "200" ]; then
+              echo "::error::${base}${path} answered HTTP ${code} after 3 tries"
+              failed=1
+            elif [ "${path}" = "/api/health" ] && grep -q '"status":"down"' body.txt; then
+              echo "::error::/api/health reads down"
+              head -c 600 body.txt; echo
+              failed=1
+            fi
+          done
+          exit ${failed}
