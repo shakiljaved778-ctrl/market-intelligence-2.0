@@ -46,6 +46,28 @@ function onUnlessOff(value: string | undefined): boolean {
   return value !== "0" && value !== "false";
 }
 
+/** The Mizaan 2.0 settings, in rollout order (listed by /api/health). */
+export const M2_FLAG_NAMES: readonly FlagName[] = [
+  "m2Ws1",
+  "m2Ws2",
+  "m2Ws3",
+  "m2Ws4",
+  "m2Ws5",
+  "m2Ws6",
+  "m2Pro",
+  "m2Ask",
+  "m2Ws7",
+  "m2Accounts",
+  "m2Payments",
+  "m2Ws8",
+  "m2Analytics",
+];
+
+/** The Mizaan 2.0 settings this build has on. */
+export function m2FlagsOn(): FlagName[] {
+  return M2_FLAG_NAMES.filter((n) => flag(n));
+}
+
 export function flag(name: FlagName): boolean {
   switch (name) {
     case "deals":
