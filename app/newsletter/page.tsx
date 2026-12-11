@@ -60,7 +60,7 @@ export default async function NewsletterPage({ searchParams }: SearchParams) {
         from cited sources.
       </p>
       {/* Mizaan 2.0 (§10.7): first-party count, with consent. */}
-      {flag("m2Ws7") && state === "confirmed" ? (
+      {flag("m2Analytics") && state === "confirmed" ? (
         <TrackOnView event="newsletter_signup" />
       ) : null}
       {msg ? (

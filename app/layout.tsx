@@ -123,7 +123,7 @@ export default async function RootLayout({
     >
       <body className="min-h-dvh">
         {/* Mizaan 2.0 (§10.7): first-party counts, only after consent. */}
-        {flag("m2Ws7") ? <Analytics /> : null}
+        {flag("m2Analytics") ? <Analytics /> : null}
         <script
           type="application/ld+json"
           // JSON-LD is static, computed above from our own constants.

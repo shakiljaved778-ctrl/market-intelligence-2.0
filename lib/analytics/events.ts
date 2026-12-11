@@ -2,7 +2,8 @@
  * First-party analytics (master prompt §10.7). No third-party script and no
  * personal data: an event is a name plus a few short properties, counted per
  * day on Mizaan's own server (/api/events). Nothing is sent until the reader
- * accepts in the consent banner. Behind NEXT_PUBLIC_FLAG_M2_WS7.
+ * accepts in the consent banner. Behind NEXT_PUBLIC_FLAG_M2_ANALYTICS (or
+ * NEXT_PUBLIC_FLAG_M2_WS7, which includes it).
  */
 export const EVENTS = [
   "page_view",
@@ -46,7 +47,11 @@ function consented(): boolean {
 
 /** Client side: record an event, only with the flag on and consent given. */
 export function track(event: EventName, props?: Record<string, unknown>): void {
-  if (process.env.NEXT_PUBLIC_FLAG_M2_WS7 !== "1" || !consented()) return;
+  // Literal env reads, so Next inlines them into the browser bundle.
+  const a = process.env.NEXT_PUBLIC_FLAG_M2_ANALYTICS;
+  const w = process.env.NEXT_PUBLIC_FLAG_M2_WS7;
+  const on = a === "1" || a === "true" || w === "1" || w === "true";
+  if (!on || !consented()) return;
   const body = JSON.stringify({ event, props: cleanProps(props) });
   try {
     if (navigator.sendBeacon)

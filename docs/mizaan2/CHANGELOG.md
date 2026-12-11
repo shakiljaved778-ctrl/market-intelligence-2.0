@@ -318,3 +318,9 @@ Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS8` and redeploy; leave repo variable `UPT
 | Playwright smoke: home, markets, article, quote, screener, analysis, briefing, pricing | Already covered by WS1–WS7; now also one smoke test that loads each (and /account) and checks a single h1 | `e2e/m2/ws8.spec.ts` |
 
 Nothing hidden or removed.
+
+## Usage counts on their own setting (flag `NEXT_PUBLIC_FLAG_M2_ANALYTICS`)
+
+Owner decision, 2026-12-11: no Pro plan, paywall or payments for now — traffic first. The consent banner and first-party usage counts (§10.7) can now be switched on alone with `NEXT_PUBLIC_FLAG_M2_ANALYTICS=1`, without WS7's `/pricing`, paywall (the screener CSV stays open to everyone) or ad slots. `NEXT_PUBLIC_FLAG_M2_WS7` still includes the counts, so nothing changes for it. Rollback: unset the flag and redeploy.
+
+Where: `lib/flags.ts` (`m2Analytics`), `lib/analytics/events.ts`, `app/api/events/route.ts`, `app/layout.tsx`, `app/privacy/page.tsx`, `app/newsletter/page.tsx`. Nothing hidden or removed.

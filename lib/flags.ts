@@ -34,7 +34,8 @@ export type FlagName =
   | "m2Ws7"
   | "m2Accounts"
   | "m2Payments"
-  | "m2Ws8";
+  | "m2Ws8"
+  | "m2Analytics";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -199,5 +200,14 @@ export function flag(name: FlagName): boolean {
       // scheduled job's last good run is older than twice its schedule (and
       // once more when all are back). OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS8);
+    case "m2Analytics":
+      // Mizaan 2.0 §10.7 on its own (owner decision, 2026-12-11: traffic
+      // first, no Pro yet): the consent banner and first-party usage counts,
+      // without the plans, paywall or ad slots of WS7. WS7 still includes
+      // them. OFF unless "1".
+      return (
+        on(process.env.NEXT_PUBLIC_FLAG_M2_ANALYTICS) ||
+        on(process.env.NEXT_PUBLIC_FLAG_M2_WS7)
+      );
   }
 }

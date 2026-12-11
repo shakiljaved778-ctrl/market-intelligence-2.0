@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         the page the way you left it, they contain no personal data, and they never
         leave your browser except to tell our server which preference to honour.
       </p>
-      {flag("m2Ws7") ? (
+      {flag("m2Analytics") ? (
         <>
           <h2>Usage counts (only if you agree)</h2>
           <p>
