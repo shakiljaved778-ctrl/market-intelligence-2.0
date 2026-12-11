@@ -302,3 +302,19 @@ Rollback: unset `NEXT_PUBLIC_FLAG_M2_PAYMENTS` in Vercel and redeploy. Nothing c
 | 10.7 | `checkout_start` (Subscribe pressed) and `subscribe` (upgrade confirmed) events, with consent | `SubscribeButton.tsx`, `app/account/page.tsx` |
 
 Nothing hidden or removed.
+
+## Workstream 8: SEO, reliability and QA (flag `NEXT_PUBLIC_FLAG_M2_WS8`)
+
+Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS8` and redeploy; leave repo variable `UPTIME_ENABLED` unset. Database change: migration `0018_job_runs_index` adds one index on `job_runs (job, id)`; nothing existing is altered.
+
+| Spec (§11) | Status | Where |
+|---|---|---|
+| Data-job monitoring: alert when any feed is older than 2× its schedule | New. Every scheduled job (ingest, cluster, quotes, macro, eod, briefing; reader alerts once switched on) is checked against twice its schedule from `job_runs`; the owner is emailed at once, again every 6 hours or when another job falls behind, and once on recovery. Runs inside the existing 5-minute stale-data check, same inbox | `content/job-schedules.ts`, `lib/monitor/*`, `app/api/cron/health-alert/route.ts` |
+| Uptime monitoring | New. Every 10 minutes (when `UPTIME_ENABLED=true`): `/`, `/news`, `/markets`, `/api/health`, three tries each; a failure fails the run, and GitHub notifies the owner | `.github/workflows/uptime.yml` |
+| NewsArticle and Organization schema; news sitemap; canonical URLs; Google News readiness | Already in place (v3 `seoV3`, Phase 6 SEO); now asserted by a browser test | `e2e/m2/ws8.spec.ts` |
+| Clean slugs | Slugs are lower-case words joined by hyphens plus a 6-character id, at most 8 words, cut at a word boundary (never mid-word); asserted by test. Not lengthened: the slug is the story's permanent URL and part of the frozen pipeline | `lib/curation/pipeline.ts` (unchanged) |
+| Build fails on internal strings in public HTML | Already in place (WS1, `e2e/m2/ws1.spec.ts`: "data job", "does not have yet", TODO, lorem, undefined, NaN, stray backtick) | — |
+| Unit tests: materiality, labels, ticker matcher, clustering, timestamp formatter, contradiction check, QAR conversion | Already in place (`lib/news/materiality`, `labels`, `ticker-guard`, `contradiction`, `lib/curation/pipeline` + `cluster-chaining`, `lib/market/quote-shape`, `lib/currency/convert`) | — |
+| Playwright smoke: home, markets, article, quote, screener, analysis, briefing, pricing | Already covered by WS1–WS7; now also one smoke test that loads each (and /account) and checks a single h1 | `e2e/m2/ws8.spec.ts` |
+
+Nothing hidden or removed.

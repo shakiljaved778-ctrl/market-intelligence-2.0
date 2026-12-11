@@ -11,7 +11,9 @@ export interface Email {
   to: string;
   subject: string;
   text: string;
-  html: string;
+  html?: string;
+  /** Overrides ACCOUNTS_FROM / NEWSLETTER_FROM (e.g. operator alerts). */
+  from?: string;
 }
 
 export type SendOutcome = "sent" | "outbox" | "unavailable" | "failed";
@@ -29,7 +31,7 @@ export function isEmailConfigured(): boolean {
 
 export async function sendEmail(email: Email): Promise<SendOutcome> {
   const key = process.env.RESEND_API_KEY;
-  const sender = from();
+  const sender = email.from ?? from();
   if (!key || !sender) {
     if (process.env.DEMO_MODE === "1") {
       outbox.push(email);
@@ -42,7 +44,7 @@ export async function sendEmail(email: Email): Promise<SendOutcome> {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: sender, ...email }),
+      body: JSON.stringify({ ...email, from: sender }),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
