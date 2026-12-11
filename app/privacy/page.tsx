@@ -1,4 +1,5 @@
 import { Prose } from "@/components/layout/Prose";
+import { flag } from "@/lib/flags";
 
 export const metadata = {
   title: "Privacy",
@@ -20,6 +21,18 @@ export default function PrivacyPage() {
         the page the way you left it, they contain no personal data, and they never
         leave your browser except to tell our server which preference to honour.
       </p>
+      {flag("m2Ws7") ? (
+        <>
+          <h2>Usage counts (only if you agree)</h2>
+          <p>
+            If you choose &ldquo;Allow counts&rdquo;, your browser tells Mizaan&rsquo;s
+            own server when a page or feature is used (for example a page view or a
+            chart range). The server keeps only daily totals per event: no address, no
+            identifier and no profile. Your answer is kept in one more preference
+            cookie; choose &ldquo;No thanks&rdquo; and nothing is sent.
+          </p>
+        </>
+      ) : null}
       <h2>What we don&rsquo;t do</h2>
       <ul>
         <li>No advertising trackers or third-party analytics beacons.</li>

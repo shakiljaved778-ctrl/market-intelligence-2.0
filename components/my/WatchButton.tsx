@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics/events";
 
 import { useEffect, useState } from "react";
 import { loadWatchlist, saveWatchlist, toggled } from "@/lib/my/watchlist";
@@ -16,7 +17,11 @@ export function WatchButton({ symbol }: { symbol: string }) {
     <button
       type="button"
       aria-pressed={on}
-      onClick={() => saveWatchlist(toggled(loadWatchlist(), symbol))}
+      onClick={() => {
+        const next = toggled(loadWatchlist(), symbol);
+        saveWatchlist(next);
+        if (next.includes(symbol.toUpperCase())) track("watchlist_add", { symbol });
+      }}
       className="btn btn-ghost min-h-[36px] text-[12px]"
     >
       <span aria-hidden>{on ? "★" : "☆"}</span> {on ? "Watching" : "Watch"}

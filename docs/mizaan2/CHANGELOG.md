@@ -251,3 +251,17 @@ Hidden (restored by unsetting the flag): the plain story lists on these pages wh
 | 8.6 | Sharia screen: the method written for the owner's approval (AAOIFI Standard No. 21 ratios on SEC-filed figures, with the open decisions listed). Not published or built | `docs/mizaan2/SHARIA-SCREEN-METHOD.md` | — |
 
 Not done: AI-written answers (need the owner's approval of design and cost) and the Pro allowance of 30 questions a day (needs accounts, WS7).
+
+## Workstream 7 — part 1: plans, paywall, ad and sponsor slots, analytics (flag `NEXT_PUBLIC_FLAG_M2_WS7`)
+
+Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS7` (and `NEXT_PUBLIC_ADS_MODE`) in Vercel and redeploy. All of this stays off until launch.
+
+| Spec | Change | Where |
+|---|---|---|
+| 10.3 | Plans free / pro / proplus / institutional and one `can(viewer, feature)` check. Until accounts exist every reader is on Free. Paid prices are null — the owner sets them; `/pricing` shows "Price to be announced" and nothing can be bought | `content/plans.ts`, `lib/monetise/entitlements.ts`, `app/pricing/page.tsx` |
+| 10.3 | `Paywall`: the feature for a plan that has it, otherwise a short note linking to `/pricing`. First use: the screener CSV (WS5) becomes a Pro feature (the export route returns 403 for Free) | `components/monetise/Paywall.tsx`, screener |
+| 10.5 | Ad slot registry (header leaderboard, in-feed after the third story, article, quote rail) with fixed sizes (no layout shift), an "Advertisement" label, hidden for plans without ads, never in Breaking, data tables or the market strip. No ad network: with `NEXT_PUBLIC_ADS_MODE=placeholder` (staging) a slot shows a labelled empty box; otherwise nothing renders | `content/ad-slots.ts`, `components/monetise/AdSlot.tsx`, layout, `Wire.tsx`, story and quote pages |
+| 10.6 | Sponsor slots: "Markets presented by" on the market strip and a newsletter presenting sponsor, both null until a deal is signed (never a placeholder sponsor) | `content/sponsors.ts`, `MarketStrip.tsx` |
+| 10.7 | First-party analytics: the master prompt's 12 events, counted per day on Mizaan's own server (`/api/events`, KV totals only — no address, identifier or profile). Nothing is sent until the reader answers the consent banner "Allow counts". Wired now: page_view, article_read_50/90, quote_view, chart_range_change, watchlist_add, newsletter_signup, paywall_view; account_create, alert_create, checkout_start and subscribe arrive with WS7 parts 2–3. The privacy page describes the counts when the flag is on; it still has no third-party analytics | `lib/analytics/events.ts`, `app/api/events/route.ts`, `components/monetise/Analytics.tsx`, `TrackOnView.tsx`, privacy page |
+
+Not used: the reserved `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_CLARITY_ID`. Adding a third-party analytics tool would contradict the privacy page and needs the owner's decision.

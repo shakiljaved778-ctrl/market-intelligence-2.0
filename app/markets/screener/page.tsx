@@ -11,6 +11,7 @@ import { SavedScreens } from "@/components/data/SavedScreens";
 import { dbLatestValuations } from "@/lib/db/queries/fundamentals";
 import { candleRanges } from "@/lib/db/queries/candles";
 import { position52w } from "@/lib/market/screener-extra";
+import { Paywall } from "@/components/monetise/Paywall";
 import {
   CAP_OPTIONS,
   PE_OPTIONS,
@@ -449,21 +450,44 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
 
           {stamp ? <p className="text-text-low mt-3 text-[11px]">{stamp}.</p> : null}
           {ws5 ? (
-            <p className="mt-2 text-[12px]">
-              <a
-                href={href({ page: "1" }).replace(
-                  "/markets/screener",
-                  "/markets/screener/export.csv",
-                )}
-                className="text-brand"
-                download
-              >
-                Download this view as CSV
-              </a>{" "}
-              <span className="text-text-low">
-                · every matching row, each price with its source and time
-              </span>
-            </p>
+            // Mizaan 2.0 (§8.6, §10.3): CSV export is a Pro feature once plans are on.
+            flag("m2Ws7") ? (
+              <div className="mt-2">
+                <Paywall feature="screener.csv" label="CSV export">
+                  <p className="mt-2 text-[12px]">
+                    <a
+                      href={href({ page: "1" }).replace(
+                        "/markets/screener",
+                        "/markets/screener/export.csv",
+                      )}
+                      className="text-brand"
+                      download
+                    >
+                      Download this view as CSV
+                    </a>{" "}
+                    <span className="text-text-low">
+                      · every matching row, each price with its source and time
+                    </span>
+                  </p>
+                </Paywall>
+              </div>
+            ) : (
+              <p className="mt-2 text-[12px]">
+                <a
+                  href={href({ page: "1" }).replace(
+                    "/markets/screener",
+                    "/markets/screener/export.csv",
+                  )}
+                  className="text-brand"
+                  download
+                >
+                  Download this view as CSV
+                </a>{" "}
+                <span className="text-text-low">
+                  · every matching row, each price with its source and time
+                </span>
+              </p>
+            )
           ) : null}
           <p className="text-text-low mt-1 text-[11px]">
             Change is versus the prior close (24 hours for crypto). The 30-day trend is

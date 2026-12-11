@@ -32,6 +32,12 @@ test("screener: 52-week position column and CSV of the current view (§8.6)", as
 }) => {
   await page.goto("/markets/screener");
   await expect(page.getByText("52-wk position").first()).toBeAttached();
+  // With plans on (WS7) the CSV is a Pro feature: the paywall shows instead.
+  if ((await page.getByText("CSV export is part of Mizaan Pro").count()) > 0) {
+    const r = await request.get("/markets/screener/export.csv");
+    expect(r.status()).toBe(403);
+    return;
+  }
   const link = page.getByRole("link", { name: "Download this view as CSV" });
   await expect(link).toBeVisible();
   const href = await link.getAttribute("href");
