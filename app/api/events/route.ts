@@ -10,7 +10,7 @@ import { flag } from "@/lib/flags";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  if (!flag("m2Ws7")) return new Response(null, { status: 404 });
+  if (!flag("m2Analytics")) return new Response(null, { status: 404 });
   const body = (await request.json().catch(() => null)) as {
     event?: string;
     props?: Record<string, unknown>;
