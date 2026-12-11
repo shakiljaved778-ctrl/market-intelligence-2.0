@@ -36,6 +36,15 @@ export default function MyPage() {
         title="Your watchlist and saved stories"
         subtitle="Kept in this browser only — no account. Clearing your browser data clears this page."
       />
+      {flag("m2Accounts") ? (
+        // Mizaan 2.0 §10.1: keep the watchlist with an account instead.
+        <p className="text-text-mid mt-3 text-[13px]">
+          <Link href="/account" className="text-text-hi underline underline-offset-2">
+            Save it to an account
+          </Link>{" "}
+          to keep it on every device and get email alerts.
+        </p>
+      ) : null}
       <div className="mt-8 grid grid-cols-1 gap-x-10 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <WatchlistRail

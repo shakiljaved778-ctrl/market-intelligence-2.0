@@ -36,6 +36,7 @@ export const PLANS: readonly Plan[] = [
       "Every story, ranked, with its sources",
       "Markets, quotes and charts with source and time",
       "One watchlist of up to 10 symbols",
+      "Up to 3 email alerts",
       "Ask Mizaan: 5 questions a day",
     ],
   },
@@ -54,7 +55,7 @@ export const PLANS: readonly Plan[] = [
     ],
     points: [
       "Unlimited watchlists",
-      "Price, news and filing alerts by email",
+      "Up to 100 price, news and filing alerts by email",
       "Screener CSV export",
       "Ask Mizaan: 30 questions a day",
       "No advertising",

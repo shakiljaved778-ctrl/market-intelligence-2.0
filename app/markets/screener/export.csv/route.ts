@@ -1,5 +1,6 @@
 import { flag } from "@/lib/flags";
-import { ANONYMOUS, can } from "@/lib/monetise/entitlements";
+import { currentViewer } from "@/lib/account/session";
+import { can } from "@/lib/monetise/entitlements";
 import { candleRanges } from "@/lib/db/queries/candles";
 import { dbLatestValuations } from "@/lib/db/queries/fundamentals";
 import { parseScreen, passesScreen, type Valuations } from "@/lib/market/screen";
@@ -16,9 +17,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
   if (!flag("m2Ws5")) return new Response("Not found", { status: 404 });
-  // With plans on (WS7), CSV export is a Pro feature; accounts do not exist
-  // yet, so every reader is on the free plan.
-  if (flag("m2Ws7") && !can(ANONYMOUS, "screener.csv"))
+  // With plans on (WS7), CSV export is a Pro feature. The reader's plan comes
+  // from their account (m2Accounts); signed out, it is the free plan.
+  if (flag("m2Ws7") && !can(await currentViewer(), "screener.csv"))
     return new Response("CSV export is part of Mizaan Pro.", { status: 403 });
   const sp = new URL(request.url).searchParams;
   const get = (k: string) => sp.get(k) ?? "";

@@ -10,6 +10,8 @@
  */
 export const ASK_MAX_CHARS = 300;
 export const ASK_FREE_PER_DAY = 5;
+/** Questions a day on a plan with "ask.pro" (master prompt §8.4). */
+export const ASK_PRO_PER_DAY = 30;
 
 const ADVICE = [
   /\bshould\s+i\b/i,

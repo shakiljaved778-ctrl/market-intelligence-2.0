@@ -6,6 +6,7 @@ import { pageMeta } from "@/lib/seo";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import { summaryStamp } from "@/lib/market/provenance";
+import { currentViewer } from "@/lib/account/session";
 import { flag } from "@/lib/flags";
 import { SavedScreens } from "@/components/data/SavedScreens";
 import { dbLatestValuations } from "@/lib/db/queries/fundamentals";
@@ -453,7 +454,11 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
             // Mizaan 2.0 (§8.6, §10.3): CSV export is a Pro feature once plans are on.
             flag("m2Ws7") ? (
               <div className="mt-2">
-                <Paywall feature="screener.csv" label="CSV export">
+                <Paywall
+                  feature="screener.csv"
+                  label="CSV export"
+                  viewer={await currentViewer()}
+                >
                   <p className="mt-2 text-[12px]">
                     <a
                       href={href({ page: "1" }).replace(

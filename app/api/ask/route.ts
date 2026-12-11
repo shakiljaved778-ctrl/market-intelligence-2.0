@@ -5,9 +5,12 @@ import { flag } from "@/lib/flags";
 import {
   ASK_FREE_PER_DAY,
   ASK_MAX_CHARS,
+  ASK_PRO_PER_DAY,
   isAdviceQuestion,
   retrieve,
 } from "@/lib/ask/ask";
+import { currentAccount } from "@/lib/account/session";
+import { can } from "@/lib/monetise/entitlements";
 import { readWire } from "@/lib/news/read";
 
 /**
@@ -57,13 +60,21 @@ export async function POST(request: Request): Promise<Response> {
       message:
         "Mizaan does not give personal investment advice or price forecasts. Ask what happened, why it matters or how markets reacted.",
     });
-  const key = visitorKey(request);
+  // Signed in (m2Accounts): counted per account, with the plan's allowance.
+  const session = await currentAccount();
+  const limit =
+    session && can({ plan: session.account.plan }, "ask.pro")
+      ? ASK_PRO_PER_DAY
+      : ASK_FREE_PER_DAY;
+  const key = session
+    ? `ask:v1:${new Date().toISOString().slice(0, 10)}:u${session.account.id}`
+    : visitorKey(request);
   const used = (await cacheGet<number>(key)) ?? 0;
-  if (used >= ASK_FREE_PER_DAY)
+  if (used >= limit)
     return Response.json(
       {
         kind: "limit",
-        message: `You have used today's ${ASK_FREE_PER_DAY} questions.`,
+        message: `You have used today's ${limit} questions.`,
       },
       { status: 429 },
     );
@@ -81,6 +92,6 @@ export async function POST(request: Request): Promise<Response> {
         ? "Mizaan's coverage that answers this:"
         : "No Mizaan story covers this yet.",
     stories,
-    remaining: ASK_FREE_PER_DAY - used - 1,
+    remaining: limit - used - 1,
   });
 }
