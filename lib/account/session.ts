@@ -1,8 +1,10 @@
 import { cookies } from "next/headers";
 import { flag } from "@/lib/flags";
-import { ANONYMOUS, type Viewer } from "@/lib/monetise/entitlements";
+import type { PlanId } from "@/content/plans";
+import { ANONYMOUS, can, type Viewer } from "@/lib/monetise/entitlements";
 import { accountStore } from "./store";
 import {
+  NOADS_COOKIE,
   SESSION_COOKIE,
   SESSION_TTL_MS,
   accountsSecret,
@@ -60,4 +62,11 @@ export function sessionCookie(userId: number, secret: string): string {
 
 export function clearSessionCookie(): string {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+}
+
+/** Set-Cookie for the no-ads hint (§10.5): set for a plan without ads, else cleared. */
+export function noAdsCookie(plan: PlanId): string {
+  return can({ plan }, "ads.hidden")
+    ? `${NOADS_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`
+    : `${NOADS_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0`;
 }

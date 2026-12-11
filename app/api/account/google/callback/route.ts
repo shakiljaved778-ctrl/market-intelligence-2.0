@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { notFound } from "@/lib/account/api";
-import { sessionCookie } from "@/lib/account/session";
+import { noAdsCookie, sessionCookie } from "@/lib/account/session";
 import { accountStore } from "@/lib/account/store";
 import { accountsSecret, readOauthState } from "@/lib/account/tokens";
 import { flag } from "@/lib/flags";
@@ -11,13 +11,13 @@ import { SITE_URL } from "@/lib/site";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function back(path: string, cookie?: string): Response {
+function back(path: string, ...cookies: string[]): Response {
   const headers = new Headers({ Location: path, "Cache-Control": "no-store" });
   headers.append(
     "Set-Cookie",
     "mi_oauth=; Path=/api/account/google; HttpOnly; SameSite=Lax; Max-Age=0",
   );
-  if (cookie) headers.append("Set-Cookie", cookie);
+  for (const c of cookies) headers.append("Set-Cookie", c);
   return new Response(null, { status: 303, headers });
 }
 
@@ -45,6 +45,7 @@ export async function GET(request: Request): Promise<Response> {
     return back(
       created ? "/account?welcome=1" : "/account",
       sessionCookie(account.id, secret),
+      noAdsCookie(account.plan),
     );
   } catch {
     return back("/account?error=unavailable");

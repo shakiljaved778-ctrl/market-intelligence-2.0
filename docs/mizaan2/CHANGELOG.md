@@ -287,3 +287,18 @@ Demo build only (`DEMO_MODE=1`): an in-memory account store and an email outbox 
 Not done: web push alerts (needs a push library and VAPID keys); ads hidden for paid plans (the ad slots sit on cached pages, so the plan check must move to the browser — WS7 part 3).
 
 Nothing hidden or removed.
+
+## Workstream 7 — part 3: payment adapters, ads hidden for paid plans (flag `NEXT_PUBLIC_FLAG_M2_PAYMENTS`)
+
+Rollback: unset `NEXT_PUBLIC_FLAG_M2_PAYMENTS` in Vercel and redeploy. Nothing can be charged today: no provider key is set, no plan has a price (`content/plans.ts`), and both providers are paid services that need the owner's approval with their cost first. Database change: migration `0017_billing` adds three nullable columns to `users` (`plan_until`, `plan_source`, `billing_ref`); nothing existing is altered.
+
+| Spec | Change | Where |
+|---|---|---|
+| 10.4 | Payments adapter. MyFatoorah takes a reader paying in QAR (GCC cards); Stripe takes the rest; each only when configured. `/pricing` shows "Subscribe to …" only for a plan with a price, with accounts on and a provider configured; otherwise it still says "Subscriptions open soon." | `lib/payments/choose.ts`, `app/api/payments/checkout`, `components/monetise/SubscribeButton.tsx`, `app/pricing/page.tsx` |
+| 10.4 | Stripe: Checkout for a monthly subscription (REST, no SDK). The plan is set only by Stripe's signed webhook (signature and 5-minute age checked): bought or active → the plan; cancelled, unpaid or deleted → Free | `lib/providers/stripe.ts`, `app/api/payments/stripe/webhook` |
+| 10.4 | MyFatoorah: an invoice for one month, in QAR at the 3.64 peg or USD. The callback is confirmed by asking MyFatoorah for the payment's status (the query string is never trusted); a paid invoice sets the plan until one month later, once per invoice | `lib/providers/myfatoorah.ts`, `app/api/payments/myfatoorah/callback` |
+| 10.3 | A paid plan past its end date reads as Free everywhere (`effectivePlan`). `/account` shows the end date and "Welcome to Pro." after an upgrade | `lib/account/types.ts`, both account stores, `app/account/page.tsx` |
+| 10.5 | Ads hidden for paid plans on cached pages: sign-in and `/account` set a `mi_noads` hint cookie; the layout marks the page and CSS hides every ad slot. The hint only hides ads (a forged value grants nothing) | `lib/account/session.ts`, `components/account/PlanHint.tsx`, `app/layout.tsx`, `app/globals.css` |
+| 10.7 | `checkout_start` (Subscribe pressed) and `subscribe` (upgrade confirmed) events, with consent | `SubscribeButton.tsx`, `app/account/page.tsx` |
+
+Nothing hidden or removed.

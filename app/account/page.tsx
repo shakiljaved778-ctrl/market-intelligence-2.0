@@ -8,11 +8,13 @@ import {
   SignInForm,
   WatchlistEditor,
 } from "@/components/account/AccountForms";
+import { PlanHint } from "@/components/account/PlanHint";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TrackOnView } from "@/components/monetise/TrackOnView";
 import { currentAccount } from "@/lib/account/session";
 import { accountStore } from "@/lib/account/store";
 import { flag } from "@/lib/flags";
+import { can } from "@/lib/monetise/entitlements";
 import { isGoogleConfigured } from "@/lib/providers/google-oauth";
 
 export const dynamic = "force-dynamic";
@@ -84,10 +86,17 @@ export default async function AccountPage({
   return (
     <div className="py-8">
       {params.welcome === "1" ? <TrackOnView event="account_create" /> : null}
+      {params.upgraded === "1" && account.plan !== "free" ? (
+        <TrackOnView event="subscribe" props={{ plan: account.plan }} />
+      ) : null}
+      <PlanHint noAds={can({ plan: account.plan }, "ads.hidden")} />
       <PageHeader kicker="account" title="Your account" subtitle={account.email} />
       <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px]">
         <span className="text-text-mid">
           Plan: <span className="text-text-hi font-medium">{plan?.name ?? "Free"}</span>
+          {account.planUntil && account.plan !== "free" ? (
+            <> · until {new Date(account.planUntil).toUTCString().slice(5, 16)}</>
+          ) : null}
         </span>
         {flag("m2Ws7") ? (
           <Link href="/pricing" className="text-text-hi underline underline-offset-2">
@@ -106,6 +115,13 @@ export default async function AccountPage({
       {params.welcome === "1" ? (
         <p role="status" className="text-text-hi mt-3 text-[13px]">
           Your account is ready.
+        </p>
+      ) : null}
+      {params.upgraded === "1" ? (
+        <p role="status" className="text-text-hi mt-3 text-[13px]">
+          {account.plan === "free"
+            ? "We are waiting for the payment to be confirmed. Refresh in a minute."
+            : `Welcome to ${plan?.name ?? "Pro"}.`}
         </p>
       ) : null}
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
