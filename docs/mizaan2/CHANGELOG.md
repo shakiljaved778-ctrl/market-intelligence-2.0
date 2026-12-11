@@ -227,3 +227,18 @@ Not included, with the reason:
 - Gulf agencies (Qatar PSA, Saudi GASTAT, UAE central bank): no machine-readable release calendar found; the page says so.
 
 Finnhub earnings and IPO calendars are unchanged.
+
+## Workstream 5 — part 3: briefings in full and screener additions (same flag, `NEXT_PUBLIC_FLAG_M2_WS5`)
+
+| Spec | Change | Where |
+|---|---|---|
+| 8.7 | Morning Brief (`/briefing/<date>` and the latest on `/briefing`): the top five in full — rank, section, sources, time, the source's line and the opening paragraph of the story's AI summary (through the WS1 validator, labelled "AI-written summary"), then the rest by headline. Markets as a table, each value with its source and time | `lib/briefing-body.ts`, `components/news/BriefEntries.tsx`, `components/news/BriefMarketTable.tsx`, briefing pages |
+| 8.7 | Evening Wrap and Weekly Outlook: the same entries WITHOUT AI text (owner decision 2026-11-30: these pages are stored data only). The Outlook lists the week's official release dates (WS5 part 2) where it used to say there was no calendar | `app/briefing/evening/page.tsx`, `app/briefing/outlook/page.tsx` |
+| 8.6 | Screener: a "52-wk position" column (where the price sits between its 52-week low and high, from stored daily bars in one query; "—" without a year of history) | `lib/db/queries/candles.ts` (`candleRanges`), `lib/market/screener-extra.ts`, `ScreenerTable.tsx` |
+| 8.6 | "Download this view as CSV": every row matching the current filters, each price with its source and time (`/markets/screener/export.csv`). The master prompt makes this a Pro feature; it is open behind the flag until accounts exist (WS7) | `app/markets/screener/export.csv/route.ts` |
+
+Already present before this change: sector, region, size, P/E and dividend-yield filters (v3, `dataV3`).
+
+Not in this change: the Sharia-compliance screen. Its AAOIFI-style method must be published on `/methodology` and approved by the owner first; the SEC filings now stored (WS5 part 1) carry the debt, cash and receivables figures it needs.
+
+Hidden (restored by unsetting the flag): the plain story lists on these pages where the full entries replace them, and the Morning Brief's plain market list where the table replaces it. Both stay in the page (`hidden`), unchanged.

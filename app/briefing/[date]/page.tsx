@@ -7,6 +7,10 @@ import { buildBriefing } from "@/lib/briefing";
 import { canonical, graph, newsArticleLd } from "@/lib/seo";
 import { ChangePill } from "@/components/market/ChangePill";
 import { formatAstDate } from "@/lib/format/datetime";
+import { flag } from "@/lib/flags";
+import { briefEntries } from "@/lib/briefing-body";
+import { BriefEntries } from "@/components/news/BriefEntries";
+import { BriefMarketTable } from "@/components/news/BriefMarketTable";
 
 interface Params {
   params: Promise<{ date: string }>;
@@ -32,6 +36,9 @@ export default async function BriefingPage({ params }: Params) {
   if (!DATE_RE.test(date)) notFound();
   const b = await buildBriefing(date);
   const iso = `${date}T06:00:00.000Z`;
+  // Mizaan 2.0 (§8.7): the top five in full and the markets as a table.
+  const full = flag("m2Ws5");
+  const entries = full ? await briefEntries(b.topStories.map((s) => s.slug)) : [];
   const jsonLd = graph(
     newsArticleLd({
       headline: b.title,
@@ -52,7 +59,8 @@ export default async function BriefingPage({ params }: Params) {
       {b.markets.length > 0 ? (
         <>
           <h2>Markets</h2>
-          <ul>
+          {full ? <BriefMarketTable rows={b.markets} /> : null}
+          <ul hidden={full}>
             {b.markets.map((m) => (
               <li key={m.name}>
                 {m.name} <span className="tnum">{m.value}</span>{" "}
@@ -69,6 +77,8 @@ export default async function BriefingPage({ params }: Params) {
         <p className="text-text-low">
           No briefing was published for this date: no ranked stories fall in its window.
         </p>
+      ) : full && entries.length > 0 ? (
+        <BriefEntries entries={entries} />
       ) : (
         <ol>
           {b.topStories.map((s) => (

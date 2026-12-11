@@ -25,3 +25,29 @@ test("homepage calendar: economic releases with a reader-facing empty state (§8
     /Official release dates coming soon|Rate decision|BLS|BEA/,
   );
 });
+
+test("screener: 52-week position column and CSV of the current view (§8.6)", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/markets/screener");
+  await expect(page.getByText("52-wk position").first()).toBeAttached();
+  const link = page.getByRole("link", { name: "Download this view as CSV" });
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
+  const res = await request.get(href!);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("text/csv");
+  const csv = await res.text();
+  expect(csv.split("\n")[0]).toBe(
+    "symbol,name,exchange,sector,price_usd,change_pct,market_cap_usd,position_52w_pct,source,as_of",
+  );
+});
+
+test("briefings: Evening Wrap entries carry no AI text (§8.7)", async ({ page }) => {
+  await page.goto("/briefing/evening");
+  await expect(page.getByRole("heading", { name: "Today’s stories" })).toBeVisible();
+  await expect(page.getByText("AI-written summary · from cited sources")).toHaveCount(
+    0,
+  );
+});

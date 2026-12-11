@@ -7,6 +7,8 @@ import { buildBriefing, recentBriefingDates } from "@/lib/briefing";
 import { formatAstDate } from "@/lib/format/datetime";
 import { flag } from "@/lib/flags";
 import { connection } from "next/server";
+import { briefEntries } from "@/lib/briefing-body";
+import { BriefEntries } from "@/components/news/BriefEntries";
 
 export const metadata = pageMeta(
   "/briefing",
@@ -25,6 +27,11 @@ export default async function BriefingIndexPage() {
   const withStories = built.filter((b) => b.topStories.length > 0);
   const dates = withStories.map((b) => b.date);
   const latest = m2 ? (withStories[0] ?? null) : null;
+  // Mizaan 2.0 (§8.7): the latest briefing in full on the archive page.
+  const latestEntries =
+    latest && flag("m2Ws5")
+      ? await briefEntries(latest.topStories.map((s) => s.slug))
+      : [];
   return (
     <Prose eyebrow="daily archive" title={`${NEWSLETTER_NAME} archive`}>
       <p>
@@ -44,7 +51,15 @@ export default async function BriefingIndexPage() {
           <h2 id="latest-brief-heading" className="t-h3 font-editorial text-ink">
             Latest: {formatAstDate(`${latest.date}T06:00:00.000Z`)}
           </h2>
-          <ol className="text-ink-2 mt-3 list-decimal space-y-2 pl-5 text-[15px]">
+          {latestEntries.length > 0 ? (
+            <div className="mt-4">
+              <BriefEntries entries={latestEntries} />
+            </div>
+          ) : null}
+          <ol
+            hidden={latestEntries.length > 0}
+            className="text-ink-2 mt-3 list-decimal space-y-2 pl-5 text-[15px]"
+          >
             {latest.topStories.map((s) => (
               <li key={s.slug}>
                 <Link href={`/news/${s.slug}`} className="hover:text-brand">
