@@ -29,7 +29,8 @@ export type FlagName =
   | "m2Ws4"
   | "m2Ws5"
   | "m2Ws6"
-  | "m2Pro";
+  | "m2Pro"
+  | "m2Ask";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -166,5 +167,11 @@ export function flag(name: FlagName): boolean {
       // serif headlines, the 32/24/18 · 17 · 13 type scale), for the owner's
       // approval. OFF unless "1"; the current theme stays the default.
       return on(process.env.NEXT_PUBLIC_FLAG_M2_PRO);
+    case "m2Ask":
+      // Mizaan 2.0 §8.4 "Ask Mizaan", UI only (owner decision): questions are
+      // answered with matching Mizaan stories, cited; advice is refused; no
+      // model is called. OFF unless "1"; a model answer needs the owner's
+      // approval of design and cost.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_ASK);
   }
 }

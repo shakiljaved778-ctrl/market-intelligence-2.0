@@ -51,3 +51,19 @@ test("briefings: Evening Wrap entries carry no AI text (§8.7)", async ({ page }
     0,
   );
 });
+
+test("Ask Mizaan: refuses advice; answers with linked Mizaan stories (§8.4)", async ({
+  page,
+}) => {
+  await page.goto("/quote/AAPL");
+  const ask = page.locator("section[aria-labelledby='ask-heading']");
+  await expect(ask).toBeVisible();
+  await ask.getByLabel("Your question").fill("Should I buy Apple now?");
+  await ask.getByRole("button", { name: "Ask" }).click();
+  await expect(ask).toContainText("does not give personal investment advice");
+  await ask.getByLabel("Your question").fill("Why did Apple shares move?");
+  await ask.getByRole("button", { name: "Ask" }).click();
+  await expect(ask).toContainText(
+    /Mizaan's coverage that answers this|No Mizaan story covers this yet/,
+  );
+});

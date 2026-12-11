@@ -6,6 +6,7 @@ import { ChangePill } from "@/components/market/ChangePill";
 import { NoData, PriceStamp } from "@/components/market/Provenance";
 import { FundamentalsPanel } from "@/components/market/Fundamentals";
 import { SecFinancials } from "@/components/market/SecFinancials";
+import { AskMizaan } from "@/components/ask/AskMizaan";
 import { readSecFacts } from "@/lib/providers/sec-xbrl";
 import { peersFor } from "@/lib/market/peers";
 import { whatMoved } from "@/lib/market/what-moved";
@@ -408,6 +409,12 @@ export default async function QuotePage({ params }: Params) {
           className="fade-up lg:col-span-4"
           style={{ "--d": "160ms" } as React.CSSProperties}
         >
+          {/* Mizaan 2.0 (§8.4): Ask Mizaan, UI only — cited Mizaan stories, no model. */}
+          {flag("m2Ask") ? (
+            <div className="mb-8">
+              <AskMizaan ticker={sym} />
+            </div>
+          ) : null}
           {/* Mizaan 2.0 (§8.1): the stored move and the coverage around it — computed, no AI. */}
           {moved ? (
             <section aria-labelledby="what-moved-heading" className="card mb-8 p-5">

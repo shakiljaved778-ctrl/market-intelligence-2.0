@@ -16,6 +16,7 @@ import { relativeTime } from "@/lib/format/relative-time";
 import { formatMoney } from "@/lib/format/currency";
 import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
+import { AskMizaan } from "@/components/ask/AskMizaan";
 import { validatedMd } from "@/lib/news/ai-validator";
 import { relatedStories } from "@/lib/news/related";
 import { materiality } from "@/lib/news/materiality";
@@ -542,6 +543,12 @@ export default async function ClusterPage({ params }: Params) {
           ) : null}
 
           {panel ? <AnalysisPanel {...panel} /> : null}
+          {/* Mizaan 2.0 (§8.4): Ask Mizaan, UI only — cited Mizaan stories, no model. */}
+          {flag("m2Ask") ? (
+            <div className="mb-8">
+              <AskMizaan slug={cluster.slug} ticker={cluster.tickers[0]} />
+            </div>
+          ) : null}
           {storyVideos.length > 0 ? (
             <section aria-labelledby="story-watch" className="mb-8">
               <h2 id="story-watch" className="t-micro text-ink-3 mb-3">
