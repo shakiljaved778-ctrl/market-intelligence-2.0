@@ -242,3 +242,12 @@ Already present before this change: sector, region, size, P/E and dividend-yield
 Not in this change: the Sharia-compliance screen. Its AAOIFI-style method must be published on `/methodology` and approved by the owner first; the SEC filings now stored (WS5 part 1) carry the debt, cash and receivables figures it needs.
 
 Hidden (restored by unsetting the flag): the plain story lists on these pages where the full entries replace them, and the Morning Brief's plain market list where the table replaces it. Both stay in the page (`hidden`), unchanged.
+
+## Workstream 5 — part 4: Ask Mizaan (UI only) and the Sharia method draft
+
+| Spec | Change | Where | Flag |
+|---|---|---|---|
+| 8.4 | "Ask Mizaan" box on quote and story pages. No model is called (owner decision: UI only until design and cost are approved; CLAUDE.md: no model on page render). A question is answered with the Mizaan stories that match it, each linked; personal investment advice and price forecasts are refused before anything else; 5 questions a day per visitor, counted in KV by a salted hash of the address (the address is never stored) | `lib/ask/ask.ts`, `app/api/ask/route.ts`, `components/ask/AskMizaan.tsx`, quote and story pages | `NEXT_PUBLIC_FLAG_M2_ASK` |
+| 8.6 | Sharia screen: the method written for the owner's approval (AAOIFI Standard No. 21 ratios on SEC-filed figures, with the open decisions listed). Not published or built | `docs/mizaan2/SHARIA-SCREEN-METHOD.md` | — |
+
+Not done: AI-written answers (need the owner's approval of design and cost) and the Pro allowance of 30 questions a day (needs accounts, WS7).
