@@ -8,6 +8,10 @@ import { readWire } from "@/lib/news/read";
 import { formatAsOf } from "@/lib/market/provenance";
 import { pageMeta } from "@/lib/seo";
 import { weeklyOutlook } from "@/lib/wraps";
+import { briefEntries } from "@/lib/briefing-body";
+import { BriefEntries } from "@/components/news/BriefEntries";
+import { ReleaseList } from "@/components/data/ReleaseList";
+import { readReleases } from "@/lib/providers/release-calendar";
 
 export const metadata = pageMeta(
   "/briefing/outlook",
@@ -37,6 +41,15 @@ export default async function WeeklyOutlookPage() {
     readWire(),
   ]);
   const o = weeklyOutlook(wire, calendar, now);
+  // Mizaan 2.0 (§8.5, §8.7): the week's official releases and last week's
+  // stories in full (no AI text on this page).
+  const m2 = flag("m2Ws5");
+  const [releases, lastWeek] = m2
+    ? await Promise.all([
+        readReleases().catch(() => null),
+        briefEntries(o.lastWeek.map((s) => s.slug)),
+      ])
+    : [undefined, []];
   const stamp = o.calendarFetchedAt
     ? `Source Finnhub · fetched ${formatAsOf(o.calendarFetchedAt)}`
     : null;
@@ -90,7 +103,16 @@ export default async function WeeklyOutlookPage() {
       {stamp ? <p className="text-text-low text-[12px]">{stamp}</p> : null}
 
       <h2>Central banks, data and GCC events</h2>
-      <p className="text-text-low">
+      {releases !== undefined ? (
+        <>
+          <ReleaseList stored={releases} now={now} />
+          <p className="text-text-low text-[12px]">
+            US and euro-area dates from the BLS, BEA, Federal Reserve and ECB schedules.
+            Gulf statistics offices do not publish a machine-readable calendar yet.
+          </p>
+        </>
+      ) : null}
+      <p className="text-text-low" hidden={releases !== undefined}>
         Mizaan does not yet have a licensed economic calendar, so scheduled data
         releases, central-bank meetings and GCC events are not listed here. See the{" "}
         <Link href="/economy/calendar">economic calendar</Link> page.
@@ -99,6 +121,8 @@ export default async function WeeklyOutlookPage() {
       <h2>Last week&rsquo;s stories to follow</h2>
       {o.lastWeek.length === 0 ? (
         <p className="text-text-low">No ranked stories from the past week.</p>
+      ) : lastWeek.length > 0 ? (
+        <BriefEntries entries={lastWeek} ai={false} />
       ) : (
         <ol>
           {o.lastWeek.map((s) => (
