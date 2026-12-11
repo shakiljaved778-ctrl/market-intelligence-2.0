@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import "./globals.css";
 import { inter, jetbrainsMono, newsreader, plexArabic } from "./fonts";
@@ -17,6 +18,7 @@ import { siteLd } from "@/lib/seo";
 import { SITE } from "@/content/site.config";
 import { isDemoMode } from "@/lib/demo/mode";
 import { flag } from "@/lib/flags";
+import { NOADS_COOKIE } from "@/lib/account/tokens";
 import { AdSlot } from "@/components/monetise/AdSlot";
 import { Analytics } from "@/components/monetise/Analytics";
 
@@ -79,11 +81,14 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [currency, themePref, colorblind, compact] = await Promise.all([
+  const [currency, themePref, colorblind, compact, noAds] = await Promise.all([
     getDisplayCurrency(),
     getThemePref(),
     getColorblind(),
     getCompact(),
+    flag("m2Accounts")
+      ? cookies().then((c) => c.get(NOADS_COOKIE)?.value === "1")
+      : Promise.resolve(false),
   ]);
   // "system" sets no data-theme attribute, so CSS resolves via prefers-color-scheme.
   const dataTheme = themePref === "system" ? undefined : themePref;
@@ -111,6 +116,8 @@ export default async function RootLayout({
       // Mizaan 2.0 Workstream 6: design-system fixes and the proposed Pro theme.
       data-m2={flag("m2Ws6") ? "6" : undefined}
       data-pro={flag("m2Pro") ? "1" : undefined}
+      // Mizaan 2.0 §10.5: a paid plan's no-ads hint hides every ad slot.
+      data-noads={flag("m2Accounts") && noAds ? "1" : undefined}
       className={`${inter.variable} ${jetbrainsMono.variable} ${newsreader.variable} ${plexArabic.variable}`}
       suppressHydrationWarning
     >

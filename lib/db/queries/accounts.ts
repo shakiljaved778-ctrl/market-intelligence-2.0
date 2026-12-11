@@ -2,7 +2,12 @@ import { and, eq, sql } from "drizzle-orm";
 import type { PlanId } from "@/content/plans";
 import { getDb } from "@/lib/db/client";
 import { alerts, users, watchlistItems } from "@/lib/db/schema";
-import type { Account, AccountStore, Alert } from "@/lib/account/types";
+import {
+  effectivePlan,
+  type Account,
+  type AccountStore,
+  type Alert,
+} from "@/lib/account/types";
 
 /**
  * Mizaan 2.0 §10.1–10.2: the Postgres account store (tables from migration
@@ -18,12 +23,15 @@ function db() {
 const PLANS: readonly PlanId[] = ["free", "pro", "proplus", "institutional"];
 
 function toAccount(r: typeof users.$inferSelect): Account {
+  const stored: PlanId = PLANS.includes(r.plan as PlanId) ? (r.plan as PlanId) : "free";
+  const planUntil = r.planUntil ? r.planUntil.toISOString() : null;
   return {
     id: r.id,
     email: r.email,
-    plan: PLANS.includes(r.plan as PlanId) ? (r.plan as PlanId) : "free",
+    plan: effectivePlan(stored, planUntil),
     newsletters: Array.isArray(r.newsletters) ? r.newsletters : [],
     createdAt: r.createdAt.toISOString(),
+    planUntil,
   };
 }
 
@@ -123,6 +131,17 @@ export const dbAccountStore: AccountStore = {
       .where(and(eq(alerts.id, id), eq(alerts.userId, userId)))
       .returning({ id: alerts.id });
     return rows.length > 0;
+  },
+  async setPlan(id, change) {
+    await db()
+      .update(users)
+      .set({
+        plan: change.plan,
+        planUntil: change.until,
+        planSource: change.source,
+        billingRef: change.ref,
+      })
+      .where(eq(users.id, id));
   },
   async markFired(id, key, at) {
     await db()

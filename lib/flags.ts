@@ -32,7 +32,8 @@ export type FlagName =
   | "m2Pro"
   | "m2Ask"
   | "m2Ws7"
-  | "m2Accounts";
+  | "m2Accounts"
+  | "m2Payments";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -186,5 +187,11 @@ export function flag(name: FlagName): boolean {
       // when its client is configured), profile and newsletter preferences,
       // saved watchlists and email alerts. OFF unless "1" until launch.
       return on(process.env.NEXT_PUBLIC_FLAG_M2_ACCOUNTS);
+    case "m2Payments":
+      // Mizaan 2.0 §10.4, payments: Subscribe on /pricing, checkout through
+      // MyFatoorah (QAR/GCC cards) or Stripe, plan set by their confirmation.
+      // Needs m2Accounts, a price the owner set and an approved provider's
+      // keys. OFF unless "1" until launch.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_PAYMENTS);
   }
 }

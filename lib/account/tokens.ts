@@ -8,6 +8,11 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
  */
 
 export const SESSION_COOKIE = "mi_session";
+/**
+ * A hint, readable by the page, that the signed-in plan has no advertising
+ * (§10.5). It only hides ad slots, so a forged value costs nothing.
+ */
+export const NOADS_COOKIE = "mi_noads";
 /** A sign-in link works for 15 minutes, once. */
 export const LOGIN_TTL_MS = 15 * 60 * 1000;
 /** A session lasts 30 days. */

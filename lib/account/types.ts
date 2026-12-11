@@ -1,5 +1,14 @@
 import type { PlanId } from "@/content/plans";
 
+/** The plan in force: a paid plan past its end date reads as Free. PURE. */
+export function effectivePlan(
+  plan: PlanId,
+  until: string | null,
+  now = Date.now(),
+): PlanId {
+  return until && Date.parse(until) <= now ? "free" : plan;
+}
+
 /** Mizaan 2.0 §10.1–10.2: an account as the app sees it. */
 export interface Account {
   id: number;
@@ -7,6 +16,16 @@ export interface Account {
   plan: PlanId;
   newsletters: string[];
   createdAt: string;
+  /** When a paid plan ends (one-off payments); null = no end date. */
+  planUntil: string | null;
+}
+
+/** Who changed a plan, and their reference (WS7 part 3). */
+export interface PlanChange {
+  plan: PlanId;
+  until: Date | null;
+  source: "stripe" | "myfatoorah" | "operator";
+  ref: string | null;
 }
 
 export interface WatchItem {
@@ -43,4 +62,5 @@ export interface AccountStore {
   ): Promise<Alert>;
   removeAlert(userId: number, id: number): Promise<boolean>;
   markFired(id: number, key: string, at: Date): Promise<void>;
+  setPlan(id: number, change: PlanChange): Promise<void>;
 }

@@ -1309,3 +1309,9 @@ body {
 :root[data-pro="1"] .t-micro {
   font-size: 13px;
 }
+
+/* Mizaan 2.0 §10.5: a paid plan sees no ad slots (the hint is set at sign-in
+   and on /account; it only hides ads). */
+html[data-noads="1"] [data-ad-slot] {
+  display: none;
+}

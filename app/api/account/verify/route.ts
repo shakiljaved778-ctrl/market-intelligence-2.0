@@ -1,5 +1,5 @@
 import { cacheGet, cachePut } from "@/lib/cache/swr";
-import { sessionCookie } from "@/lib/account/session";
+import { noAdsCookie, sessionCookie } from "@/lib/account/session";
 import { accountStore } from "@/lib/account/store";
 import { accountsSecret, readLoginToken, tokenId } from "@/lib/account/tokens";
 import { flag } from "@/lib/flags";
@@ -12,9 +12,9 @@ import { flag } from "@/lib/flags";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function redirect(path: string, cookie?: string): Response {
+function redirect(path: string, ...cookies: string[]): Response {
   const headers = new Headers({ Location: path, "Cache-Control": "no-store" });
-  if (cookie) headers.append("Set-Cookie", cookie);
+  for (const c of cookies) headers.append("Set-Cookie", c);
   return new Response(null, { status: 303, headers });
 }
 
@@ -34,6 +34,7 @@ export async function GET(request: Request): Promise<Response> {
     return redirect(
       created ? "/account?welcome=1" : "/account",
       sessionCookie(account.id, secret),
+      noAdsCookie(account.plan),
     );
   } catch {
     return redirect("/account?error=unavailable");

@@ -532,6 +532,17 @@ export const users = pgTable(
     plan: text("plan").notNull().default("free"),
     /** Newsletter ids the reader chose (content/account.ts NEWSLETTERS). */
     newsletters: jsonb("newsletters").$type<string[]>().notNull().default([]),
+    /**
+     * WS7 part 3 (`m2Payments`): when a paid plan ends. Null = no end date (a
+     * Stripe subscription, ended by its webhook, or an operator grant). A
+     * MyFatoorah payment buys one month, so it sets this. After it, the
+     * account is read as Free.
+     */
+    planUntil: timestamp("plan_until", { withTimezone: true }),
+    /** Who set the plan: "stripe", "myfatoorah" or "operator". */
+    planSource: text("plan_source"),
+    /** The provider's reference (Stripe subscription id, MyFatoorah payment id). */
+    billingRef: text("billing_ref"),
   },
   (t) => [uniqueIndex("users_email_uq").on(t.email)],
 );

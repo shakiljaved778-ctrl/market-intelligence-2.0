@@ -1,4 +1,10 @@
-import type { Account, AccountStore, Alert, WatchItem } from "./types";
+import {
+  effectivePlan,
+  type Account,
+  type AccountStore,
+  type Alert,
+  type WatchItem,
+} from "./types";
 
 /**
  * In-memory account store for the demo build (DEMO_MODE=1) only, so the
@@ -19,9 +25,10 @@ function account(r: Row): Account {
   return {
     id: r.id,
     email: r.email,
-    plan: r.plan,
+    plan: effectivePlan(r.plan, r.planUntil),
     newsletters: [...r.newsletters],
     createdAt: r.createdAt,
+    planUntil: r.planUntil,
   };
 }
 
@@ -36,6 +43,7 @@ export const memoryStore: AccountStore = {
       plan: "free",
       newsletters: [],
       createdAt: new Date().toISOString(),
+      planUntil: null,
       watch: [],
     };
     users.set(row.id, row);
@@ -83,6 +91,12 @@ export const memoryStore: AccountStore = {
     if (!a || a.userId !== userId) return false;
     alerts.delete(id);
     return true;
+  },
+  async setPlan(id, change) {
+    const r = users.get(id);
+    if (!r) return;
+    r.plan = change.plan;
+    r.planUntil = change.until ? change.until.toISOString() : null;
   },
   async markFired(id, key, at) {
     const a = alerts.get(id);
