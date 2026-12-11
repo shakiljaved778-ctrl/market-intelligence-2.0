@@ -30,7 +30,8 @@ export type FlagName =
   | "m2Ws5"
   | "m2Ws6"
   | "m2Pro"
-  | "m2Ask";
+  | "m2Ask"
+  | "m2Ws7";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -173,5 +174,11 @@ export function flag(name: FlagName): boolean {
       // model is called. OFF unless "1"; a model answer needs the owner's
       // approval of design and cost.
       return on(process.env.NEXT_PUBLIC_FLAG_M2_ASK);
+    case "m2Ws7":
+      // Mizaan 2.0 Workstream 7, monetisation hooks: plans and entitlements,
+      // the paywall, /pricing, ad and sponsor slots (placeholders only, see
+      // NEXT_PUBLIC_ADS_MODE), first-party analytics events with a consent
+      // banner. OFF unless "1" until launch.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS7);
   }
 }

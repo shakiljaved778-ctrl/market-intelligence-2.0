@@ -17,6 +17,7 @@ import { formatMoney } from "@/lib/format/currency";
 import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
 import { AskMizaan } from "@/components/ask/AskMizaan";
+import { AdSlot } from "@/components/monetise/AdSlot";
 import { validatedMd } from "@/lib/news/ai-validator";
 import { relatedStories } from "@/lib/news/related";
 import { materiality } from "@/lib/news/materiality";
@@ -543,6 +544,8 @@ export default async function ClusterPage({ params }: Params) {
           ) : null}
 
           {panel ? <AnalysisPanel {...panel} /> : null}
+          {/* Mizaan 2.0 (§10.5): article ad slot (placeholders in staging only). */}
+          <AdSlot id="article-mid" />
           {/* Mizaan 2.0 (§8.4): Ask Mizaan, UI only — cited Mizaan stories, no model. */}
           {flag("m2Ask") ? (
             <div className="mb-8">

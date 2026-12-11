@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics/events";
 
 import { flag } from "@/lib/flags";
 
@@ -150,7 +151,10 @@ export function PriceChart({
           <button
             key={r}
             type="button"
-            onClick={() => setRange(r)}
+            onClick={() => {
+              setRange(r);
+              track("chart_range_change", { range: r });
+            }}
             aria-pressed={r === range}
             className={`tnum rounded-[6px] px-2.5 py-1 text-[13px] transition-colors ${
               r === range

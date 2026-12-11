@@ -17,6 +17,8 @@ import { siteLd } from "@/lib/seo";
 import { SITE } from "@/content/site.config";
 import { isDemoMode } from "@/lib/demo/mode";
 import { flag } from "@/lib/flags";
+import { AdSlot } from "@/components/monetise/AdSlot";
+import { Analytics } from "@/components/monetise/Analytics";
 
 const siteUrl = SITE_URL;
 
@@ -113,6 +115,8 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-dvh">
+        {/* Mizaan 2.0 (§10.7): first-party counts, only after consent. */}
+        {flag("m2Ws7") ? <Analytics /> : null}
         <script
           type="application/ld+json"
           // JSON-LD is static, computed above from our own constants.
@@ -167,6 +171,12 @@ export default async function RootLayout({
             <TickerTape />
           </Suspense>
         )}
+        {/* Mizaan 2.0 (§10.5): header leaderboard (placeholders in staging only). */}
+        {flag("m2Ws7") ? (
+          <div className="mx-auto w-full max-w-[var(--maxw)] px-4">
+            <AdSlot id="header-leaderboard" />
+          </div>
+        ) : null}
         {/* Admits a stalled pipeline (lib/health.ts); absent when data is fresh. */}
         <Suspense fallback={null}>
           <DataDelayedBanner />

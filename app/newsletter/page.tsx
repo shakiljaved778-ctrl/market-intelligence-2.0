@@ -2,6 +2,8 @@ import { Prose } from "@/components/layout/Prose";
 import { NewsletterSignup } from "@/components/news/NewsletterSignup";
 import { pageMeta } from "@/lib/seo";
 import { NEWSLETTER_NAME } from "@/lib/newsletter";
+import { flag } from "@/lib/flags";
+import { TrackOnView } from "@/components/monetise/TrackOnView";
 
 export const metadata = pageMeta(
   "/newsletter",
@@ -57,6 +59,10 @@ export default async function NewsletterPage({ searchParams }: SearchParams) {
         figure with its source and time. Rankings are computed; summaries are AI-written
         from cited sources.
       </p>
+      {/* Mizaan 2.0 (§10.7): first-party count, with consent. */}
+      {flag("m2Ws7") && state === "confirmed" ? (
+        <TrackOnView event="newsletter_signup" />
+      ) : null}
       {msg ? (
         <p className={msg.tone === "ok" ? "text-signal-strong" : "text-text-mid"}>
           {msg.text}

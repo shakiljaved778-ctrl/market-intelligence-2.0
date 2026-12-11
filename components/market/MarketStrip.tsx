@@ -4,6 +4,8 @@ import { QAR_PER_USD, type DisplayCurrency } from "@/lib/currency/peg";
 import { buildRow } from "@/lib/market/markets-now";
 import { itemsByKey, readMarketsNowInputs } from "@/lib/market/markets-now-read";
 import { quoteOf, quoteStamp } from "@/lib/market/quote-shape";
+import { SPONSORS } from "@/content/sponsors";
+import { flag } from "@/lib/flags";
 import { STRIP_KEYS } from "@/content/market-strip";
 
 /**
@@ -61,6 +63,20 @@ export async function MarketStrip({ currency }: { currency: DisplayCurrency }) {
           </Link>
         ))}
       </nav>
+      {/* Mizaan 2.0 (§10.6): "Markets presented by" — only with a signed sponsor. */}
+      {flag("m2Ws7") && SPONSORS.marketStrip ? (
+        <p className="text-ink-3 px-3 pb-1 text-[10px]">
+          Markets presented by{" "}
+          <a
+            href={SPONSORS.marketStrip.url}
+            rel="sponsored noopener"
+            className="underline"
+          >
+            {SPONSORS.marketStrip.name}
+          </a>{" "}
+          · Sponsored
+        </p>
+      ) : null}
     </div>
   );
 }

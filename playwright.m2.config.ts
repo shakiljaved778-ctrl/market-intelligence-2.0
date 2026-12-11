@@ -18,6 +18,8 @@ export const M2_FLAGS: Record<string, string> = {
   NEXT_PUBLIC_FLAG_M2_WS5: "1",
   NEXT_PUBLIC_FLAG_M2_WS6: "1",
   NEXT_PUBLIC_FLAG_M2_ASK: "1",
+  NEXT_PUBLIC_FLAG_M2_WS7: "1",
+  NEXT_PUBLIC_ADS_MODE: "placeholder",
 };
 
 const PORT = 3214;
@@ -32,7 +34,27 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["line"], ["html", { open: "never" }]] : "line",
-  use: { baseURL: `http://localhost:${PORT}`, trace: "off" },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "off",
+    // The consent banner (WS7) is answered "no" so it never covers a control;
+    // e2e/m2/ws7.spec.ts tests the banner in a fresh context.
+    storageState: {
+      cookies: [
+        {
+          name: "mi_consent",
+          value: "0",
+          domain: "localhost",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
+  },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions } },
     { name: "mobile", use: { ...devices["Pixel 7"], launchOptions } },

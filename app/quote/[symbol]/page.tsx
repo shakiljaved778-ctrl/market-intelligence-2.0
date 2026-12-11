@@ -7,6 +7,7 @@ import { NoData, PriceStamp } from "@/components/market/Provenance";
 import { FundamentalsPanel } from "@/components/market/Fundamentals";
 import { SecFinancials } from "@/components/market/SecFinancials";
 import { AskMizaan } from "@/components/ask/AskMizaan";
+import { AdSlot } from "@/components/monetise/AdSlot";
 import { readSecFacts } from "@/lib/providers/sec-xbrl";
 import { peersFor } from "@/lib/market/peers";
 import { whatMoved } from "@/lib/market/what-moved";
@@ -559,6 +560,8 @@ export default async function QuotePage({ params }: Params) {
               </p>
             </section>
           ) : null}
+          {/* Mizaan 2.0 (§10.5): quote rail ad slot (placeholders in staging only). */}
+          <AdSlot id="quote-rail" />
         </aside>
       </div>
     </div>

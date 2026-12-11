@@ -7,6 +7,7 @@ import type { OfficialPlaylist } from "@/lib/videos/playlists";
 import type { WireCluster } from "@/lib/news/read";
 import { CoverArt } from "./CoverArt";
 import { SectionTag } from "./SectionTag";
+import { AdSlot } from "@/components/monetise/AdSlot";
 
 /**
  * The wire (§11, §13). Clusters ordered by importance, each in its own spaced
@@ -101,6 +102,12 @@ export function Wire({
               <InlineVideo
                 playlist={videos[((i + 1) / VIDEO_EVERY - 1) % videos.length]!}
               />
+            </li>
+          ) : null}
+          {/* Mizaan 2.0 (§10.5): in-feed slot after the third story (staging placeholders only). */}
+          {i === 2 ? (
+            <li className="list-none">
+              <AdSlot id="feed-native-3" />
             </li>
           ) : null}
         </Fragment>
