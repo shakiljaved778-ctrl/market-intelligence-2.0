@@ -265,3 +265,25 @@ Rollback: unset `NEXT_PUBLIC_FLAG_M2_WS7` (and `NEXT_PUBLIC_ADS_MODE`) in Vercel
 | 10.7 | First-party analytics: the master prompt's 12 events, counted per day on Mizaan's own server (`/api/events`, KV totals only — no address, identifier or profile). Nothing is sent until the reader answers the consent banner "Allow counts". Wired now: page_view, article_read_50/90, quote_view, chart_range_change, watchlist_add, newsletter_signup, paywall_view; account_create, alert_create, checkout_start and subscribe arrive with WS7 parts 2–3. The privacy page describes the counts when the flag is on; it still has no third-party analytics | `lib/analytics/events.ts`, `app/api/events/route.ts`, `components/monetise/Analytics.tsx`, `TrackOnView.tsx`, privacy page |
 
 Not used: the reserved `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_CLARITY_ID`. Adding a third-party analytics tool would contradict the privacy page and needs the owner's decision.
+
+## Workstream 7 — part 2: accounts, saved watchlists, email alerts (flag `NEXT_PUBLIC_FLAG_M2_ACCOUNTS`)
+
+Rollback: unset `NEXT_PUBLIC_FLAG_M2_ACCOUNTS` in Vercel and redeploy; leave repo variable `ALERTS_ENABLED` unset (the hourly alerts workflow then never runs). Database change: migration `0016_accounts` adds three new tables (`users`, `watchlist_items`, `alerts`); nothing existing is altered.
+
+| Spec | Change | Where |
+|---|---|---|
+| 10.1 | Sign in or sign up by an emailed link (Resend, already used by the newsletter). No password. A link works once, for 15 minutes; the reply never reveals whether an address has an account; at most 5 links per address and 10 per network address an hour. The session is a signed, HttpOnly cookie (30 days) using `ACCOUNTS_SECRET` (or `CRON_SECRET`); with neither set, accounts are unavailable — there is no built-in fallback secret | `lib/account/tokens.ts`, `lib/account/session.ts`, `app/api/account/{login,verify,logout}`, `lib/providers/email.ts` |
+| 10.1 | "Sign in with Google": an adapter that appears only when `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are set (a free Google OAuth client the owner creates) | `lib/providers/google-oauth.ts`, `app/api/account/google/*` |
+| 10.1 | `/account`: plan, sign out, newsletter choices (Morning Brief is sent today; Evening Wrap, Weekly Outlook, GCC Daily and Deals Weekly are saved and marked "starts at launch"). Not indexed | `app/account/page.tsx`, `components/account/AccountForms.tsx`, `content/account.ts` |
+| 10.2 | Saved watchlist: Free has one list of 10 symbols, paid plans up to 20 lists of 200; checked through `can()`. The browser-only list on `/my` stays as it is; `/account` offers to add its symbols, and `/my` links to `/account` | `lib/account/limits.ts`, `app/api/account/watchlist`, `app/my/page.tsx` |
+| 10.2 | Email alerts: a daily price move of 2/3/5/10% or more, a new story on a company or topic page, a new SEC filing for a symbol. Checked by `/api/cron/alerts` from stored data only (no vendor call), one email per reader per run, each event sent once; each price carries its source and time; every email says "Information only, not investment advice". Free keeps 3 alerts, paid plans 100 | `lib/account/alerts.ts`, `lib/jobs/alerts.ts`, `app/api/cron/alerts`, `.github/workflows/alerts.yml` (hourly, only when `ALERTS_ENABLED=true`) |
+| 10.3 | Plans now come from the account: the screener CSV and Ask Mizaan use the signed-in reader's plan (Pro: CSV export, 30 questions a day) | `app/markets/screener/*`, `app/api/ask/route.ts`, `lib/ask/ask.ts` |
+| 10.7 | `account_create` and `alert_create` events (with consent); `watchlist_add` also from `/account` | `app/account/page.tsx`, `AccountForms.tsx` |
+
+Changed copy (behind WS7, for the owner): `/pricing` Free now lists "Up to 3 email alerts"; Pro lists "Up to 100 price, news and filing alerts by email".
+
+Demo build only (`DEMO_MODE=1`): an in-memory account store and an email outbox (`/api/account/dev-outbox`) so the sign-up → watchlist → alert email test runs without a database or Resend. Both are unreachable in production (404).
+
+Not done: web push alerts (needs a push library and VAPID keys); ads hidden for paid plans (the ad slots sit on cached pages, so the plan check must move to the browser — WS7 part 3).
+
+Nothing hidden or removed.

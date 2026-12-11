@@ -515,3 +515,67 @@ export const corrections = pgTable(
   },
   (t) => [index("corrections_issued_idx").on(t.issuedAt)],
 );
+
+/**
+ * Mizaan 2.0 §10.1 (`m2Accounts`): reader accounts. An account is an email
+ * address and nothing more; there is no password. `plan` changes only through
+ * payments (WS7 part 3) or an operator. Additive table.
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    /** Lower-case. */
+    email: text("email").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    plan: text("plan").notNull().default("free"),
+    /** Newsletter ids the reader chose (content/account.ts NEWSLETTERS). */
+    newsletters: jsonb("newsletters").$type<string[]>().notNull().default([]),
+  },
+  (t) => [uniqueIndex("users_email_uq").on(t.email)],
+);
+
+/**
+ * §10.2: saved watchlists. One row per symbol; `list` names the list (a free
+ * account has one, "Watchlist"). Additive table.
+ */
+export const watchlistItems = pgTable(
+  "watchlist_items",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    list: text("list").notNull().default("Watchlist"),
+    symbol: text("symbol").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.list, t.symbol] })],
+);
+
+/**
+ * §10.2: email alerts. kind "price" = a daily move of at least `thresholdPct`
+ * in `target` (a symbol); "news" = a new story naming `target` (an entity
+ * slug); "filing" = a new SEC filing story tagged `target` (a symbol).
+ * `lastKey` is what last fired, so nothing is sent twice. Additive table.
+ */
+export const alerts = pgTable(
+  "alerts",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    kind: text("kind", { enum: ["price", "news", "filing"] }).notNull(),
+    target: text("target").notNull(),
+    thresholdPct: real("threshold_pct"),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastFiredAt: timestamp("last_fired_at", { withTimezone: true }),
+    lastKey: text("last_key"),
+  },
+  (t) => [
+    index("alerts_user_idx").on(t.userId),
+    index("alerts_active_idx").on(t.active),
+  ],
+);

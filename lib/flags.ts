@@ -31,7 +31,8 @@ export type FlagName =
   | "m2Ws6"
   | "m2Pro"
   | "m2Ask"
-  | "m2Ws7";
+  | "m2Ws7"
+  | "m2Accounts";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -180,5 +181,10 @@ export function flag(name: FlagName): boolean {
       // NEXT_PUBLIC_ADS_MODE), first-party analytics events with a consent
       // banner. OFF unless "1" until launch.
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS7);
+    case "m2Accounts":
+      // Mizaan 2.0 §10.1–10.2, accounts: sign-in by emailed link (and Google
+      // when its client is configured), profile and newsletter preferences,
+      // saved watchlists and email alerts. OFF unless "1" until launch.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_ACCOUNTS);
   }
 }
