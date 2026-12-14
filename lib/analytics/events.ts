@@ -1,3 +1,4 @@
+import { REPO_SWITCHES } from "@/content/flags";
 /**
  * First-party analytics (master prompt §10.7). No third-party script and no
  * personal data: an event is a name plus a few short properties, counted per
@@ -50,7 +51,13 @@ export function track(event: EventName, props?: Record<string, unknown>): void {
   // Literal env reads, so Next inlines them into the browser bundle.
   const a = process.env.NEXT_PUBLIC_FLAG_M2_ANALYTICS;
   const w = process.env.NEXT_PUBLIC_FLAG_M2_WS7;
-  const on = a === "1" || a === "true" || w === "1" || w === "true";
+  const on =
+    a === "1" ||
+    a === "true" ||
+    w === "1" ||
+    w === "true" ||
+    (process.env.NEXT_PUBLIC_FLAGS_IGNORE_REPO !== "1" &&
+      (REPO_SWITCHES.m2Analytics === true || REPO_SWITCHES.m2Ws7 === true));
   if (!on || !consented()) return;
   const body = JSON.stringify({ event, props: cleanProps(props) });
   try {

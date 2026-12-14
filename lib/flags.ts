@@ -6,6 +6,8 @@
  * Read on the server only. Each variable is read with a literal name so the
  * value is also correct if a flag is ever read in a client bundle.
  */
+import { REPO_SWITCHES } from "@/content/flags";
+
 export type FlagName =
   | "deals"
   | "navV2"
@@ -35,7 +37,8 @@ export type FlagName =
   | "m2Accounts"
   | "m2Payments"
   | "m2Ws8"
-  | "m2Analytics";
+  | "m2Analytics"
+  | "frontPageV2";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -61,6 +64,7 @@ export const M2_FLAG_NAMES: readonly FlagName[] = [
   "m2Payments",
   "m2Ws8",
   "m2Analytics",
+  "frontPageV2",
 ];
 
 /** The Mizaan 2.0 settings this build has on. */
@@ -69,6 +73,11 @@ export function m2FlagsOn(): FlagName[] {
 }
 
 export function flag(name: FlagName): boolean {
+  // The repo switch file wins when it turns a setting on (content/flags.ts).
+  // Test builds that check a setting both ways set
+  // NEXT_PUBLIC_FLAGS_IGNORE_REPO=1 (never set it in production).
+  if (process.env.NEXT_PUBLIC_FLAGS_IGNORE_REPO !== "1" && REPO_SWITCHES[name] === true)
+    return true;
   switch (name) {
     case "deals":
       // Private Equity, Investment Banking and Venture Capital sections + /deals.
@@ -229,7 +238,13 @@ export function flag(name: FlagName): boolean {
       // them. OFF unless "1".
       return (
         on(process.env.NEXT_PUBLIC_FLAG_M2_ANALYTICS) ||
-        on(process.env.NEXT_PUBLIC_FLAG_M2_WS7)
+        on(process.env.NEXT_PUBLIC_FLAG_M2_WS7) ||
+        (process.env.NEXT_PUBLIC_FLAGS_IGNORE_REPO !== "1" &&
+          REPO_SWITCHES.m2Ws7 === true)
       );
+    case "frontPageV2":
+      // Front page v2 (feat/front-page-v2, FRONTPAGE_V2.md): the Lead Stack
+      // homepage. OFF unless "1" or switched on in content/flags.ts.
+      return on(process.env.NEXT_PUBLIC_FRONTPAGE_V2);
   }
 }

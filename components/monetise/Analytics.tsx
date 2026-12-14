@@ -48,7 +48,7 @@ export function Analytics() {
     <div
       role="region"
       aria-label="Usage counts"
-      className="border-hairline bg-surface fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[640px] rounded-[8px] border p-4 shadow-lg"
+      className="border-hairline bg-surface fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-[640px] rounded-[8px] border p-4 shadow-lg lg:bottom-3"
     >
       <p className="text-ink-2 text-[13px]">
         May Mizaan count anonymous page and feature use on its own server? No
