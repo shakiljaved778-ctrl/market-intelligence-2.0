@@ -13,6 +13,7 @@ import { CountUp } from "@/components/ui/CountUp";
 import { ChangePill } from "@/components/market/ChangePill";
 import { PriceStamp } from "@/components/market/Provenance";
 import { getDisplayCurrency } from "@/lib/currency/server";
+import type { DisplayCurrency } from "@/lib/currency/peg";
 import { readSectionSummaries, readWire, type WireCluster } from "@/lib/news/read";
 import { pickFeatured } from "@/lib/news/featured";
 import { liveTicker } from "@/lib/news/live";
@@ -29,6 +30,12 @@ import { buildHomepage, photoFirst, withUniqueCovers } from "@/lib/news/homepage
 import { listRecaps } from "@/lib/narrative/read";
 import { readGccIndices, type IndexLevel } from "@/lib/market/indices";
 import { HomeV2 } from "@/components/home/HomeV2";
+import {
+  BreakingBar,
+  FiveThings,
+  LeadStack,
+  type WrapRow,
+} from "@/components/frontpage/LeadStack";
 import { flag } from "@/lib/flags";
 
 function StatTile({
@@ -114,14 +121,66 @@ function shortDay(ymd: string): string {
 
 const DAY_MS = 86_400_000;
 
+/** Front page v2: the Lead Stack, its Breaking bar and 5 Things, from stored data. */
+async function frontPageNodes(currency: DisplayCurrency) {
+  const { readFrontPage } = await import("@/lib/frontpage/read");
+  const { STRIP_KEYS } = await import("@/content/market-strip");
+  const { buildRow } = await import("@/lib/market/markets-now");
+  const { itemsByKey, readMarketsNowInputs } = await import(
+    "@/lib/market/markets-now-read"
+  );
+  const { quoteOf, quoteStamp } = await import("@/lib/market/quote-shape");
+  const data = await readFrontPage();
+  let wrap: WrapRow[] = [];
+  if (data.stack.slots[0]?.kind === "wrap") {
+    const items = itemsByKey([...STRIP_KEYS]);
+    const inputs = await readMarketsNowInputs(items);
+    const now = Date.now();
+    wrap = items
+      .map((item) => {
+        const row = buildRow(item, inputs, currency, now);
+        return {
+          key: item.key,
+          label: item.proxy ? `${item.label} (via ${item.proxy})` : item.label,
+          value: row.value,
+          changePct: row.changePct,
+          stamp: quoteStamp(quoteOf(item, inputs, now)),
+        };
+      })
+      .filter((r) => r.value !== null);
+  }
+  return {
+    breaking: data.stack.breaking ? <BreakingBar story={data.stack.breaking} /> : null,
+    lead: (
+      <LeadStack
+        slots={data.stack.slots}
+        briefs={data.briefs}
+        sources={data.sources}
+        wrap={wrap}
+      />
+    ),
+    five: <FiveThings data={data.five} />,
+  };
+}
+
 export const metadata = { alternates: { canonical: canonical("/") } };
 
-export default async function BoardPage() {
+export default async function BoardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   // Global repositioning (Phase 5): the new homepage, behind the globalV2
   // kill switch; with it off, the page below is unchanged.
   if (flag("globalV2")) {
     const [currency, clusters] = await Promise.all([getDisplayCurrency(), readWire()]);
-    return <HomeV2 clusters={clusters} currency={currency} />;
+    // Front page v2: on with the frontPageV2 switch; "/?fp=v2" previews it
+    // (canonical stays "/").
+    const fp = flag("frontPageV2") || (await searchParams).fp === "v2";
+    const frontPage = fp
+      ? await frontPageNodes(currency).catch(() => undefined)
+      : undefined;
+    return <HomeV2 clusters={clusters} currency={currency} frontPage={frontPage} />;
   }
   const [currency, clusters, summary, allVideos] = await Promise.all([
     getDisplayCurrency(),

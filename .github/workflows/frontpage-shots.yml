@@ -1,0 +1,69 @@
+name: frontpage-shots
+
+# Front page v2: screenshots of "/?fp=v2" built from the CURRENT production
+# data (read-only: the page only reads Postgres; no job runs, no model calls),
+# desktop and phone, uploaded as an artifact for review. Runs on pushes to
+# feat/front-page-v2* that touch the homepage, and by hand.
+on:
+  push:
+    branches: ["feat/front-page-v2**"]
+    paths:
+      - "components/frontpage/**"
+      - "lib/frontpage/**"
+      - "app/page.tsx"
+      - "components/home/HomeV2.tsx"
+      - ".github/workflows/frontpage-shots.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: frontpage-shots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Build (production data, read-only)
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: pnpm build
+      - name: Screenshots
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: |
+          (pnpm start -p 3300 > server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:3300/api/health >/dev/null && break; sleep 2; done
+          node -e '
+            const { chromium, devices } = require("playwright");
+            (async () => {
+              const b = await chromium.launch();
+              for (const [name, opts] of [["desktop", { viewport: { width: 1366, height: 900 } }], ["mobile", devices["Pixel 7"]]]) {
+                const ctx = await b.newContext({ ...opts });
+                await ctx.addCookies([{ name: "mi_consent", value: "0", url: "http://localhost:3300" }]);
+                const p = await ctx.newPage();
+                await p.goto("http://localhost:3300/?fp=v2", { waitUntil: "networkidle", timeout: 60000 });
+                await p.screenshot({ path: `shot-${name}.png` });
+                await p.screenshot({ path: `shot-${name}-full.png`, fullPage: true });
+                const slots = await p.locator("[data-slot]").evaluateAll((els) => els.map((e) => e.getAttribute("data-slot") + ":" + e.getAttribute("data-pool")));
+                console.log(name, "slots", slots.join(" "));
+                await ctx.close();
+              }
+              await b.close();
+            })();
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontpage-shots
+          path: shot-*.png
+          retention-days: 7

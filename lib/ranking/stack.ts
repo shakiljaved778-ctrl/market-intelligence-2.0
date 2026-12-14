@@ -1,5 +1,7 @@
 import overridesFile from "@/config/stack-overrides.json";
 import { cacheGet, cachePut } from "@/lib/cache/swr";
+import { demoNow } from "@/lib/demo/clock";
+import { isDemoMode } from "@/lib/demo/mode";
 import { loadSources } from "@/lib/curation/config";
 import { isFinancialSection } from "@/lib/curation/section";
 import { listAnalyses } from "@/lib/news/analyses";
@@ -20,6 +22,11 @@ export interface StackFill extends RankedStory {
 }
 
 const CACHE_KEY = "frontpage:stack:v1";
+
+/** Now — or, in the demo build, the demo wire's own clock (lib/demo/clock.ts). */
+function stackNow(): number {
+  return isDemoMode() ? demoNow().getTime() : Date.now();
+}
 
 let sourceKinds: Record<string, string> | null = null;
 function kinds(): Record<string, string> {
@@ -78,7 +85,7 @@ export interface BuiltStack extends LeadStack {
 }
 
 /** Compute the stack now (no cache). */
-export async function computeStack(now = Date.now()): Promise<BuiltStack> {
+export async function computeStack(now = stackNow()): Promise<BuiltStack> {
   const wire = stackCandidates(await readWire());
   const ranked = rankStories(
     wire.map((cluster) => ({ cluster, sourceKinds: kinds() })),
@@ -97,6 +104,8 @@ export async function readStack(): Promise<BuiltStack> {
   const hit = await cacheGet<BuiltStack>(CACHE_KEY);
   if (hit) return hit;
   const built = await computeStack();
-  await cachePut(CACHE_KEY, RANKING_CONFIG.stack.cacheSeconds, built);
-  return built;
+  // Kept small in KV: the slots, plus the top of the ranked list (5 Things).
+  const slim = { ...built, ranked: built.ranked.slice(0, 30) };
+  await cachePut(CACHE_KEY, RANKING_CONFIG.stack.cacheSeconds, slim);
+  return slim;
 }

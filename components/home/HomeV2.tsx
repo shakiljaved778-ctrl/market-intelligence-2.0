@@ -166,9 +166,20 @@ function RailColumn({
 export async function HomeV2({
   clusters,
   currency,
+  frontPage,
 }: {
   clusters: WireCluster[];
   currency: DisplayCurrency;
+  /**
+   * Front page v2 (frontPageV2, FRONTPAGE_V2.md): the Lead Stack, its
+   * Breaking bar and "5 Things". When given, they replace the lead, Wall
+   * Street lead and Top stories blocks; every other block stays.
+   */
+  frontPage?: {
+    breaking: React.ReactNode;
+    lead: React.ReactNode;
+    five: React.ReactNode;
+  };
 }) {
   const now = new Date();
   const t = now.getTime();
@@ -665,6 +676,36 @@ export async function HomeV2({
         </div>
       </section>
     ) : null;
+
+  // Front page v2 (§8): market strip (layout) → Breaking bar → Lead Stack →
+  // 5 Things → Markets dashboard → Middle East desk → Deals → Calendar →
+  // existing rails (unchanged content) → newsletter.
+  if (frontPage)
+    return (
+      <div className="pt-8">
+        {headerBlock}
+        {frontPage.breaking}
+        <LiveTicker
+          items={live}
+          now={now}
+          loop={!flag("m2Ws1") && (!trust || live.length >= LIVE_MIN_LOOP)}
+        />
+        {frontPage.lead}
+        {frontPage.five}
+        {watchBlock}
+        {marketsNowBlock}
+        {m2order ? m2GccDesk : regionsBlock}
+        {dealsBlock}
+        {calendarBlock}
+        {m2order ? m2Edge : edgeBlock}
+        {m2order ? m2WallStreet : null}
+        {moversBlock}
+        {m2order ? m2GlobalDesk : sectorsBlock}
+        {videosBlock}
+        {sportsBlock}
+        {newsletterBlock}
+      </div>
+    );
 
   // Mizaan 2.0 §9.4 (m2Ws6): market strip (layout) → lead story with its
   // chart → Top 5 → Markets now → Wall Street → Mizaan Edge → GCC desk →

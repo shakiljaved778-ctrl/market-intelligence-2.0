@@ -27,6 +27,7 @@ describe("repo switch file", () => {
       "m2Ws6",
       "m2Ws8",
       "m2Analytics",
+      "frontPageBriefs",
     ]);
   });
 
