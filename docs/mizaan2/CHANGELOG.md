@@ -324,3 +324,13 @@ Nothing hidden or removed.
 Owner decision, 2026-12-11: no Pro plan, paywall or payments for now — traffic first. The consent banner and first-party usage counts (§10.7) can now be switched on alone with `NEXT_PUBLIC_FLAG_M2_ANALYTICS=1`, without WS7's `/pricing`, paywall (the screener CSV stays open to everyone) or ad slots. `NEXT_PUBLIC_FLAG_M2_WS7` still includes the counts, so nothing changes for it. Rollback: unset the flag and redeploy.
 
 Where: `lib/flags.ts` (`m2Analytics`), `lib/analytics/events.ts`, `app/api/events/route.ts`, `app/layout.tsx`, `app/privacy/page.tsx`, `app/newsletter/page.tsx`. Nothing hidden or removed.
+
+## Repo switch file (owner decision, 2026-12-14)
+
+The `NEXT_PUBLIC_FLAG_*` variables set in Vercel did not reach production builds (`/api/health` showed `"flags":[]` after three redeploys). Settings can now be switched on in `content/flags.ts`: a `true` line is on in every build, whatever the environment says; removing it falls back to the environment variable. Changing the file is a PR the owner merges.
+
+On in this change (the owner's 2026-12-11 rollout): WS1–WS6, WS8 and the usage counts. Off: WS7 (plans, paywall, ads), payments, accounts, the Pro theme, Ask Mizaan, and the new `frontPageV2` homepage (feat/front-page-v2).
+
+With the counts on, the consent banner sat over the phone tab bar and blocked it until answered; it now sits above the bar on phones (`components/monetise/Analytics.tsx`). The smoke test's date check accepts the WS1 date format with the year.
+
+Unit tests and test builds that check a setting both ways set `NEXT_PUBLIC_FLAGS_IGNORE_REPO=1` (vitest does); never set it in production.

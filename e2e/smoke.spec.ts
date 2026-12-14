@@ -17,12 +17,18 @@ test("demo mode is announced, and the home page leads with a story", async ({
   expect(headings.length).toBeGreaterThan(0);
   expect(headings.filter((h, i) => headings.indexOf(h) !== i)).toEqual([]);
   // The date line is today's date in Doha, not the newest story's date.
-  const today = new Intl.DateTimeFormat("en-GB", {
+  // Mizaan 2.0 WS1 (#8) adds the year: "Tuesday, 15 December 2026".
+  const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Qatar",
     weekday: "long",
     day: "numeric",
     month: "long",
-  }).format(new Date());
+    year: "numeric",
+  }).formatToParts(new Date());
+  const part = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const today = new RegExp(
+    `^${part("weekday")},? ${part("day")} ${part("month")}( ${part("year")})?$`,
+  );
   await expect(page.locator("main [data-volatile]").first()).toHaveText(today);
 });
 
