@@ -54,6 +54,8 @@ jobs:
                 const p = await ctx.newPage();
                 await p.goto("http://localhost:3300/?fp=v2", { waitUntil: "networkidle", timeout: 60000 });
                 await p.screenshot({ path: `shot-${name}.png` });
+                await p.screenshot({ path: `shot-${name}.jpg`, type: "jpeg", quality: 55 });
+                await p.screenshot({ path: `shot-${name}-full.jpg`, type: "jpeg", quality: 45, fullPage: true });
                 await p.screenshot({ path: `shot-${name}-full.png`, fullPage: true });
                 const slots = await p.locator("[data-slot]").evaluateAll((els) => els.map((e) => e.getAttribute("data-slot") + ":" + e.getAttribute("data-pool")));
                 console.log(name, "slots", slots.join(" "));
@@ -62,6 +64,11 @@ jobs:
               await b.close();
             })();
           '
+      - name: Print the JPEG screenshots (base64) for review
+        run: |
+          for f in shot-desktop.jpg shot-mobile.jpg shot-desktop-full.jpg; do
+            echo "=== BEGIN $f"; base64 -w 0 "$f"; echo; echo "=== END $f"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: frontpage-shots
