@@ -98,6 +98,55 @@ describe("A1: importance scoring", () => {
   });
 });
 
+describe("A1: lessons from the first production preview (14 Dec 2026)", () => {
+  const c = (t: string) => classifyEvent(t, null, false, RANKING_CONFIG).type;
+  it("a regulator's or company's budget is not a fiscal event; a government's is", () => {
+    expect(
+      c("Statement on Public Company Accounting Oversight Board 2027 budget"),
+    ).toBe("general");
+    expect(c("Saudi Arabia approves 2027 state budget with smaller deficit")).toBe(
+      "fiscal",
+    );
+    expect(c("UK government unveils budget deficit plan")).toBe("fiscal");
+  });
+  it("ceremonial messages never enter the stack", () => {
+    expect(c("GAC chairman calls Qatar National Day cherished occasion")).toBe(
+      "ceremonial",
+    );
+    const ranked = rankStories(
+      [
+        story("GAC chairman calls Qatar National Day cherished occasion", {
+          region: "QA",
+        }),
+      ],
+      NOW,
+    );
+    expect(
+      composeStack(ranked, { now: NOW }).slots.filter((s) => s.kind === "story"),
+    ).toEqual([]);
+  });
+  it("'nearly 2 percent' does not clear the 2% market-shock bar", () => {
+    expect(c("Japan's Nikkei Gains Nearly 2 Percent on US Tech Rally")).toBe("general");
+    expect(c("Nikkei jumps 2.3% on US tech rally")).toBe("market_shock");
+  });
+  it("general news is not capped at two: real stories fill before Analysis pieces", () => {
+    const ranked = rankStories(
+      [
+        story("Fed cuts rates by 25 basis points"),
+        story("European stocks close mixed"),
+        story("India auctions government securities"),
+        story("Lesha Bank signs MOU with Kotinos", { region: "QA" }),
+        story("QFC reviews strategic priorities", { region: "QA" }),
+        story("Qatar Airways adds Doha flights", { region: "QA" }),
+      ],
+      NOW,
+    );
+    const stack = composeStack(ranked, { now: NOW });
+    expect(stack.slots).toHaveLength(6);
+    expect(stack.slowNews).toBe(false);
+  });
+});
+
 describe("A1: region by where the event happens", () => {
   it("Fed = International, even when a Gulf outlet reports it", () => {
     expect(classifyRegion("Fed cuts rates by 25 basis points", null, "QA")).toBe(

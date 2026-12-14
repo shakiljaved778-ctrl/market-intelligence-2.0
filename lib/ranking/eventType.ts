@@ -49,8 +49,13 @@ export function statedUsdBn(text: string): number | null {
 /** The largest % figure in the text ("2.4%", "3 per cent"). */
 export function statedMovePct(text: string): number | null {
   let best: number | null = null;
-  for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s?(?:%|per ?cent)/gi)) {
-    const v = Number(m[1]);
+  for (const m of text.matchAll(
+    /(nearly|almost|close to|just under|about|around)?\s*(\d+(?:\.\d+)?)\s?(?:%|per ?cent)/gi,
+  )) {
+    // "nearly 2%" is under 2%: it must not clear a 2% bar.
+    const hedge = (m[1] ?? "").toLowerCase();
+    const raw = Number(m[2]);
+    const v = hedge && hedge !== "about" && hedge !== "around" ? raw - 0.1 : raw;
     if (Number.isFinite(v) && (best === null || v > best)) best = v;
   }
   return best;
@@ -68,13 +73,21 @@ function sizeMagnitude(value: number, threshold: number, cfg: RankingConfig): nu
 
 const OPINION =
   /\b(opinion|commentary|op-ed|column|letter to the editor|explainer|podcast|quiz)\b|^(analysis|comment|view|viewpoint)\s*[:|–-]|\b\d+\s+(things|ways|stocks|reasons|charts)\b/i;
+// Ceremonial items (greetings, national-day messages, condolences) are not
+// news events and never enter the stack.
+const CEREMONIAL =
+  /\b(national day|congratulat\w*|greetings?|condolences?|felicitat\w*|cherished occasion|commemorat\w*|pays tribute|eid (greetings|mubarak))\b/i;
 const RATE_WORDS =
   /\b(rates?|interest|hikes?|hiked|cuts?|cutting|holds?|held|unchanged|policy|decision|basis points?|bps?|tighten\w*|eas(e|es|ing))\b/i;
 const OPEC = /\bOPEC\+?/;
 const OPEC_WORDS =
   /\b(output|production|cuts?|quotas?|supply|decision|meeting|barrels)\b/i;
+// A government's budget or tax policy, or a sovereign rating — not any body's
+// "2027 budget" (a regulator's or a company's budget is not a fiscal event).
 const FISCAL =
-  /\b(national|federal|state|annual|draft) budget\b|\bbudget (deficit|surplus|for 20\d\d)\b|\b20\d\d budget\b|\bstimulus (package|plan|measures)\b|\btax (cuts?|hikes?|reform|overhaul|increase)\b|\b(sovereign|credit) rating\b|\b(upgrades?|downgrades?|affirms?)\b.*\b(rating|outlook)\b/i;
+  /\b(national|federal|state|government|draft|general) budget\b|\bbudget (deficit|surplus)\b|\bstimulus (package|plan|measures)\b|\btax (cuts?|hikes?|reform|overhaul|increase)\b|\bsovereign (credit )?rating\b|\b(upgrades?|downgrades?|affirms?)\b.*\b(sovereign|country|kingdom|state)\b.*\b(rating|outlook)\b/i;
+const FISCAL_GOV =
+  /\b(government|national|federal|parliament|congress|cabinet|finance minist\w*|ministry of finance|treasury|chancellor|kingdom|state)\b|\b(U\.?S\.?|UK|Japan|China|India|Germany|France|Qatar|Saudi|UAE|Kuwait|Oman|Bahrain|Egypt)\b/i;
 const MACRO =
   /\b(CPI|consumer prices?|inflation|payrolls|nonfarm|non-farm|jobs report|unemployment rate|GDP|gross domestic product|economy (grew|shrank|contracted|expanded))\b/i;
 const MACRO_PLACES =
@@ -120,6 +133,7 @@ export function classifyEvent(
   });
 
   if (OPINION.test(head)) return out("opinion");
+  if (CEREMONIAL.test(head)) return out("ceremonial");
 
   if (has(head, anyOf(cfg.centralBanks)) && RATE_WORDS.test(head))
     return out(
@@ -129,7 +143,7 @@ export function classifyEvent(
 
   if (OPEC.test(head) && OPEC_WORDS.test(text)) return out("opec");
 
-  if (FISCAL.test(head)) return out("fiscal");
+  if (FISCAL.test(head) && FISCAL_GOV.test(head)) return out("fiscal");
 
   if (MACRO.test(head) && MACRO_PLACES.test(text)) return out("macro_print");
 

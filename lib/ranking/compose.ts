@@ -120,7 +120,8 @@ export function composeStack(
 
   const fits = (s: RankedStory) =>
     !used.has(s.cluster.slug) &&
-    (perType.get(s.eventType) ?? 0) < st.maxPerEventType &&
+    (st.capExemptEventTypes.includes(s.eventType) ||
+      (perType.get(s.eventType) ?? 0) < st.maxPerEventType) &&
     (!s.companyKey || (perCompany.get(s.companyKey) ?? 0) < st.maxPerCompany);
 
   const place = (i: number, s: RankedStory, badges: Badge[]) => {

@@ -17,7 +17,7 @@ const EventType = z.enum([
   "regulatory",
   "general",
 ]);
-export type EventType = z.infer<typeof EventType> | "opinion";
+export type EventType = z.infer<typeof EventType> | "opinion" | "ceremonial";
 
 const Schema = z.object({
   eventWeights: z.record(EventType, z.number().min(0).max(100)),
@@ -53,6 +53,8 @@ const Schema = z.object({
     heroMinEventWeight: z.number(),
     minScore: z.number(),
     maxPerEventType: z.number().int().positive(),
+    /** Event types the per-type cap does not count ("general" news). */
+    capExemptEventTypes: z.array(z.string()).default([]),
     maxPerCompany: z.number().int().positive(),
     breakingMinEventWeight: z.number(),
     breakingMaxAgeMinutes: z.number(),

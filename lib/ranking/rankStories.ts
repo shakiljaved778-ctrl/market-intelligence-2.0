@@ -78,7 +78,9 @@ function scoreOne(input: RankInput, now: number, cfg: RankingConfig): RankedStor
   const pool = classifyRegion(title, c.dek, c.region);
   const ev = classifyEvent(title, c.dek, pool === "me", cfg);
   const eventWeight =
-    ev.type === "opinion" ? 0 : (cfg.eventWeights[ev.type] ?? cfg.eventWeights.general);
+    ev.type === "opinion" || ev.type === "ceremonial"
+      ? 0
+      : (cfg.eventWeights[ev.type] ?? cfg.eventWeights.general);
   const sourceIds = c.sourceIds ?? [];
   const sourceCount = Math.max(c.sourceCount ?? 1, new Set(sourceIds).size, 1);
   const authority = sourceAuthority(sourceIds, input.sourceKinds ?? {}, cfg);

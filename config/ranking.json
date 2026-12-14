@@ -12,7 +12,7 @@
     "regulatory": 65,
     "general": 30
   },
-  "excludedEventTypes": ["opinion"],
+  "excludedEventTypes": ["opinion", "ceremonial"],
   "centralBanks": [
     "Federal Reserve",
     "Fed",
@@ -183,6 +183,7 @@
     "heroMinEventWeight": 75,
     "minScore": 12,
     "maxPerEventType": 2,
+    "capExemptEventTypes": ["general"],
     "maxPerCompany": 1,
     "breakingMinEventWeight": 90,
     "breakingMaxAgeMinutes": 60,
