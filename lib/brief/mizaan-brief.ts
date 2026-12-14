@@ -30,7 +30,8 @@ export const BRIEF_SYSTEM = [
   '"whyItMatters": an array of 2–3 short bullets for investors (no bullet characters).',
   '"keyNumbers": an array of 2–4 objects {"label": short label, "value": the figure with its unit or sign}; use only figures from the facts; use fewer chips if the facts have fewer figures.',
   '"watchNext": one line naming the next date or catalyst the facts mention, or null if they mention none.',
-  "Total length 120–200 words.",
+  "Aim for 120–200 words when the facts allow. When the facts are thin, write less (50 words is fine): never pad with details, reasons, events or context the facts do not state.",
+  '"whatHappened" and "watchNext" must state only what the facts say; "whyItMatters" may explain significance in general terms but must not add new facts.',
   "Accuracy rules, which outrank length: use ONLY the facts given. Every number must appear in the facts exactly; never compute, round differently, convert or estimate a number. Never add dates, forecasts, history, names or reasons the facts do not state.",
   "Neutral tone. No investment advice (no buy/sell/hold), no hype adjectives, no first person, no 'analysts said' or 'traders said' unless a source says so.",
   "Write original wording; do not copy sentences from the reports.",
@@ -120,6 +121,8 @@ export async function generateMizaanBrief(f: BriefFacts): Promise<MizaanBrief> {
     ? briefProblems(body, f)
     : ["reply was not the JSON object asked for"];
   if (!body || problems.length > 0) return extractiveBrief(f, problems);
+  // A "watch next" line that names no catalyst ("QFC Connect 2026") is dropped.
+  if (body.watchNext && body.watchNext.split(/\s+/).length < 4) body.watchNext = null;
   return {
     ...body,
     slug: f.slug,

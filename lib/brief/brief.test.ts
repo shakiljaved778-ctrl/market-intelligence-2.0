@@ -42,8 +42,7 @@ const good: MizaanBriefBody = {
     { label: "Target range", value: "3.50%-3.75%" },
     { label: "S&P 500 fund (SPY)", value: "▲ +1.3%" },
   ],
-  watchNext:
-    "Further guidance on the path of rates in 2027, which the Fed signalled would include two more cuts, will be closely followed by investors in the coming months.",
+  watchNext: "The Federal Reserve signalled two more cuts in 2027.",
 };
 
 describe("Mizaan Brief accuracy rules", () => {
@@ -75,6 +74,16 @@ describe("Mizaan Brief accuracy rules", () => {
       whatHappened: `${good.whatHappened} Analysts said it was expected.`,
     };
     expect(briefProblems(voices, facts).join()).toMatch(/unattributed/);
+  });
+
+  it("rejects invented detail that carries no number", () => {
+    const padded = {
+      ...good,
+      whatHappened: `${good.whatHappened} The gathering also featured discussions on regulatory frameworks, technology adoption and talent development.`,
+    };
+    expect(briefProblems(padded, facts).join()).toMatch(
+      /not in the facts: "The gathering/,
+    );
   });
 
   it("news verbs are not advice: 'to buy a stake' passes", () => {

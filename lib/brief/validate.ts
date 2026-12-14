@@ -64,7 +64,7 @@ export function wordCount(b: MizaanBriefBody): number {
 }
 
 export const BRIEF_WORDS = {
-  min: 80,
+  min: 40,
   target: { min: 120, max: 200 },
   max: 220,
 } as const;
@@ -83,6 +83,38 @@ export function withoutNameNumbers(text: string): string {
     .replace(/\b([QH][1-4]|G\d{1,2}|FY\d{2,4}|COP\d{2})\b/g, "");
 }
 
+const STOP = new Set(
+  "about above after again against also among and another any are around back been before being between both but came come could does doing down during each even every from further have having here into just like made make many more most much must near never next only other over same should since some still such than that their them then there these they this those through under until upon very was were what when where which while with within without would year years your announced said says reported reports according".split(
+    " ",
+  ),
+);
+
+/** Content words ("regulatory", "frameworks"), cut to a 5-letter stem. */
+function stems(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z][a-z'-]{3,}/g) ?? [])
+    .filter((w) => !STOP.has(w))
+    .map((w) => w.slice(0, 5));
+}
+
+/**
+ * Sentences that state things the facts do not: under 60% of their content
+ * words appear in the facts. Catches invented detail that carries no number
+ * ("the gathering also featured discussions on technology adoption").
+ */
+export function unsupportedSentences(text: string, f: BriefFacts): string[] {
+  const known = new Set(stems(factsLines(f).join("\n")));
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .filter((sentence) => {
+      const words = stems(sentence);
+      if (words.length < 3) return false;
+      const hit = words.filter((w) => known.has(w)).length;
+      return hit / words.length < 0.6;
+    });
+}
+
 /** Problems with a brief (empty = publishable). */
 export function briefProblems(b: MizaanBriefBody, f: BriefFacts): string[] {
   const problems: string[] = [];
@@ -99,6 +131,11 @@ export function briefProblems(b: MizaanBriefBody, f: BriefFacts): string[] {
   const blob = factsLines(f).join("\n");
   const un = UNATTRIBUTED.exec(text);
   if (un && !new RegExp(un[0], "i").test(blob)) problems.push(`unattributed: ${un[0]}`);
+  const invented = unsupportedSentences(
+    [b.whatHappened, b.watchNext ?? ""].join(" "),
+    f,
+  );
+  if (invented.length) problems.push(`not in the facts: "${invented[0]}"`);
   if (b.whyItMatters.length < 2 || b.whyItMatters.length > 3)
     problems.push("why it matters needs 2–3 bullets");
   if (b.keyNumbers.length > 4) problems.push("at most 4 key numbers");
