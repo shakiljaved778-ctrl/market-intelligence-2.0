@@ -1224,6 +1224,17 @@ export async function clusterTask(): Promise<JobSummary> {
       console.error("[cluster] analysis failed:", err);
     }
   }
+  // Front page v2 (Phase 2, flag frontPageBriefs): Mizaan Briefs for the Lead
+  // Stack and "5 Things to Know". Additive and self-contained
+  // (lib/jobs/frontpage.ts); a failure never stops the job.
+  if (flag("frontPageBriefs")) {
+    try {
+      const { frontPageTask } = await import("@/lib/jobs/frontpage");
+      console.log(`[cluster] front page: ${await frontPageTask()}`);
+    } catch (err) {
+      console.error("[cluster] front page failed:", err);
+    }
+  }
 
   return { itemsIn: recent.length, itemsOut: stored };
 }

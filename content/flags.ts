@@ -28,4 +28,7 @@ export const REPO_SWITCHES: Partial<Record<FlagName, boolean>> = {
   // m2Pro (theme), m2Ask — owner decision 2026-12-11: traffic first, no Pro.
   // Front page v2 (feat/front-page-v2): off until its phases are approved.
   frontPageV2: false,
+  // Front page v2 Phase 2: generate Mizaan Briefs for the Lead Stack in the
+  // cluster job (Groq free tier, at most 6 a run, only when facts change).
+  frontPageBriefs: false,
 };

@@ -38,7 +38,8 @@ export type FlagName =
   | "m2Payments"
   | "m2Ws8"
   | "m2Analytics"
-  | "frontPageV2";
+  | "frontPageV2"
+  | "frontPageBriefs";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -65,6 +66,7 @@ export const M2_FLAG_NAMES: readonly FlagName[] = [
   "m2Ws8",
   "m2Analytics",
   "frontPageV2",
+  "frontPageBriefs",
 ];
 
 /** The Mizaan 2.0 settings this build has on. */
@@ -246,5 +248,9 @@ export function flag(name: FlagName): boolean {
       // Front page v2 (feat/front-page-v2, FRONTPAGE_V2.md): the Lead Stack
       // homepage. OFF unless "1" or switched on in content/flags.ts.
       return on(process.env.NEXT_PUBLIC_FRONTPAGE_V2);
+    case "frontPageBriefs":
+      // Front page v2 Phase 2: Mizaan Briefs + "5 Things" built in the cluster
+      // job. OFF unless "1" or switched on in content/flags.ts.
+      return on(process.env.NEXT_PUBLIC_FRONTPAGE_BRIEFS);
   }
 }

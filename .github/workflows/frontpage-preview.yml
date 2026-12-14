@@ -12,6 +12,8 @@ on:
       - "config/ranking.json"
       - "config/stack-overrides.json"
       - "scripts/frontpage-preview.ts"
+      - "lib/brief/**"
+      - "scripts/frontpage-brief-samples.ts"
       - ".github/workflows/frontpage-preview.yml"
   workflow_dispatch:
 
@@ -42,3 +44,10 @@ jobs:
             exit 1
           fi
           pnpm tsx scripts/frontpage-preview.ts
+      - name: Mizaan Brief samples (read-only; 3 model calls, nothing stored)
+        if: ${{ hashFiles('scripts/frontpage-brief-samples.ts') != '' }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+        run: pnpm tsx scripts/frontpage-brief-samples.ts
