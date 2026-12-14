@@ -45,7 +45,7 @@ jobs:
           (pnpm start -p 3300 > server.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf http://localhost:3300/api/health >/dev/null && break; sleep 2; done
           node -e '
-            const { chromium, devices } = require("playwright");
+            const { chromium, devices } = require("@playwright/test");
             (async () => {
               const b = await chromium.launch();
               for (const [name, opts] of [["desktop", { viewport: { width: 1366, height: 900 } }], ["mobile", devices["Pixel 7"]]]) {
