@@ -77,6 +77,9 @@ const OPINION =
 // news events and never enter the stack.
 const CEREMONIAL =
   /\b(national day|congratulat\w*|greetings?|condolences?|felicitat\w*|cherished occasion|commemorat\w*|pays tribute|eid (greetings|mubarak))\b/i;
+// A forecast or a bet about a decision is not the decision.
+const FORECAST =
+  /\b(expects?|expected to|forecasts?|sees|predicts?|bets?|odds|likely|could|may|might|economists?|analysts?|survey|poll|ahead of|preview|minutes)\b/i;
 const RATE_WORDS =
   /\b(rates?|interest|hikes?|hiked|cuts?|cutting|holds?|held|unchanged|policy|decision|basis points?|bps?|tighten\w*|eas(e|es|ing))\b/i;
 const OPEC = /\bOPEC\+?/;
@@ -135,7 +138,11 @@ export function classifyEvent(
   if (OPINION.test(head)) return out("opinion");
   if (CEREMONIAL.test(head)) return out("ceremonial");
 
-  if (has(head, anyOf(cfg.centralBanks)) && RATE_WORDS.test(head))
+  if (
+    has(head, anyOf(cfg.centralBanks)) &&
+    RATE_WORDS.test(head) &&
+    !FORECAST.test(head)
+  )
     return out(
       "central_bank",
       SURPRISE.test(text) ? 1.4 : MOVE_ACTION.test(head) ? 1.2 : 1,

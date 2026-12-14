@@ -109,6 +109,24 @@ describe("A1: lessons from the first production preview (14 Dec 2026)", () => {
     );
     expect(c("UK government unveils budget deficit plan")).toBe("fiscal");
   });
+  it("a forecast about a rate decision is not the decision", () => {
+    expect(c("QNB Expects ECB to Hike Rates in December")).toBe("general");
+    expect(c("Traders bet on Fed cut as yields fall")).toBe("general");
+    expect(c("ECB raises rates by 25 basis points")).toBe("central_bank");
+  });
+  it("'Top GCC Story' needs a GCC lead that outscores every International story", () => {
+    const ranked = rankStories(
+      [
+        story("European stocks close mixed"),
+        story("Lesha Bank signs MOU with Kotinos", { region: "QA" }, 90),
+      ],
+      NOW,
+    );
+    const stack = composeStack(ranked, { now: NOW });
+    expect(stack.slots[0]?.kind).toBe("wrap");
+    const s3 = stack.slots.find((s) => s.slot === 3) as StorySlot;
+    expect(s3.badges).not.toContain("Top GCC Story");
+  });
   it("ceremonial messages never enter the stack", () => {
     expect(c("GAC chairman calls Qatar National Day cherished occasion")).toBe(
       "ceremonial",

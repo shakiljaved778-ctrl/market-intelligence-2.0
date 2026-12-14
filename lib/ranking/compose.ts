@@ -201,12 +201,16 @@ export function composeStack(
     };
   }
 
-  // 6. "Top GCC Story": the GCC lead in slot 3 outscored the hero.
+  // 6. "Top GCC Story": the GCC lead in slot 3 outscored every International
+  //    story (it still does not lead; it is drawn larger, with this badge).
   const s3 = slots[2];
-  const s1 = slots[0];
   if (s3?.kind === "story" && s3.pool === "me") {
-    const heroScore = s1?.kind === "story" ? s1.story.score : 0;
-    if (s3.story.score > heroScore && !s3.badges.includes("Top GCC Story"))
+    const bestIntl = intl[0]?.score ?? 0;
+    if (
+      bestIntl > 0 &&
+      s3.story.score > bestIntl &&
+      !s3.badges.includes("Top GCC Story")
+    )
       s3.badges.push("Top GCC Story");
   }
 
