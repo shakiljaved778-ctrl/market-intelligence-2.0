@@ -1,0 +1,44 @@
+name: frontpage-preview
+
+# Front page v2, Phase 1: prints the Lead Stack the ranking engine would
+# choose from the current production database, with scores and region
+# labels. READ-ONLY (no writes, no model or vendor calls). Runs on pushes to
+# feat/front-page-v2* that touch the ranking, and by hand.
+on:
+  push:
+    branches: ["feat/front-page-v2**"]
+    paths:
+      - "lib/ranking/**"
+      - "config/ranking.json"
+      - "config/stack-overrides.json"
+      - "scripts/frontpage-preview.ts"
+      - ".github/workflows/frontpage-preview.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: frontpage-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lead Stack preview (read-only)
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: |
+          if [ -z "${POSTGRES_URL:-}" ]; then
+            echo "::error::POSTGRES_URL secret is not set."
+            exit 1
+          fi
+          pnpm tsx scripts/frontpage-preview.ts

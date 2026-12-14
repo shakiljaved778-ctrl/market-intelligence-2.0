@@ -1,0 +1,4 @@
+{
+  "_comment": "Front page v2 editor overrides (pin | boost | demote | kill), each with an ISO expiresAt. Only a pin with allowRegionalHero: true can lead with a Middle East story. The admin route (Phase 5) writes these with a log; until then edit here.",
+  "overrides": []
+}
