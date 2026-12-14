@@ -184,10 +184,6 @@ function SlotCard({
       )}
       <p className="text-ink-3 mt-2 flex flex-wrap items-center gap-x-3 text-[12px]">
         <AstTime iso={s.cluster.eventTime} />
-        <span>
-          Reported by {sources ?? s.sourceCount}{" "}
-          {(sources ?? s.sourceCount) === 1 ? "source" : "sources"}
-        </span>
         {chip ? (
           <span className="tnum text-ink">
             {chip.label} {chip.value}

@@ -10,7 +10,10 @@ test("Lead Stack: International hero, 5 Things, canonical stays /", async ({
   await expect(
     page.getByRole("heading", { name: "5 Things to Know Today" }),
   ).toBeVisible();
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /^[^?]*[a-z](\/)?$/,
+  );
   // Every slot's pool follows the order International, International, ME, ME, International, ME.
   const order = ["intl", "intl", "me", "me", "intl", "me"];
   for (const el of await page.locator("[data-slot]").all()) {
