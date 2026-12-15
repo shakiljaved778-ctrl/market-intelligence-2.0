@@ -27,6 +27,12 @@ import { nonEnglishLanguage, headlineLanguage } from "@/lib/curation/language";
 import { confirmedTickers } from "@/lib/news/ticker-guard";
 import { mergeSameEvents } from "@/lib/news/merge-events";
 import {
+  assignTopicPhotos,
+  photoTopicFor,
+  topicPoolKey,
+  wantsTopicPhoto,
+} from "@/lib/news/topic-photo";
+import {
   CHART_MIN_BARS,
   resolveImage,
   type ImageKind,
@@ -650,17 +656,19 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
   // Real news leads; the evergreen explainers + curated editorial fall to their
   // natural rank by importance. Stub stories (no brief, no real dek) are hidden
   // so readers never get a two-line "article".
-  return withResolvedImages(
-    await withFillers(
-      [
-        ...live,
-        ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
-        ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
-      ]
-        .filter(isSubstantive)
-        .filter(isAllowedStory)
-        .sort(byImportance)
-        .map(presented),
+  return withTopicPhotos(
+    await withResolvedImages(
+      await withFillers(
+        [
+          ...live,
+          ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
+          ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
+        ]
+          .filter(isSubstantive)
+          .filter(isAllowedStory)
+          .sort(byImportance)
+          .map(presented),
+      ),
     ),
   );
 });
@@ -721,6 +729,37 @@ async function withResolvedImages(list: LoadedCluster[]): Promise<LoadedCluster[
     });
   } catch (err) {
     console.error("[wire] image resolver failed; stored covers kept:", err);
+    return list;
+  }
+}
+
+/**
+ * Topic-matched stock photos (owner request, 2026-12-15;
+ * lib/news/topic-photo.ts): a finance story outside the Gulf that the resolver
+ * left on drawn art gets a photo of the subject its headline names (oil → a
+ * refinery, the dollar → banknotes, Japan → Tokyo). Database read only, through
+ * the same pool reader as the fillers. Any failure keeps the stories unchanged.
+ */
+async function withTopicPhotos(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  try {
+    const needed = new Set<string>();
+    for (const l of list) {
+      if (!wantsTopicPhoto(l.cluster)) continue;
+      const topic = photoTopicFor(l.cluster.sourceTitle ?? l.cluster.title);
+      if (topic) needed.add(topicPoolKey(topic.id));
+    }
+    if (needed.size === 0 || !isDbConfigured()) return list;
+    const sets = await readFillerSets([...needed].map(fillerKey));
+    const pools = new Map<string, FillerPhoto[]>(
+      [...needed].map((pool) => [pool, sets.get(fillerKey(pool)) ?? []]),
+    );
+    const filled = assignTopicPhotos(
+      list.map((l) => l.cluster),
+      pools,
+    );
+    return list.map((l, i) => ({ ...l, cluster: filled[i]! }));
+  } catch (err) {
+    console.error("[wire] topic photos unavailable:", err);
     return list;
   }
 }

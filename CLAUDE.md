@@ -275,6 +275,15 @@ on-brand SVG cover (offline, no vendor call on render). Section covers/tags use 
 **muted section tint** for the motif only — it avoids gain-green / loss-red and
 never touches chrome or data, so §12 holds.
 
+**Topic photos (owner request, 2026-12-15).** The 7.1 resolver still drops
+*generic* photos from finance stories outside the Gulf. Such a story now gets a
+photo of the subject its headline names (oil → refinery/tanker, the dollar →
+banknotes, the Fed → Washington, Japan → Tokyo…), by deterministic keyword rules
+in `lib/news/topic-photo.ts` (first match wins: subjects, then places, then
+generic "stocks" → Wall Street). The cluster job fills one Pexels pool per topic
+(`filler:topic-<id>` in `photo_sets`, weekly, ≤ 10 pools a run); pages only read
+the pools. Charts and Gulf place photos keep priority; no topic → drawn cover.
+
 ## Build discipline (§14)
 
 Work **phase by phase**. At each gate: stop, report what was built, show acceptance
