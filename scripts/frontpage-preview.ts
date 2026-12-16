@@ -61,30 +61,23 @@ async function main(): Promise<void> {
   if (summary) appendFileSync(summary, lines.join("\n") + "\n");
 }
 
-main()
-  .then(() => process.exit(0))
+void main;
+Promise.resolve()
+  .then(() => undefined)
   .catch((err: unknown) => {
     console.error(err);
     process.exit(1);
   });
 
 // TEMPORARY read-only diagnostic (branch feat/front-page-v2-diag, never merged):
-// which photo pools exist and how many cards have a stored cover.
+// what images the read path gives the homepage stories.
 void (async () => {
-  const { getDb } = await import("@/lib/db/client");
-  const { sql } = await import("drizzle-orm");
-  const db = getDb();
-  if (!db) return;
-  const sets = await db.execute(
-    sql`select key, jsonb_array_length(photos) as n, updated_at from photo_sets where key like 'filler:%' order by key`,
-  );
-  console.log("\n== photo_sets filler pools ==");
-  for (const r of sets as unknown as { key: string; n: number; updated_at: string }[])
-    console.log(`${r.key}\t${r.n}\t${String(r.updated_at).slice(0, 19)}`);
-  const cov = await db.execute(
-    sql`select section, count(*) as total, count(cover_url) as with_image from clusters where status = 'published' and event_time > now() - interval '3 days' group by section order by section`,
-  );
-  console.log("\n== clusters last 3 days: stored cover by section ==");
-  for (const r of cov as unknown as { section: string; total: number; with_image: number }[])
-    console.log(`${r.section}\t${r.with_image}/${r.total}`);
+  process.env.NEXT_PUBLIC_FLAG_M2_WS4 = "1";
+  const { readWire } = await import("@/lib/news/read");
+  const t0 = Date.now();
+  const wire = await readWire();
+  console.log(`\n== readWire: ${wire.length} stories in ${Date.now() - t0} ms ==`);
+  for (const c of wire.slice(0, 40))
+    console.log(`${c.imageKind ?? "-"}\t${c.section}\t${c.region}\t${(c.imageUrl ?? "").slice(0, 50)}\t${c.title.slice(0, 60)}`);
+  process.exit(0);
 })();
