@@ -30,5 +30,6 @@ export const REPO_SWITCHES: Partial<Record<FlagName, boolean>> = {
   frontPageV2: false,
   // Front page v2 Phase 2: generate Mizaan Briefs for the Lead Stack in the
   // cluster job (Groq free tier, at most 6 a run, only when facts change).
-  frontPageBriefs: false,
+  // On (owner, 2026-12-15) so briefs exist before the new homepage is shown.
+  frontPageBriefs: true,
 };
