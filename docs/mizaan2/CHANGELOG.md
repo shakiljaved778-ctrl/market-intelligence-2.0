@@ -172,7 +172,7 @@ Screenshots (sample data): `docs/mizaan2/ws4/markets-cards.jpg`, `docs/mizaan2/w
 
 | Element | Reason |
 |---|---|
-| Generic stock photos on finance stories outside the Gulf (from searches such as "stock market trading", "business finance city", and the section filler pools) | 7.1: no image is better than a wrong image; the drawn section cover shows instead |
+| ~~Generic stock photos on finance stories outside the Gulf (from searches such as "stock market trading", "business finance city", and the section filler pools)~~ | 7.1: no image is better than a wrong image; the drawn section cover shows instead. **Restored 2026-12-16 at the owner's request:** the large drawn "Economy" / "Markets" covers read as broken on the homepage. These stories keep their stored photo again (`kind: "stock"`); a chart, and a topic-matched photo where one exists, still win over it. |
 | The photo scrim and section label over a chart image | The chart carries its own title and source |
 
 ## Workstream 6 — design system (flags `NEXT_PUBLIC_FLAG_M2_WS6` and `NEXT_PUBLIC_FLAG_M2_PRO`)
