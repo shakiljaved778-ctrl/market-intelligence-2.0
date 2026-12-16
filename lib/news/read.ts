@@ -78,7 +78,7 @@ export interface WireCluster extends SluggedCluster {
   imageCredit: { credit: string; creditUrl: string } | null;
   /**
    * Mizaan 2.0 (§7.1–7.2, m2Ws4): which kind of image the resolver chose for
-   * `imageUrl` (a chart, a matched photo or the drawn section art) and its alt
+   * `imageUrl` (a chart, a photo, or the drawn section art when no photo is stored) and its alt
    * text. Absent with the flag off.
    */
   imageKind?: ImageKind;
