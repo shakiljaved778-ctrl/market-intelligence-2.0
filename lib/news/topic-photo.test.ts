@@ -103,6 +103,14 @@ describe("wantsTopicPhoto", () => {
       ),
     ).toBe(false);
   });
+
+  it("replaces a generic stored photo (kind stock) with the topic photo", () => {
+    expect(
+      wantsTopicPhoto(
+        story("Oil falls", { imageKind: "stock", imageUrl: "https://generic" }),
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("assignTopicPhotos", () => {

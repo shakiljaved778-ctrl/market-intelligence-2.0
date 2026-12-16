@@ -296,14 +296,15 @@ interface TopicPhotoable {
 
 /**
  * PURE: should this story get a topic photo? A finance story outside the Gulf
- * that has no photo of its own and no chart (a chart is about the story
- * itself, so it stays).
+ * that has no photo of its own, or only a generic stored one (`kind: "stock"`,
+ * kept since 2026-12-16 instead of drawn art), and no chart (a chart is about
+ * the story itself, so it stays).
  */
 export function wantsTopicPhoto(item: TopicPhotoable): boolean {
   if (!isFinancialSection(item.section)) return false;
   if (isGccRegion(item.region)) return false;
   if (item.imageKind === "chart") return false;
-  return item.imageKind === "art" || !item.imageUrl;
+  return item.imageKind === "art" || item.imageKind === "stock" || !item.imageUrl;
 }
 
 /**
