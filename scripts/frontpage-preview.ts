@@ -82,7 +82,7 @@ void (async () => {
   for (const r of sets as unknown as { key: string; n: number; updated_at: string }[])
     console.log(`${r.key}\t${r.n}\t${String(r.updated_at).slice(0, 19)}`);
   const cov = await db.execute(
-    sql`select section, count(*) as total, count(image_url) as with_image from clusters where status = 'published' and event_time > now() - interval '3 days' group by section order by section`,
+    sql`select section, count(*) as total, count(cover_url) as with_image from clusters where status = 'published' and event_time > now() - interval '3 days' group by section order by section`,
   );
   console.log("\n== clusters last 3 days: stored cover by section ==");
   for (const r of cov as unknown as { section: string; total: number; with_image: number }[])
