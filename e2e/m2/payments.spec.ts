@@ -26,6 +26,13 @@ async function signIn(page: Page, email: string): Promise<number> {
   return me.id;
 }
 
+/** The no-ads hint is written by the browser after /account hydrates; wait for it. */
+async function noAdsHint(page: Page): Promise<boolean> {
+  return (await page.context().cookies()).some(
+    (c) => c.name === "mi_noads" && c.value === "1",
+  );
+}
+
 async function stripeEvent(page: Page, type: string, object: Record<string, unknown>) {
   const payload = JSON.stringify({ type, data: { object } });
   const t = Math.floor(Date.now() / 1000);
@@ -71,6 +78,7 @@ test("a confirmed subscription sets Pro and hides ads; cancelling restores Free"
   await page.goto("/account?upgraded=1");
   await expect(page.getByText("Welcome to Pro.")).toBeVisible();
   await expect(page.getByText(/Plan:\s*Pro/)).toBeVisible();
+  await expect.poll(() => noAdsHint(page)).toBe(true);
   await page.goto("/quote/AAPL");
   await expect(page.locator("html")).toHaveAttribute("data-noads", "1");
   await expect(page.locator("[data-ad-slot='quote-rail']")).toBeHidden();
@@ -85,6 +93,7 @@ test("a confirmed subscription sets Pro and hides ads; cancelling restores Free"
   });
   await page.goto("/account");
   await expect(page.getByText(/Plan:\s*Free/)).toBeVisible();
+  await expect.poll(() => noAdsHint(page)).toBe(false);
   await page.goto("/quote/AAPL");
   await expect(page.locator("[data-ad-slot='quote-rail']")).toBeVisible();
   expect((await page.request.get("/markets/screener/export.csv")).status()).toBe(403);
