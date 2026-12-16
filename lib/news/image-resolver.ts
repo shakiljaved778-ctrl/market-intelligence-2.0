@@ -16,11 +16,15 @@ import { isFinancialSection, sectionMeta } from "@/lib/curation/section";
  *     story elsewhere got its photo from a generic search ("stock market
  *     trading", "business finance city"), which is the banned kind — trading
  *     screens and anonymous skylines — so it is not used.
- *  3. ART — the existing drawn section cover.
+ *  3. STOCK — any other stored photo (owner decision, 2026-12-16: the drawn
+ *     "Economy" / "Markets" covers that replaced these photos on finance
+ *     stories outside the Gulf read as broken). A topic-matched photo
+ *     (lib/news/topic-photo.ts), where one exists, should win over it.
+ *  4. ART — the existing drawn section cover, only when no photo is stored.
  *
- * No image is better than a wrong image. PURE.
+ * PURE.
  */
-export type ImageKind = "chart" | "photo" | "art";
+export type ImageKind = "chart" | "photo" | "stock" | "art";
 
 export interface ResolvedImage {
   kind: ImageKind;
@@ -176,6 +180,13 @@ export function resolveImage(
   if (matched)
     return {
       kind: "photo",
+      src: c.imageUrl,
+      alt: `Illustrative photo (${sectionMeta(c.section).label}): ${c.title}`,
+      credit: c.imageCredit,
+    };
+  if (c.imageUrl !== null)
+    return {
+      kind: "stock",
       src: c.imageUrl,
       alt: `Illustrative photo (${sectionMeta(c.section).label}): ${c.title}`,
       credit: c.imageCredit,
