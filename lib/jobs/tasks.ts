@@ -982,6 +982,41 @@ export async function clusterTask(): Promise<JobSummary> {
         }
       }
 
+      // Topic pools (owner request, 2026-12-15; lib/news/topic-photo.ts): one
+      // pool per subject a headline can name (oil, the dollar, Tokyo…), read by
+      // pages for international finance stories. Same store and weekly refresh
+      // as the filler pools; at most TOPIC_POOLS_PER_RUN filled per run so the
+      // first fill is spread over a few runs of the Pexels free quota.
+      const { TOPIC_POOL_SIZE, TOPIC_POOLS_PER_RUN, topicPoolQueries } = await import(
+        "@/lib/news/topic-photo"
+      );
+      const topicQueries = topicPoolQueries();
+      const topicPools = Object.keys(topicQueries);
+      const freshTopics = await freshPhotoSetKeys(
+        topicPools.map(fillerKey),
+        TTL.fillerPool,
+      );
+      let topicFills = 0;
+      for (const pool of topicPools) {
+        if (topicFills >= TOPIC_POOLS_PER_RUN) break;
+        if (freshTopics.has(fillerKey(pool))) continue;
+        topicFills += 1;
+        const photos: { url: string; credit: string; creditUrl: string }[] = [];
+        const seen = new Set<string>();
+        for (const q of topicQueries[pool] ?? []) {
+          if (photos.length >= TOPIC_POOL_SIZE) break;
+          for (const p of await searchPexelsPhotos(q, pool, seen, 15)) {
+            if (photos.length >= TOPIC_POOL_SIZE) break;
+            seen.add(p.url);
+            photos.push({ url: p.url, credit: p.credit, creditUrl: p.creditUrl });
+          }
+        }
+        if (photos.length > 0) {
+          await persistPhotoSet(fillerKey(pool), photos);
+          console.log(`[cluster] topic pool ${pool}: ${photos.length} photos`);
+        }
+      }
+
       const { eurekaArticles, eurekaCoverKey, eurekaCoverQueries } = await import(
         "@/lib/content/authored"
       );
