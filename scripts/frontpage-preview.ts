@@ -67,3 +67,24 @@ main()
     console.error(err);
     process.exit(1);
   });
+
+// TEMPORARY read-only diagnostic (branch feat/front-page-v2-diag, never merged):
+// which photo pools exist and how many cards have a stored cover.
+void (async () => {
+  const { getDb } = await import("@/lib/db/client");
+  const { sql } = await import("drizzle-orm");
+  const db = getDb();
+  if (!db) return;
+  const sets = await db.execute(
+    sql`select key, jsonb_array_length(photos) as n, updated_at from photo_sets where key like 'filler:%' order by key`,
+  );
+  console.log("\n== photo_sets filler pools ==");
+  for (const r of sets as unknown as { key: string; n: number; updated_at: string }[])
+    console.log(`${r.key}\t${r.n}\t${String(r.updated_at).slice(0, 19)}`);
+  const cov = await db.execute(
+    sql`select section, count(*) as total, count(image_url) as with_image from clusters where status = 'published' and event_time > now() - interval '3 days' group by section order by section`,
+  );
+  console.log("\n== clusters last 3 days: stored cover by section ==");
+  for (const r of cov as unknown as { section: string; total: number; with_image: number }[])
+    console.log(`${r.section}\t${r.with_image}/${r.total}`);
+})();
