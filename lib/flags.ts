@@ -183,7 +183,8 @@ export function flag(name: FlagName): boolean {
       return on(process.env.NEXT_PUBLIC_FLAG_M2_WS3);
     case "m2Ws4":
       // Mizaan 2.0 Workstream 4, imagery: a price chart for market and company
-      // stories, place- and section-matched photos only, section art otherwise;
+      // stories, then matched photos, then any stored photo (section art only
+      // when none is stored, owner request 2026-12-16);
       // alt text on every image; 16:9 / 4:3 / 1:1 crops; section-coloured share
       // cards and large image previews. OFF unless "1"; unset and redeploy to
       // roll back (docs/mizaan2/CHANGELOG.md).

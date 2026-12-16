@@ -23,8 +23,16 @@ describe("image resolver (m2 §7.1, §7.2)", () => {
     expect(img.credit).toBeNull();
   });
 
-  it("a finance story without history drops its generic photo for section art", () => {
+  it("a finance story without a chart keeps its stored photo, not drawn art", () => {
     const img = resolveImage(base, new Set());
+    expect(img.kind).toBe("stock");
+    expect(img.src).toBe(base.imageUrl);
+    expect(img.credit?.credit).toBe("A");
+    expect(img.alt).toMatch(/Illustrative photo \(Markets\): Apple shares slide/);
+  });
+
+  it("drawn section art only when no photo is stored", () => {
+    const img = resolveImage({ ...base, imageUrl: null, imageCredit: null }, new Set());
     expect(img.kind).toBe("art");
     expect(img.src).toBeNull();
     expect(img.alt).toMatch(/section illustration: Apple shares slide/);
@@ -52,7 +60,7 @@ describe("image resolver (m2 §7.1, §7.2)", () => {
       ...base,
       title: "S&P 500 climbs to a record high as rate-cut bets firm",
     };
-    expect(resolveImage(sp, new Set(["AAPL"])).kind).toBe("art");
+    expect(resolveImage(sp, new Set(["AAPL"])).kind).toBe("stock");
     expect(
       resolveImage(
         { ...base, title: "AAPL falls 3% on weak iPhone sales" },
@@ -73,7 +81,7 @@ describe("image resolver (m2 §7.1, §7.2)", () => {
         { ...base, tickers: ["BAC"], title: "Bank lending slows in November" },
         new Set(["BAC"]),
       ).kind,
-    ).toBe("art");
+    ).toBe("stock");
   });
 
   it("does not read a common word as a ticker", () => {
@@ -82,7 +90,7 @@ describe("image resolver (m2 §7.1, §7.2)", () => {
         { ...base, tickers: ["NOW"], title: "Markets now expect two cuts" },
         new Set(["NOW"]),
       ).kind,
-    ).toBe("art");
+    ).toBe("stock");
   });
 
   it("flags generic stock photos by their description", () => {
