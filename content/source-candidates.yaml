@@ -751,3 +751,70 @@ candidates:
     name: White House OMB — briefing room (page)
     url: https://www.whitehouse.gov/omb/
     region: US
+  # Global business news (owner request, 2026-12-17): free feeds that report
+  # global IPOs, large deals and blue-chip company news, for the financial lead
+  # rule. Headline + dek (≤ 40 words) + link only, like every outlet (§10).
+  - id: bbc-business
+    name: BBC News — Business (RSS)
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+    region: GLOBAL
+  - id: guardian-business
+    name: The Guardian — Business (RSS)
+    url: https://www.theguardian.com/uk/business/rss
+    region: GLOBAL
+  - id: npr-business
+    name: NPR — Business (RSS)
+    url: https://feeds.npr.org/1006/rss.xml
+    region: US
+  - id: cnbc-top-news
+    name: CNBC — Top news (RSS)
+    url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+    region: US
+  - id: cnbc-finance
+    name: CNBC — Finance (RSS)
+    url: https://www.cnbc.com/id/10000664/device/rss/rss.html
+    region: US
+  - id: marketwatch-top
+    name: MarketWatch — Top stories (RSS)
+    url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+    region: US
+  - id: nasdaq-ipos
+    name: Nasdaq — IPO news (RSS)
+    url: https://www.nasdaq.com/feed/rssoutbound?category=IPOs
+    region: US
+  - id: globenewswire-ma
+    name: GlobeNewswire — Mergers and acquisitions (RSS)
+    url: https://www.globenewswire.com/RssFeed/subjectcode/27-Mergers%20and%20Acquisitions/feedTitle/GlobeNewswire%20-%20Mergers%20and%20Acquisitions
+    region: GLOBAL
+  - id: globenewswire-ipo
+    name: GlobeNewswire — Initial public offerings (RSS)
+    url: https://www.globenewswire.com/RssFeed/subjectcode/45-Initial%20Public%20Offerings/feedTitle/GlobeNewswire%20-%20Initial%20Public%20Offerings
+    region: GLOBAL
+  - id: businesswire-home
+    name: Business Wire — newsroom (feed links)
+    url: https://www.businesswire.com/newsroom
+    region: GLOBAL
+  - id: crunchbase-news
+    name: Crunchbase News (RSS)
+    url: https://news.crunchbase.com/feed/
+    region: GLOBAL
+  - id: techcrunch-venture
+    name: TechCrunch — Venture (RSS)
+    url: https://techcrunch.com/category/venture/feed/
+    region: GLOBAL
+  - id: renaissance-ipo
+    name: Renaissance Capital — IPO news (feed links)
+    url: https://www.renaissancecapital.com/IPO-Center/News
+    region: US
+  - id: imf-news
+    name: IMF — News (RSS)
+    url: https://www.imf.org/en/News/rss?language=eng
+    region: GLOBAL
+  - id: aljazeera-economy
+    name: Al Jazeera — Economy (page, feed links)
+    url: https://www.aljazeera.com/economy/
+    region: GLOBAL
+  - id: yahoo-finance-news
+    name: Yahoo Finance — News (RSS)
+    url: https://finance.yahoo.com/news/rssindex
+    region: US
