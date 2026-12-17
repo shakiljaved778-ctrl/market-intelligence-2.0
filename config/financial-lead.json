@@ -4,6 +4,7 @@
   "minCount": 2,
   "maxAgeHours": 24,
   "fallbackMaxAgeHours": 48,
+  "minInstitutionDealUsdBn": 0.5,
   "categoryWeights": {
     "ipo": 90,
     "deal": 85,

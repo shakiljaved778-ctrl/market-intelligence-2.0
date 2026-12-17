@@ -211,10 +211,11 @@ Story headlines are bold sans (Inter, `font-sans font-bold`) — owner decision,
 - **The homepage opens with the most impactful GLOBAL financial news.** The
   lead and the first Top stories cards (up to 3) go to, in order: a global IPO
   (a major raise, a major exchange such as NYSE/Nasdaq/LSE/HKEX, a blue chip,
-  or a listing covered by more than one source), a large deal (M&A, PE buyout,
-  VC round above the ranking engine's size thresholds, or any bank /
-  financial-institution merger), blue-chip results, other blue-chip company
-  news. Central-bank decisions and big market moves fill only places those
+  or a listing covered by more than one source; never a blank-cheque SPAC), a
+  large deal (M&A, PE buyout, VC round above the ranking engine's size
+  thresholds, or a bank / financial-institution merger of at least $0.5bn, with
+  a blue chip, or reported by several sources), blue-chip results, other
+  blue-chip company news. Central-bank decisions and big market moves fill only places those
   leave empty. The rest of the page keeps its existing order.
 - **Global means not India-centric and not Gulf-centric** (region pool
   `intl`, no Indian market markers); Gulf stories keep their prominent places

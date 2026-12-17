@@ -66,10 +66,40 @@ describe("financial lead rule (owner, 2026-12-17)", () => {
     ).toEqual(["Goldman Sachs third-quarter revenue rises 12%"]);
   });
 
-  it("counts a bank or financial-institution merger without a stated size", () => {
+  it("counts a bank or financial-institution merger only when it matters", () => {
+    // Size stated, a blue chip involved, or several sources: leads.
     expect(
-      titles([story("Royal Bank of Canada completes acquisition of Yarra Capital")]),
-    ).toEqual(["Royal Bank of Canada completes acquisition of Yarra Capital"]);
+      titles([story("Canadian lender agrees $1.2 billion merger with regional bank")]),
+    ).toHaveLength(1);
+    expect(titles([story("HSBC completes acquisition of asset manager")])).toHaveLength(
+      1,
+    );
+    expect(
+      titles([
+        story("Royal Bank of Canada completes acquisition of Yarra Capital", {
+          sourceCount: 2,
+        }),
+      ]),
+    ).toHaveLength(1);
+    // A small brokerage or holding-company deal from one press release: does not.
+    expect(
+      titles([
+        story(
+          "Newmark Expands Canadian Brokerage Business with Acquisition of ENCOR Advisors",
+        ),
+        story("Banner Capital Completes Seaway Group Acquisition"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("does not treat a blank-cheque shell's listing as a global IPO", () => {
+    expect(
+      titles([
+        story("Energia Acquisition Corp files S-1 for a US initial public offering", {
+          sourceCount: 3,
+        }),
+      ]),
+    ).toEqual([]);
   });
 
   it("uses central banks and market moves only to fill places left empty", () => {

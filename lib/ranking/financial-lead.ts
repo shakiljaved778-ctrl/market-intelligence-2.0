@@ -2,7 +2,7 @@ import { z } from "zod";
 import raw from "@/config/financial-lead.json";
 import type { WireCluster } from "@/lib/news/read";
 import { RANKING_CONFIG, type RankingConfig } from "./config";
-import { anyOf, DEAL, IPO } from "./eventType";
+import { anyOf, DEAL, IPO, statedUsdBn } from "./eventType";
 import { rankStories, type RankedStory } from "./rankStories";
 
 /**
@@ -35,6 +35,7 @@ const Schema = z.object({
   minCount: z.number().int().nonnegative(),
   maxAgeHours: z.number().positive(),
   fallbackMaxAgeHours: z.number().positive(),
+  minInstitutionDealUsdBn: z.number().nonnegative(),
   categoryWeights: z.record(z.string(), z.number()),
   fallbackWeights: z.record(z.string(), z.number()),
   categoryLabels: z.record(Category, z.string()),
@@ -54,6 +55,8 @@ export interface FinancialLeadPick {
 }
 
 const has = (text: string, patterns: RegExp[]) => patterns.some((p) => p.test(text));
+// A blank-cheque shell's listing is not a company going public.
+const SPAC = /\b(acquisition corp(oration)?|blank[- ]check|SPAC)\b/i;
 const MNA =
   /\b(acquir\w+|acquisition|merger|merge[sd]?|takeover|buyout|to buy|buys|bid for)\b/i;
 
@@ -86,19 +89,28 @@ export function leadCategory(
   // threshold), or an IPO on a major exchange, by a blue chip, or reported by
   // more than one source (Anthropic's listing named no size in most headlines).
   if (
-    r.eventType === "major_ipo" ||
-    (IPO.test(head) &&
-      (has(all, anyOf(cfg.majorExchanges)) || blueChip || r.sourceCount >= 2))
+    !SPAC.test(head) &&
+    (r.eventType === "major_ipo" || IPO.test(head)) &&
+    (r.eventType === "major_ipo" ||
+      has(all, anyOf(cfg.majorExchanges)) ||
+      blueChip ||
+      r.sourceCount >= 2)
   )
     return "ipo";
   // Large M&A, private-equity buyouts and venture rounds above the engine's
   // size thresholds.
   if (r.eventType === "deal") return "deal";
-  // A merger or takeover of a bank or other financial institution.
+  // A merger or takeover of a bank or other financial institution that
+  // matters: a stated size of at least minInstitutionDealUsdBn, a blue chip
+  // on either side, or more than one source reporting it. (The first live
+  // preview led with two small brokerage and holding-company acquisitions.)
   if (
     MNA.test(head) &&
     DEAL.test(head) &&
-    has(head, anyOf(cfg.financialInstitutionWords))
+    has(head, anyOf(cfg.financialInstitutionWords)) &&
+    ((statedUsdBn(all) ?? 0) >= cfg.minInstitutionDealUsdBn ||
+      blueChip ||
+      r.sourceCount >= 2)
   )
     return "financial_institution_deal";
   if (r.eventType === "earnings_top") return "earnings";
