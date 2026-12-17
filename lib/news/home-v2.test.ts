@@ -220,3 +220,53 @@ describe("Top stories fill (m2 5.2, owner decision 10 Dec 2026)", () => {
     expect(buildHomeV2(wire, { now: NOW }).topFill.size).toBe(0);
   });
 });
+
+describe("financial lead rule on the homepage (owner, 2026-12-17)", () => {
+  const routine = [
+    ...Array.from({ length: 5 }, (_, i) =>
+      s({
+        title: `Money Market Operations as on December ${10 + i}`,
+        importanceScore: 9,
+      }),
+    ),
+    ...Array.from({ length: 3 }, () => s({ region: "QA", importanceScore: 9 })),
+  ];
+  const ipo = s({
+    title: "Anthropic prices IPO on Nasdaq in record AI listing",
+    sourceCount: 4,
+    importanceScore: 0.1,
+  });
+  const deal = s({
+    title: "JPMorgan agrees to buy fintech lender for $2.4 billion",
+    importanceScore: 0.1,
+  });
+  const gulfIpo = s({
+    title: "Saudi Aramco unit prices $3 billion IPO on Tadawul",
+    region: "SA",
+    importanceScore: 0.1,
+  });
+
+  it("opens the page with the global IPO and deal, labelled, then the usual mix", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_FINANCIAL_LEAD", "1");
+    try {
+      const h = buildHomeV2([...routine, ipo, deal, gulfIpo], { now: NOW });
+      expect(h.lead?.slug).toBe(ipo.slug);
+      expect(h.leadLabel).toBe("Global · IPO");
+      expect(h.top[0]?.slug).toBe(deal.slug);
+      expect(h.leadLabels.get(deal.slug)).toBe("Global · Deal");
+      // The Gulf IPO is never a lead pick; it stays in the regular mix.
+      expect(h.leadLabels.has(gulfIpo.slug)).toBe(false);
+      expect(h.top).toHaveLength(TOP_COUNT);
+      // Lead stories are not repeated in the Wall Street block.
+      expect(h.wallStreet.map((p) => p.cluster.slug)).not.toContain(ipo.slug);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("leaves the page unchanged with the switch off", () => {
+    const h = buildHomeV2([...routine, ipo, deal, gulfIpo], { now: NOW });
+    expect(h.leadLabels.size).toBe(0);
+  });
+});

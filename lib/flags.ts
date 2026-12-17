@@ -39,7 +39,8 @@ export type FlagName =
   | "m2Ws8"
   | "m2Analytics"
   | "frontPageV2"
-  | "frontPageBriefs";
+  | "frontPageBriefs"
+  | "financialLead";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -67,6 +68,7 @@ export const M2_FLAG_NAMES: readonly FlagName[] = [
   "m2Analytics",
   "frontPageV2",
   "frontPageBriefs",
+  "financialLead",
 ];
 
 /** The Mizaan 2.0 settings this build has on. */
@@ -253,5 +255,10 @@ export function flag(name: FlagName): boolean {
       // Front page v2 Phase 2: Mizaan Briefs + "5 Things" built in the cluster
       // job. OFF unless "1" or switched on in content/flags.ts.
       return on(process.env.NEXT_PUBLIC_FRONTPAGE_BRIEFS);
+    case "financialLead":
+      // Financial lead rule (owner, 2026-12-17; lib/ranking/financial-lead.ts):
+      // the homepage opens with the most impactful global financial news.
+      // OFF unless "1" or switched on in content/flags.ts.
+      return on(process.env.NEXT_PUBLIC_FLAG_FINANCIAL_LEAD);
   }
 }

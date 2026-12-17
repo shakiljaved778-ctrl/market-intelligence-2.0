@@ -32,4 +32,8 @@ export const REPO_SWITCHES: Partial<Record<FlagName, boolean>> = {
   // cluster job (Groq free tier, at most 6 a run, only when facts change).
   // On (owner, 2026-12-15) so briefs exist before the new homepage is shown.
   frontPageBriefs: true,
+  // Financial lead rule (owner request, 2026-12-17): the first two or three
+  // homepage stories are the most impactful GLOBAL financial news (IPOs, big
+  // deals and bank mergers, blue-chip results). Set to false to roll back.
+  financialLead: true,
 };
