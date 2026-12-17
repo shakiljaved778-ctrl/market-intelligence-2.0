@@ -380,7 +380,10 @@ async function callGroq(
       .clone()
       .text()
       .catch(() => "");
-    if (/tokens per day|\(TPD\)/i.test(detail)) {
+    // Groq words this as tokens per day (TPD) or, since 2026-12, requests per
+    // day (RPD). Missing RPD made every story wait 30 s and retry, and the
+    // cluster job overran its 20-minute limit (pipeline run, 17 Dec 02:04 UTC).
+    if (/(tokens|requests) per day|\((TPD|RPD)\)/i.test(detail)) {
       const m = /try again in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)?s?/i.exec(detail);
       const ms =
         m && (m[1] || m[2] || m[3])
