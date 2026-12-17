@@ -3,6 +3,7 @@ import { cacheGet, cachePut } from "@/lib/cache/swr";
 import { EDITORIAL_ARTICLES, isEditorialCurrent } from "@/content/editorial";
 import {
   assignFillers,
+  FILLER_QUERIES,
   fillerKey,
   fillerPoolFor,
   type FillerPhoto,
@@ -769,47 +770,96 @@ async function withTopicPhotos(list: LoadedCluster[]): Promise<LoadedCluster[]> 
  * (lib/news/filler.ts; database read only). Any failure keeps the drawn covers.
  */
 /**
- * The last filler pools read (2026-11-28): owner screenshots showed whole
- * pages of drawn covers when one database read of the pools was slow and the
- * page fell back to no photos at all. A good read is kept in memory and, every
- * 10 minutes, in KV for fresh instances; a failed read uses those instead.
+ * Filler and topic photo pools, read cache-first (2026-12-16).
+ *
+ * 2026-11-28: owner screenshots showed whole pages of drawn covers when one
+ * database read of the pools was slow; a failed read then fell back to the
+ * last good copy. That copy held only the pools the instance had asked for
+ * before, so a page could still lose its markets or economy photos, and every
+ * render still waited on the database. On 2026-12-16 reads were taking about
+ * 3 s against a 3 s timeout and cards showed drawn covers again.
+ *
+ * Now: the pools (refreshed weekly by the cluster job) are served from memory,
+ * then from one KV copy holding EVERY pool; the database is read only when that
+ * copy is older than FILLER_REFRESH_MS or lacks a requested pool, and a failed
+ * read falls back to whatever copy exists, however old.
  */
-export const FILLER_BACKUP_KEY = "fillers:pools:v1";
-const FILLER_BACKUP_TTL_S = 24 * 3600;
-let lastFillerSets: Map<string, FillerPhoto[]> | null = null;
-let lastFillerBackupAt = 0;
+export const FILLER_BACKUP_KEY = "fillers:pools:v2";
+const LEGACY_FILLER_BACKUP_KEY = "fillers:pools:v1";
+const FILLER_BACKUP_TTL_S = 14 * 24 * 3600;
+const FILLER_REFRESH_MS = 30 * 60_000;
+interface FillerSnapshot {
+  at: number;
+  sets: Map<string, FillerPhoto[]>;
+}
+let fillerSnapshot: FillerSnapshot | null = null;
+
+/** Every section pool, so one database read refreshes all of them. */
+function allSectionPoolKeys(): string[] {
+  return [...Object.keys(FILLER_QUERIES), "gcc", "general"].map(fillerKey);
+}
+
+async function sharedFillerSnapshot(): Promise<FillerSnapshot | null> {
+  try {
+    const v2 = await cacheGet<{ at: number; sets: [string, FillerPhoto[]][] }>(
+      FILLER_BACKUP_KEY,
+    );
+    if (v2 && Array.isArray(v2.sets) && v2.sets.length > 0)
+      return { at: v2.at, sets: new Map(v2.sets) };
+    const v1 = await cacheGet<[string, FillerPhoto[]][]>(LEGACY_FILLER_BACKUP_KEY);
+    if (Array.isArray(v1) && v1.length > 0) return { at: 0, sets: new Map(v1) };
+  } catch {
+    // KV unavailable: fall through to the database.
+  }
+  return null;
+}
+
+function pick(
+  sets: Map<string, FillerPhoto[]>,
+  keys: string[],
+): Map<string, FillerPhoto[]> {
+  const out = new Map<string, FillerPhoto[]>();
+  for (const k of keys) {
+    const v = sets.get(k);
+    if (v && v.length > 0) out.set(k, v);
+  }
+  return out;
+}
 
 export async function readFillerSets(
   keys: string[],
 ): Promise<Map<string, FillerPhoto[]>> {
+  fillerSnapshot ??= await sharedFillerSnapshot();
+  const snap = fillerSnapshot;
+  if (
+    snap &&
+    Date.now() - snap.at < FILLER_REFRESH_MS &&
+    keys.every((k) => snap.sets.has(k))
+  )
+    return pick(snap.sets, keys);
   try {
     const { dbPhotoSets } = await import("@/lib/db/queries/photos");
-    const sets = (await dbPhotoSets(keys)) as Map<string, FillerPhoto[]>;
-    if (sets.size > 0) {
-      lastFillerSets = new Map([...(lastFillerSets ?? []), ...sets]);
-      if (Date.now() - lastFillerBackupAt > 10 * 60_000) {
-        lastFillerBackupAt = Date.now();
-        void cachePut(FILLER_BACKUP_KEY, FILLER_BACKUP_TTL_S, [
-          ...lastFillerSets,
-        ]).catch(() => {});
-      }
-    }
-    return sets;
+    const wanted = [...new Set([...keys, ...allSectionPoolKeys()])];
+    const read = (await dbPhotoSets(wanted)) as Map<string, FillerPhoto[]>;
+    const sets = new Map(snap?.sets ?? []);
+    // A pool not in the database yet is remembered as empty, so it does not
+    // send every render back to the database until the next refresh.
+    for (const k of wanted) sets.set(k, read.get(k) ?? sets.get(k) ?? []);
+    fillerSnapshot = { at: Date.now(), sets };
+    void cachePut(FILLER_BACKUP_KEY, FILLER_BACKUP_TTL_S, {
+      at: fillerSnapshot.at,
+      sets: [...sets],
+    }).catch(() => {});
+    return pick(sets, keys);
   } catch (err) {
-    if (lastFillerSets) return lastFillerSets;
-    const shared = await cacheGet<[string, FillerPhoto[]][]>(FILLER_BACKUP_KEY);
-    if (shared && shared.length > 0) {
-      lastFillerSets = new Map(shared);
-      return lastFillerSets;
-    }
+    if (snap) return pick(snap.sets, keys);
     throw err;
   }
 }
 
 /** Test seam. */
 export function __resetFillerBackup(): void {
-  lastFillerSets = null;
-  lastFillerBackupAt = 0;
+  fillerSnapshot = null;
 }
 
 async function withFillers(list: LoadedCluster[]): Promise<LoadedCluster[]> {
