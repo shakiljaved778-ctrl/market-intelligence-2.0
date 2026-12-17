@@ -756,8 +756,11 @@ candidates:
   #                         excerpts for news reporting with attribution.
   #   bbc-business          ADDED, ON, headline + link only — BBC allows sharing
   #                         links on a website; no association with advertising.
-  #   cnbc-top-news/-finance, npr-business  ADDED, OFF — feeds work, terms not
-  #                         confirmed (CNBC page silent, NPR page timed out).
+  #   cnbc-top-news/-finance, npr-business  ADDED, OFF — feeds work. Terms read
+  #                         in round 2 (run 50142486483): NBCUniversal grants a
+  #                         licence for personal use only; NPR allows its feeds
+  #                         only on personal sites or non-news 501(c)(3)
+  #                         nonprofits. Neither allows Mizaan's use.
   #   techcrunch-venture    ADDED, OFF — Yahoo terms: feed content "without
   #                         modification"; our headline rule shortens headlines.
   #   guardian-business     NOT added — terms: "personal, non-commercial" only.
