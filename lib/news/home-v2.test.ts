@@ -270,3 +270,37 @@ describe("financial lead rule on the homepage (owner, 2026-12-17)", () => {
     expect(h.leadLabels.size).toBe(0);
   });
 });
+
+describe("RBI and SEC notices stay out of Top stories (owner, 2026-12-17)", () => {
+  const notice = (title: string, sourceIds: string[], importanceScore = 50) =>
+    s({ title, sourceIds, importanceScore, sourceCount: sourceIds.length });
+  const rbi = notice("RBI directs Valsad Sahakari Bank Ltd. to extend period", [
+    "rbi-press",
+  ]);
+  const sec = notice("SEC charges adviser with misleading investors", ["sec-press"]);
+  const secStatement = notice("Statement on the 2027 PCAOB budget", ["sec-statements"]);
+  const covered = notice(
+    "SEC approves new market-structure rule",
+    ["sec-press", "conversation-us-business"],
+    40,
+  );
+  const ordinary = Array.from({ length: 8 }, () => s({ importanceScore: 0.01 }));
+
+  it("never uses a notice-only story as the lead or a Top stories card", async () => {
+    const { vi } = await import("vitest");
+    for (const env of [{}, { NEXT_PUBLIC_FLAG_M2_WS2: "1" }]) {
+      for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+      try {
+        const h = buildHomeV2([rbi, sec, secStatement, covered, ...ordinary], {
+          now: NOW,
+        });
+        const shown = [h.lead, ...h.top].map((c) => c?.slug);
+        for (const n of [rbi, sec, secStatement]) expect(shown).not.toContain(n.slug);
+        // A notice that another source also reports is real news: it may lead.
+        expect(shown).toContain(covered.slug);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  });
+});

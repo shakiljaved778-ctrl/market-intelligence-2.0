@@ -19,6 +19,7 @@ import {
   type MixConfig,
 } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
+import { isNoticeOnly } from "@/content/top-stories";
 import {
   financialLeadPicks,
   type FinancialLeadPick,
@@ -147,6 +148,11 @@ export function buildHomeV2(
     ageH(opts.featured.cluster, now) <= cfg.freshness.homepageMaxAgeHours
       ? opts.featured
       : null;
+  // Owner decision (2026-12-17; content/top-stories.ts): RBI notices and SEC
+  // press releases or statements never fill the Top stories block, the lead
+  // included. They keep their places on the wire and in their sections.
+  const topOk = (c: WireCluster) => !isNoticeOnly(c);
+
   // Financial lead rule (owner, 2026-12-17; lib/ranking/financial-lead.ts):
   // the page opens with the most impactful global financial news — a global
   // IPO, a large deal or bank merger, blue-chip results. Chosen before Wall
@@ -154,7 +160,8 @@ export function buildHomeV2(
   const finLead: FinancialLeadPick[] = flag("financialLead")
     ? financialLeadPicks(
         pool.filter(
-          (c) => c.slug !== pick?.cluster.slug && isFinancialSection(c.section),
+          (c) =>
+            c.slug !== pick?.cluster.slug && isFinancialSection(c.section) && topOk(c),
         ),
         { now, sourceKinds: opts.sourceKinds },
       )
@@ -188,7 +195,8 @@ export function buildHomeV2(
     !m2g || (isFinancialSection(c.section) && score(c) >= TOP_STORY_MIN);
   const mixed = mixedTop(
     pool.filter(
-      (c) => c.slug !== pick?.cluster.slug && fresh(c) && mixable(c) && gate(c),
+      (c) =>
+        c.slug !== pick?.cluster.slug && fresh(c) && mixable(c) && gate(c) && topOk(c),
     ),
     Math.max(0, TOP_COUNT + (pick ? 0 : 1) - finLead.length),
     { now, preplaced, config: cfg },
@@ -202,7 +210,7 @@ export function buildHomeV2(
     const visual = (c: WireCluster) =>
       Boolean(c.imageUrl) || (c.tickers ?? []).length > 0;
     const leadPool = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now).filter(
-      (c) => fresh(c) && isFinancialSection(c.section),
+      (c) => fresh(c) && isFinancialSection(c.section) && topOk(c),
     );
     const best =
       [...leadPool].filter(visual).sort((a, b) => score(b) - score(a))[0] ??
@@ -221,7 +229,13 @@ export function buildHomeV2(
   const topFill = new Set<string>();
   if (m2g && top.length < TOP_COUNT) {
     const next = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now)
-      .filter((c) => fresh(c) && c.slug !== lead?.slug && isFinancialSection(c.section))
+      .filter(
+        (c) =>
+          fresh(c) &&
+          c.slug !== lead?.slug &&
+          isFinancialSection(c.section) &&
+          topOk(c),
+      )
       .sort((a, b) => score(b) - score(a))
       .slice(0, TOP_COUNT - top.length);
     for (const c of take(next)) {
