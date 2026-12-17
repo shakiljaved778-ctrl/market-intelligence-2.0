@@ -983,3 +983,97 @@ sources:
     max_items_per_run: 8
     default_section: markets
     allowed_sections: [markets, economy, realestate, technology]
+
+  # Global business news (owner request, 2026-12-17: "add free business news
+  # feeds" so the financial lead rule has global IPOs, deals and company news to
+  # choose from). Feeds and robots.txt checked by the probe on GitHub Actions
+  # (run 50130567118); each publisher's terms read by scripts/probe-terms.ts
+  # (run 50132452720). Only feeds whose terms allow our use are switched on.
+  - id: crunchbase-news
+    name: Crunchbase News
+    homepage: https://news.crunchbase.com
+    feed_url: https://news.crunchbase.com/feed/
+    kind: rss
+    region: GLOBAL
+    tier: outlet
+    trust_score: 75
+    license_note: Crunchbase Terms of Service allow displaying "insubstantial excerpts of Content for ... news reporting", provided the use does not compete with Crunchbase and is attributed to Crunchbase. Headline + dek (≤ 40 words) + link, attributed "Crunchbase News"; no body stored.
+    active: true # owner request 2026-12-17; probe: robots allowed, RSS fresh
+    max_items_per_run: 8
+    lookback_days: 3
+    default_section: venture
+    allowed_sections: [venture, privateequity, ibanking, markets, technology]
+  - id: bbc-business
+    name: BBC News — Business
+    homepage: https://www.bbc.co.uk/news/business
+    feed_url: https://feeds.bbci.co.uk/news/business/rss.xml
+    kind: rss
+    region: GLOBAL
+    tier: outlet
+    trust_score: 85
+    license_note: BBC "Can I share things from the BBC?" allows sharing a link to BBC content on your website, and BBC content must not be associated with advertising or sponsorship. HEADLINE AND LINK ONLY (no description stored, no AI article from it alone). Mizaan shows no ads today; review before any ad slot goes live (m2Ws7).
+    active: true # owner request 2026-12-17; probe: robots allowed, RSS fresh
+    max_items_per_run: 10
+    headline_only: true
+    default_section: economy
+    allowed_sections:
+      [economy, markets, ibanking, privateequity, venture, realestate, technology]
+    exclude_titles:
+      - "^my "
+      - "^how (to|do|can|much)\\b"
+      - "^(watch|listen|quiz)\\b"
+      - "\\bpension forecast\\b"
+  # Feeds work (same probe) but the terms are NOT confirmed for our use: listed
+  # OFF until the owner has read and approved the publisher's terms.
+  - id: cnbc-finance
+    name: CNBC — Finance
+    homepage: https://www.cnbc.com/finance/
+    feed_url: https://www.cnbc.com/id/10000664/device/rss/rss.html
+    kind: rss
+    region: US
+    tier: outlet
+    trust_score: 80
+    license_note: Commercial publisher (NBCUniversal). Its RSS page did not state terms when read on 2026-12-17; NBCUniversal's terms need reading before any use. Do not enable without that.
+    active: false # terms unconfirmed (2026-12-17)
+    max_items_per_run: 8
+    default_section: markets
+    allowed_sections: [markets, economy, ibanking, privateequity, venture, technology]
+  - id: cnbc-top-news
+    name: CNBC — Top news
+    homepage: https://www.cnbc.com
+    feed_url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+    kind: rss
+    region: US
+    tier: outlet
+    trust_score: 80
+    license_note: Commercial publisher (NBCUniversal). Terms unconfirmed (see cnbc-finance). Do not enable without the owner's reading of the terms.
+    active: false # terms unconfirmed (2026-12-17)
+    max_items_per_run: 8
+    default_section: markets
+    allowed_sections: [markets, economy, ibanking, privateequity, venture, technology]
+  - id: npr-business
+    name: NPR — Business
+    homepage: https://www.npr.org/sections/business/
+    feed_url: https://feeds.npr.org/1006/rss.xml
+    kind: rss
+    region: US
+    tier: outlet
+    trust_score: 80
+    license_note: Public broadcaster. Its terms-of-use page timed out when read on 2026-12-17; the RSS clause needs reading before any use. Do not enable without that.
+    active: false # terms unconfirmed (2026-12-17)
+    max_items_per_run: 6
+    default_section: economy
+    allowed_sections: [economy, markets, technology]
+  - id: techcrunch-venture
+    name: TechCrunch — Venture
+    homepage: https://techcrunch.com/category/venture/
+    feed_url: https://techcrunch.com/category/venture/feed/
+    kind: rss
+    region: GLOBAL
+    tier: outlet
+    trust_score: 75
+    license_note: Yahoo terms (TechCrunch) allow showing an RSS feed's content only "without modification", with attribution and a link; Mizaan shortens long headlines (headline rule, 2026-12-01), which would modify them. Do not enable unless that is settled with the owner.
+    active: false # terms conflict with headline shortening (2026-12-17)
+    max_items_per_run: 6
+    default_section: venture
+    allowed_sections: [venture, privateequity, technology]
