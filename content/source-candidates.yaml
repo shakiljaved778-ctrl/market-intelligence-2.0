@@ -751,6 +751,21 @@ candidates:
     name: White House OMB — briefing room (page)
     url: https://www.whitehouse.gov/omb/
     region: US
+  # Probe 2026-12-17 (runs 50130567118 feeds, 50132452720 terms):
+  #   crunchbase-news       ADDED, ON — robots allow, RSS fresh; ToS allow
+  #                         excerpts for news reporting with attribution.
+  #   bbc-business          ADDED, ON, headline + link only — BBC allows sharing
+  #                         links on a website; no association with advertising.
+  #   cnbc-top-news/-finance, npr-business  ADDED, OFF — feeds work, terms not
+  #                         confirmed (CNBC page silent, NPR page timed out).
+  #   techcrunch-venture    ADDED, OFF — Yahoo terms: feed content "without
+  #                         modification"; our headline rule shortens headlines.
+  #   guardian-business     NOT added — terms: "personal, non-commercial" only.
+  #   marketwatch-top       NOT added — terms page 401; mostly personal finance.
+  #   yahoo-finance-news, imf-news  feed URL 404.  nasdaq-ipos  unreachable.
+  #   globenewswire-*, businesswire-home  HTTP 403 to automated requests —
+  #                         skipped; we do not work around a block.
+  #   renaissance-ipo       no feed.  aljazeera-economy  only an all-news feed.
   # Global business news (owner request, 2026-12-17): free feeds that report
   # global IPOs, large deals and blue-chip company news, for the financial lead
   # rule. Headline + dek (≤ 40 words) + link only, like every outlet (§10).
