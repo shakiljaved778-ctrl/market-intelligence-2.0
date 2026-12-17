@@ -8,34 +8,25 @@ export {};
 
 const UA = "MizaanBot (+https://www.mizaan.tech/about)";
 
-const TERMS_PAGES: { id: string; url: string }[] = [
-  { id: "bbc", url: "https://www.bbc.co.uk/news/10628494" },
-  {
-    id: "bbc-terms",
-    url: "https://www.bbc.co.uk/usingthebbc/terms/can-i-share-things-from-the-bbc/",
-  },
-  { id: "guardian-feeds", url: "https://www.theguardian.com/help/feeds" },
-  { id: "guardian-terms", url: "https://www.theguardian.com/help/terms-of-service" },
+// The pages read on 2026-12-17 (run 50132452720) are recorded in
+// content/source-candidates.yaml. This list is the current round: CNBC and NPR,
+// whose terms the first round could not read.
+const TERMS_PAGES: { id: string; url: string; keepScripts?: boolean }[] = [
+  // CNBC's RSS page is drawn by JavaScript: keep its script data.
+  { id: "cnbc-rss", url: "https://www.cnbc.com/rss-feeds/", keepScripts: true },
+  { id: "cnbc-terms", url: "https://www.cnbc.com/nbcuniversal-terms-of-service/" },
+  { id: "nbcu-terms", url: "https://www.nbcuniversal.com/terms" },
   { id: "npr-terms", url: "https://www.npr.org/about-npr/179876898/terms-of-use" },
-  { id: "cnbc-rss", url: "https://www.cnbc.com/rss-feeds/" },
-  { id: "marketwatch-rss", url: "https://www.marketwatch.com/site/rss" },
-  { id: "nasdaq-rss", url: "https://www.nasdaq.com/nasdaq-RSS-Feeds" },
-  { id: "globenewswire-rss", url: "https://www.globenewswire.com/rss/list" },
-  { id: "globenewswire-terms", url: "https://www.globenewswire.com/terms-of-use" },
-  { id: "crunchbase-terms", url: "https://about.crunchbase.com/terms-of-service/" },
-  { id: "imf-terms", url: "https://www.imf.org/en/About/copyright-and-terms" },
-  {
-    id: "yahoo-terms",
-    url: "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
-  },
+  { id: "npr-rss", url: "https://www.npr.org/rss/" },
+  { id: "npr-legal", url: "https://legacy.npr.org/about-npr/179876898/terms-of-use" },
 ];
 
 const KEY =
   /\b(rss|feeds?|syndicat\w*|non-?commercial|personal use|commercial|headlines?|attribution|link back|links? to)\b/i;
 
-function text(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+function text(html: string, keepScripts = false): string {
+  return (keepScripts ? html.replace(/\\u003c/gi, "<").replace(/\\"/g, '"') : html)
+    .replace(keepScripts ? /$^/ : /<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
@@ -52,17 +43,17 @@ async function probeTerms(): Promise<void> {
       const res = await fetch(p.url, {
         headers: { "user-agent": UA, accept: "text/html,*/*" },
         redirect: "follow",
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(60_000),
       });
       console.log(`HTTP ${res.status} · final ${res.url}`);
       if (!res.ok) {
         console.log("");
         continue;
       }
-      const sentences = text(await res.text())
+      const sentences = text(await res.text(), p.keepScripts)
         .split(/(?<=[.!?])\s+/)
         .filter((s) => s.length > 30 && s.length < 600 && KEY.test(s));
-      for (const s of [...new Set(sentences)].slice(0, 14))
+      for (const s of [...new Set(sentences)].slice(0, 40))
         console.log(`  > ${s.trim()}`);
     } catch (err) {
       console.log(`fetch failed: ${err instanceof Error ? err.message : String(err)}`);

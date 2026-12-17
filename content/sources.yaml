@@ -1033,8 +1033,8 @@ sources:
     region: US
     tier: outlet
     trust_score: 80
-    license_note: Commercial publisher (NBCUniversal). Its RSS page did not state terms when read on 2026-12-17; NBCUniversal's terms need reading before any use. Do not enable without that.
-    active: false # terms unconfirmed (2026-12-17)
+    license_note: 'Commercial publisher (NBCUniversal). Terms read 2026-12-17 (probe run 50142486483): the NBCUniversal terms grant "a limited ... license to access and use the NBCUniversal Services for your personal use"; CNBC''s RSS page states no other licence. Commercial use needs written permission from CNBC. Do not enable without it.'
+    active: false # terms: personal use only (2026-12-17)
     max_items_per_run: 8
     default_section: markets
     allowed_sections: [markets, economy, ibanking, privateequity, venture, technology]
@@ -1046,8 +1046,8 @@ sources:
     region: US
     tier: outlet
     trust_score: 80
-    license_note: Commercial publisher (NBCUniversal). Terms unconfirmed (see cnbc-finance). Do not enable without the owner's reading of the terms.
-    active: false # terms unconfirmed (2026-12-17)
+    license_note: 'Commercial publisher (NBCUniversal). Terms read 2026-12-17 (probe run 50142486483): the NBCUniversal terms grant "a limited ... license to access and use the NBCUniversal Services for your personal use"; CNBC''s RSS page states no other licence. Commercial use needs written permission from CNBC. Do not enable without it.'
+    active: false # terms: personal use only (2026-12-17)
     max_items_per_run: 8
     default_section: markets
     allowed_sections: [markets, economy, ibanking, privateequity, venture, technology]
@@ -1059,8 +1059,8 @@ sources:
     region: US
     tier: outlet
     trust_score: 80
-    license_note: Public broadcaster. Its terms-of-use page timed out when read on 2026-12-17; the RSS clause needs reading before any use. Do not enable without that.
-    active: false # terms unconfirmed (2026-12-17)
+    license_note: 'Public broadcaster. Terms read 2026-12-17 (probe run 50142486483): NPR''s Content Feeds may be displayed only "on your personal site or application, or the site or application of a nonprofit organization that is exempt ... under Section 501(c)(3) ... and is not a news, broadcast or multimedia organization". Mizaan is neither. Do not enable without written consent from NPR.'
+    active: false # terms: personal or non-news 501(c)(3) sites only (2026-12-17)
     max_items_per_run: 6
     default_section: economy
     allowed_sections: [economy, markets, technology]
