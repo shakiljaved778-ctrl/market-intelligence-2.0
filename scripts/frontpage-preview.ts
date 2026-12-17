@@ -6,6 +6,10 @@
  *   POSTGRES_URL=… pnpm tsx scripts/frontpage-preview.ts
  */
 import { appendFileSync } from "node:fs";
+import { loadSources } from "@/lib/curation/config";
+import { isFinancialSection } from "@/lib/curation/section";
+import { readWire } from "@/lib/news/read";
+import { financialLeadPicks } from "@/lib/ranking/financial-lead";
 import { computeStack } from "@/lib/ranking/stack";
 import type { RankedStory } from "@/lib/ranking/rankStories";
 
@@ -55,6 +59,22 @@ async function main(): Promise<void> {
   out("Next Middle East candidates:");
   out("```");
   for (const s of me.slice(0, 10)) out(row(s));
+  out("```");
+
+  // Financial lead rule (owner, 2026-12-17): the stories that would open the
+  // live homepage (lib/ranking/financial-lead.ts).
+  const wire = (await readWire()).filter((c) => isFinancialSection(c.section));
+  const kinds = Object.fromEntries(
+    loadSources().map((s) => [s.id, s.tier ?? "outlet"]),
+  );
+  const lead = financialLeadPicks(wire, { now, sourceKinds: kinds });
+  out("");
+  out(`Financial lead (homepage opening stories): ${lead.length}`);
+  out("```");
+  for (const p of lead)
+    out(
+      `${p.score.toFixed(1).padStart(6)} | ${p.label.padEnd(22)} | ${String(Math.round((now - Date.parse(p.cluster.eventTime)) / 360_000) / 10).padStart(5)} h | ${p.cluster.sourceCount} src | ${p.cluster.title}`,
+    );
   out("```");
 
   const summary = process.env.GITHUB_STEP_SUMMARY;

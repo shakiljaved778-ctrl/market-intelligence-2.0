@@ -95,7 +95,7 @@ const MACRO =
   /\b(CPI|consumer prices?|inflation|payrolls|nonfarm|non-farm|jobs report|unemployment rate|GDP|gross domestic product|economy (grew|shrank|contracted|expanded))\b/i;
 const MACRO_PLACES =
   /\b(U\.?S\.?|United States|American|China|Chinese|Qatar|Saudi|UAE|Emirat\w+|Kuwait|Oman|Bahrain|GCC|Gulf|euro ?zone|Britain|UK|Japan|India|Germany)\b/;
-const IPO =
+export const IPO =
   /\b(IPO|initial public offering|listing|lists on|debut|float(s|ation)?|goes public)\b/i;
 const INDEX =
   /\b(S&P 500|S&P|Nasdaq|Dow|FTSE|DAX|CAC|Nikkei|Hang Seng|Sensex|Nifty|Stoxx|TASI|stocks|shares|equities|markets?|index)\b/i;
@@ -103,11 +103,11 @@ const COMMODITY = /\b(Brent|oil|crude|WTI|gold|silver|copper)\b/i;
 const FX = /\b(dollar|euro|yen|yuan|sterling|pound|rupee|currency|FX)\b/i;
 const SHOCK_WORDS =
   /\b(plunge[sd]?|plummet\w*|surge[sd]?|soar\w*|tumble[sd]?|crash\w*|rout|sell-?off|slump\w*|jump\w*|rall(y|ies|ied)|sink\w*|sank)\b/i;
-const DEAL =
+export const DEAL =
   /\b(acquir\w+|acquisition|merger|merge|takeover|buyout|to buy|buys|bid for|stake|funding round|raises|raised|series [A-F]\b|investment round)\b/i;
 const PE = /\b(private equity|buyout|PE firm)\b/i;
 const VC = /\b(funding round|series [A-F]|seed round|venture|raises|raised)\b/i;
-const EARNINGS =
+export const EARNINGS =
   /\b(earnings|profit|net income|revenue|quarterly results|results|Q[1-4]|first[- ]quarter|second[- ]quarter|third[- ]quarter|fourth[- ]quarter|full[- ]year)\b/i;
 const ENFORCEMENT =
   /\b(charges?|charged|fine[sd]?|penalt(y|ies)|enforcement|settle[sd]?|settlement|sues|sued|lawsuit|bans?|banned|probe|investigat\w+|sanction\w*|suspend\w*|revok\w+)\b/i;

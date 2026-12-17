@@ -20,6 +20,10 @@ import {
 } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
 import {
+  financialLeadPicks,
+  type FinancialLeadPick,
+} from "@/lib/ranking/financial-lead";
+import {
   selectWallStreet,
   WALL_STREET_CONFIG,
   type WallStreetConfig,
@@ -87,6 +91,12 @@ export interface HomeV2 {
    * after the stories that passed, under "Also today".
    */
   topFill: Set<string>;
+  /**
+   * Financial lead rule (owner, 2026-12-17): labels ("Global · IPO") of the
+   * stories that open the page because they are the most impactful global
+   * financial news. Empty when the rule is off or nothing qualifies.
+   */
+  leadLabels: Map<string, string>;
   bucketOf: Map<WireCluster, Bucket>;
   regions: Rail<RegionRail>[];
   sectors: Rail<SectorRail>[];
@@ -109,6 +119,8 @@ export function buildHomeV2(
     wallStreetConfig?: WallStreetConfig;
     /** v3 Phase 6 B2 (homeV3): the reader's region; its rail comes first. */
     regionPref?: RegionPref;
+    /** Source id → tier, for the financial lead rule's source weighting. */
+    sourceKinds?: Readonly<Record<string, string>>;
   },
 ): HomeV2 {
   const cfg = opts.config ?? MIX_CONFIG;
@@ -135,17 +147,38 @@ export function buildHomeV2(
     ageH(opts.featured.cluster, now) <= cfg.freshness.homepageMaxAgeHours
       ? opts.featured
       : null;
+  // Financial lead rule (owner, 2026-12-17; lib/ranking/financial-lead.ts):
+  // the page opens with the most impactful global financial news — a global
+  // IPO, a large deal or bank merger, blue-chip results. Chosen before Wall
+  // Street so those stories lead instead of sitting lower down the page.
+  const finLead: FinancialLeadPick[] = flag("financialLead")
+    ? financialLeadPicks(
+        pool.filter(
+          (c) => c.slug !== pick?.cluster.slug && isFinancialSection(c.section),
+        ),
+        { now, sourceKinds: opts.sourceKinds },
+      )
+    : [];
+  take(finLead.map((p) => p.cluster));
+  const leadLabels = new Map(finLead.map((p) => [p.cluster.slug, p.label]));
+
   // Wall Street first, outside the mix; an editor's pick keeps its lead slot.
   const wallStreet = selectWallStreet(pool, {
     now,
     movers: opts.movers,
-    exclude: new Set(pick ? [pick.cluster.slug] : []),
+    exclude: new Set([
+      ...(pick ? [pick.cluster.slug] : []),
+      ...finLead.map((p) => p.cluster.slug),
+    ]),
     config: opts.wallStreetConfig ?? WALL_STREET_CONFIG,
     checkLabels: flag("m2Ws1"),
   });
   take(wallStreet.map((p) => p.cluster));
 
-  const preplaced: Bucket[] = pick ? [geoTags(pick.cluster).primary] : [];
+  const preplaced: Bucket[] = [
+    ...(pick ? [geoTags(pick.cluster).primary] : []),
+    ...finLead.map((p) => geoTags(p.cluster).primary),
+  ];
   // Mizaan 2.0 (5.2): top stories need materiality ≥ TOP_STORY_MIN; the lead
   // is the highest-scoring of them with a photo or a chart (a linked
   // instrument). A short block is filled below the gate (see topFill).
@@ -157,12 +190,12 @@ export function buildHomeV2(
     pool.filter(
       (c) => c.slug !== pick?.cluster.slug && fresh(c) && mixable(c) && gate(c),
     ),
-    TOP_COUNT + (pick ? 0 : 1),
+    Math.max(0, TOP_COUNT + (pick ? 0 : 1) - finLead.length),
     { now, preplaced, config: cfg },
   );
   logDeviations("home top", mixed.deviations);
   let picks = mixed.picks;
-  if (m2g && !pick) {
+  if (m2g && !pick && finLead.length === 0) {
     // The lead is the highest-scoring fresh financial story with a photo or a
     // linked instrument — from every story, not only those past the Top gate,
     // so the page always opens with a lead.
@@ -176,6 +209,9 @@ export function buildHomeV2(
       [...leadPool].sort((a, b) => score(b) - score(a))[0];
     if (best) picks = [best, ...picks.filter((c) => c.slug !== best.slug)];
   }
+  // The financial lead stories go first (after an editor's pick), then the
+  // content-mix picks in their existing order.
+  picks = [...finLead.map((p) => p.cluster), ...picks];
   const lead = pick?.cluster ?? picks[0] ?? null;
   const top = take(pick ? picks.slice(0, TOP_COUNT) : picks.slice(1, TOP_COUNT + 1));
   if (lead) used.add(lead.slug);
@@ -276,9 +312,10 @@ export function buildHomeV2(
   return {
     wallStreet,
     lead,
-    leadLabel: pick?.label ?? null,
+    leadLabel: pick?.label ?? (lead ? (leadLabels.get(lead.slug) ?? null) : null),
     top,
     topFill,
+    leadLabels,
     bucketOf: mixed.bucketOf,
     regions,
     sectors,

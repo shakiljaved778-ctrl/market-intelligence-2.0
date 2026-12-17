@@ -206,6 +206,26 @@ Story headlines are bold sans (Inter, `font-sans font-bold`) — owner decision,
   must meet the rule; `lib/news/headline-site.test.ts` fails the build if a
   served headline does not.
 
+## Financial lead rule (owner decision, 2026-12-17 — applies to the homepage)
+
+- **The homepage opens with the most impactful GLOBAL financial news.** The
+  lead and the first Top stories cards (up to 3) go to, in order: a global IPO
+  (a major raise, a major exchange such as NYSE/Nasdaq/LSE/HKEX, a blue chip,
+  or a listing covered by more than one source), a large deal (M&A, PE buyout,
+  VC round above the ranking engine's size thresholds, or any bank /
+  financial-institution merger), blue-chip results, other blue-chip company
+  news. Central-bank decisions and big market moves fill only places those
+  leave empty. The rest of the page keeps its existing order.
+- **Global means not India-centric and not Gulf-centric** (region pool
+  `intl`, no Indian market markers); Gulf stories keep their prominent places
+  further down. Opinion and ceremonial items never lead.
+- **Fresh:** the last 24 hours; the window widens to 48 h only when fewer than
+  two stories qualify. One story per company. Nothing qualifies → the page is
+  unchanged.
+- Deterministic, no model: `lib/ranking/financial-lead.ts`, settings in
+  `config/financial-lead.json`, switch `financialLead` in `content/flags.ts`
+  (set to `false` to roll back). An editor's pick still keeps the lead slot.
+
 ## Curation engine tuning (§9) — recorded per the Phase 4 gate
 
 **Embeddings.** Default is `HashEmbedder` (deterministic, offline, 384-dim) so the

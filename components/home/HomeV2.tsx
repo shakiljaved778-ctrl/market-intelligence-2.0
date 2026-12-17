@@ -30,6 +30,7 @@ import { getRegionPref } from "@/lib/news/region-pref-server";
 import { RegionSwitcher } from "@/components/home/RegionSwitcher";
 import { LIVE_MIN_LOOP, liveTicker } from "@/lib/news/live";
 import { flag } from "@/lib/flags";
+import { loadSources } from "@/lib/curation/config";
 import { EdgeBriefings } from "@/components/home/EdgeBriefings";
 import { WatchlistRail } from "@/components/my/WatchlistRail";
 import { BUCKET_LABELS, MIX_CONFIG } from "@/lib/news/mix";
@@ -163,6 +164,14 @@ function RailColumn({
  * the pure builder in lib/news/home-v2.ts; this renders it in the brief's
  * order. The market tape (1) sits in the layout on every page.
  */
+/** Source id → tier, for the financial lead rule (read once per process). */
+let tiers: Record<string, string> | null = null;
+function sourceTiers(): Record<string, string> {
+  if (!tiers)
+    tiers = Object.fromEntries(loadSources().map((s) => [s.id, s.tier ?? "outlet"]));
+  return tiers;
+}
+
 export async function HomeV2({
   clusters,
   currency,
@@ -209,6 +218,7 @@ export async function HomeV2({
     movers: moves,
     config: mixFor(region),
     regionPref: region,
+    sourceKinds: sourceTiers(),
   });
   const moverRows = wallStreetMovers(quotes, t);
   const moverStories = storiesForMovers(
@@ -326,7 +336,10 @@ export async function HomeV2({
               {home.top.map((c) => (
                 <div key={c.slug} className="flex flex-col">
                   <p className="t-micro text-ink-3 mb-2">
-                    {home.topFill.has(c.slug) ? `Also today · ${label(c)}` : label(c)}
+                    {home.leadLabels.get(c.slug) ??
+                      (home.topFill.has(c.slug)
+                        ? `Also today · ${label(c)}`
+                        : label(c))}
                   </p>
                   <StoryCard cluster={c} variant="card" />
                 </div>
