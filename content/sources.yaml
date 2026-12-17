@@ -1016,7 +1016,8 @@ sources:
     max_items_per_run: 10
     headline_only: true
     default_section: economy
-    allowed_sections: [economy, markets, ibanking, privateequity, venture, realestate, technology]
+    allowed_sections:
+      [economy, markets, ibanking, privateequity, venture, realestate, technology]
     exclude_titles:
       - "^my "
       - "^how (to|do|can|much)\\b"
