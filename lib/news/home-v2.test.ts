@@ -279,6 +279,10 @@ describe("RBI and SEC notices stay out of Top stories (owner, 2026-12-17)", () =
   ]);
   const sec = notice("SEC charges adviser with misleading investors", ["sec-press"]);
   const secStatement = notice("Statement on the 2027 PCAOB budget", ["sec-statements"]);
+  const boeTranscript = notice(
+    "Transcript of the Governor's pooled broadcast interview given on 17 December",
+    ["boe-news"],
+  );
   const covered = notice(
     "SEC approves new market-structure rule",
     ["sec-press", "conversation-us-business"],
@@ -291,11 +295,15 @@ describe("RBI and SEC notices stay out of Top stories (owner, 2026-12-17)", () =
     for (const env of [{}, { NEXT_PUBLIC_FLAG_M2_WS2: "1" }]) {
       for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
       try {
-        const h = buildHomeV2([rbi, sec, secStatement, covered, ...ordinary], {
-          now: NOW,
-        });
+        const h = buildHomeV2(
+          [rbi, sec, secStatement, boeTranscript, covered, ...ordinary],
+          {
+            now: NOW,
+          },
+        );
         const shown = [h.lead, ...h.top].map((c) => c?.slug);
-        for (const n of [rbi, sec, secStatement]) expect(shown).not.toContain(n.slug);
+        for (const n of [rbi, sec, secStatement, boeTranscript])
+          expect(shown).not.toContain(n.slug);
         // A notice that another source also reports is real news: it may lead.
         expect(shown).toContain(covered.slug);
       } finally {
