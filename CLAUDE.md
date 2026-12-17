@@ -226,6 +226,12 @@ Story headlines are bold sans (Inter, `font-sans font-bold`) — owner decision,
 - Deterministic, no model: `lib/ranking/financial-lead.ts`, settings in
   `config/financial-lead.json`, switch `financialLead` in `content/flags.ts`
   (set to `false` to roll back). An editor's pick still keeps the lead slot.
+- **No routine regulator notices in Top stories** (owner decision, 2026-12-17):
+  a story whose only sources are RBI notices or SEC press releases/statements
+  (`rbi-press`, `sec-press`, `sec-statements`; list in `content/top-stories.ts`)
+  never fills the Top stories block, the lead included. It stays on the wire,
+  in its section and on its page; SEC EDGAR company filings are not affected,
+  and a notice another source also reports still counts.
 
 ## Curation engine tuning (§9) — recorded per the Phase 4 gate
 
