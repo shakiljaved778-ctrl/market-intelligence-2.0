@@ -19,7 +19,7 @@ import {
   type MixConfig,
 } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
-import { isNoticeOnly } from "@/content/top-stories";
+import { keptOutOfTopStories } from "@/content/top-stories";
 import {
   financialLeadPicks,
   type FinancialLeadPick,
@@ -148,10 +148,11 @@ export function buildHomeV2(
     ageH(opts.featured.cluster, now) <= cfg.freshness.homepageMaxAgeHours
       ? opts.featured
       : null;
-  // Owner decision (2026-12-17; content/top-stories.ts): RBI notices and SEC
-  // press releases or statements never fill the Top stories block, the lead
-  // included. They keep their places on the wire and in their sections.
-  const topOk = (c: WireCluster) => !isNoticeOnly(c);
+  // Owner decisions (2026-12-17; content/top-stories.ts): RBI notices, SEC
+  // press releases or statements, and central-bank speeches, interviews and
+  // transcripts never fill the Top stories block, the lead included. They
+  // keep their places on the wire and in their sections.
+  const topOk = (c: WireCluster) => !keptOutOfTopStories(c);
 
   // Financial lead rule (owner, 2026-12-17; lib/ranking/financial-lead.ts):
   // the page opens with the most impactful global financial news — a global

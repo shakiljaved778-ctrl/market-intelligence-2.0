@@ -232,6 +232,11 @@ Story headlines are bold sans (Inter, `font-sans font-bold`) — owner decision,
   never fills the Top stories block, the lead included. It stays on the wire,
   in its section and on its page; SEC EDGAR company filings are not affected,
   and a notice another source also reports still counts.
+- **No central-bank speeches in Top stories** (owner decision, 2026-12-17):
+  everything from the Fed and Bank of England speech feeds, and any item from a
+  central-bank feed whose headline marks it as a speech, interview, transcript,
+  remarks or testimony (`isCentralBankSpeech`, `content/top-stories.ts`), stays
+  out of Top stories. Rate decisions and other central-bank news stay eligible.
 
 ## Curation engine tuning (§9) — recorded per the Phase 4 gate
 
