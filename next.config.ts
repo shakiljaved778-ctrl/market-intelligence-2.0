@@ -49,11 +49,12 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "i.ytimg.com" },
     ],
   },
-  // v3 SEO (seoV3): Next 15 streams page metadata into <body> for browsers
-  // and only blocks on it for crawlers it recognises. Lighthouse and simpler
-  // crawlers then miss the description. With seoV3 on, every user agent gets
-  // the metadata in <head>, at the cost of waiting for it before the first byte.
-  ...(process.env.NEXT_PUBLIC_FLAG_SEO_V3 === "1" ? { htmlLimitedBots: /.*/ } : {}),
+  // Next 15 streams page metadata into <body> for browsers and only blocks on
+  // it for crawlers it recognises; Lighthouse and simpler crawlers then miss
+  // the description. Every user agent gets the metadata in <head>, at the cost
+  // of waiting for it before the first byte (owner, 2026-12-18: on its own,
+  // no longer tied to seoV3).
+  htmlLimitedBots: /.*/,
   experimental: {
     optimizePackageImports: ["lucide-react"],
     viewTransition: true,
