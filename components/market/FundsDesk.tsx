@@ -10,8 +10,7 @@ import type {
 
 /**
  * Front page enhancement 7.1–7.2 (m3Funds): the ETF desk and the futures and
- * options strip. Server-rendered from stored data; tabs are radio buttons and
- * CSS (no script). Returns are price returns from stored closes (dividends
+ * options strip. Server-rendered from stored data, no script. Returns are price returns from stored closes (dividends
  * excluded). Information only: no trade ideas, strikes or signals.
  */
 
@@ -277,9 +276,11 @@ export function DerivativesStrip({
   );
 }
 
-/** The homepage block: tabs of funds, then the futures and options strip. */
+/** The homepage block: the first fund group, links to the others, then the
+ * futures and options strip. */
 export function FundsDeskBlock({ desk, d }: { desk: Desk; d: Derivatives }) {
   if (desk.tabs.length === 0 && d.vol.length === 0 && !d.cot) return null;
+  const first = desk.tabs[0];
   return (
     <section
       aria-labelledby="m3-funds-h"
@@ -298,33 +299,25 @@ export function FundsDeskBlock({ desk, d }: { desk: Desk; d: Derivatives }) {
           </Link>
         </span>
       </div>
-      {desk.tabs.length > 0 ? (
-        <div className="m3-tabs">
-          <fieldset className="flex flex-wrap gap-1">
-            <legend className="sr-only">Fund group</legend>
-            {desk.tabs.map((t, i) => (
-              <label key={t.id} className="m3-range-btn">
-                <input
-                  type="radio"
-                  name="m3-funds-tab"
-                  value={t.id}
-                  defaultChecked={i === 0}
-                  className="sr-only"
-                />
-                <span>{t.label}</span>
-              </label>
-            ))}
-          </fieldset>
-          {desk.tabs.map((t, i) => (
-            <div
-              key={t.id}
-              data-tab={t.id}
-              data-default={i === 0 ? "1" : undefined}
-              className="mt-3"
-            >
-              <FundsTable rows={t.rows} />
-            </div>
-          ))}
+      {first ? (
+        <div>
+          {/* Only the first group is drawn here: the other groups are links to
+              their tables on /markets/etfs, which keeps the homepage light on a
+              phone (drawing all nine groups added ~800 hidden elements). */}
+          <FundsTable rows={first.rows} />
+          {desk.tabs.length > 1 ? (
+            <nav aria-label="More fund groups" className="mt-3 flex flex-wrap gap-1">
+              {desk.tabs.slice(1).map((t) => (
+                <Link
+                  key={t.id}
+                  href={`/markets/etfs#etf-${t.id}`}
+                  className="m3-range-btn"
+                >
+                  <span>{t.label}</span>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
           <FundsFootnote tabs={desk.tabs} demo={desk.demo} />
         </div>
       ) : null}

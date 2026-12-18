@@ -1379,24 +1379,3 @@ html[data-noads="1"] [data-ad-slot] {
 body:has([data-m3-board]) [data-index-board] {
   display: none;
 }
-
-/* Front page enhancement 7.1 (m3Funds): the fund tabs — radio buttons and
-   CSS, no script. Without :has() support the first tab stays visible. */
-.m3-tabs [data-tab]:not([data-default]) {
-  display: none;
-}
-.m3-tabs:has(input[name="m3-funds-tab"]:checked) [data-tab] {
-  display: none;
-}
-.m3-tabs:has(input[name="m3-funds-tab"][value="core"]:checked) [data-tab="core"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="size"]:checked) [data-tab="size"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="sectors"]:checked) [data-tab="sectors"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="chips"]:checked) [data-tab="chips"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="bonds"]:checked) [data-tab="bonds"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="commodities"]:checked)
-  [data-tab="commodities"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="gulf"]:checked) [data-tab="gulf"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="private"]:checked) [data-tab="private"],
-.m3-tabs:has(input[name="m3-funds-tab"][value="sharia"]:checked) [data-tab="sharia"] {
-  display: block;
-}

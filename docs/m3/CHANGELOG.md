@@ -13,7 +13,7 @@ different from commit ef4e687).
 | 3 | #214 | `m3Desks`, `m3Video` | Page order; Live wire limited to finance; Editor's Picks (pins in `content/editors-picks.yaml`); Tech & AI with chip-share bars; routine notices out of Trending, Wall Street and Picks; movers link only to stories naming the company; Calendar without empty groups; image rules (new topic pools, no generic or repeated photo, 1920px lead, visible credit); three single-video places. |
 | 4 | #215 | `m3Funds` | Funds and ETFs desk and `/markets/etfs` (price returns from stored closes); futures and options strip and `/markets/derivatives` (FRED VIX, VIX3M, VXN, OVX, GVZ; CFTC Commitments of Traders via `lib/providers/cftc.ts`). |
 | 5 | #216 | `m3Sharia` | Sharia-compliant finance block (issuer-stated facts, linked and dated), Sharia ETF tab, Islamic finance news, Sharia lens (unpublished), SPUS against SPY; company screening stays off. |
-| 6 | this PR | — | `e2e-m3` CI job (done-list browser tests + mobile Lighthouse), 17 Dec Market wrap replay, Live wire skips stories shown below (`m3Desks`), this changelog and `SWITCH-ON.md`. |
+| 6 | this PR | — | `e2e-m3` CI job (done-list browser tests + mobile Lighthouse), 17 Dec Market wrap replay, Live wire skips stories shown below (`m3Desks`); the homepage Funds block draws only its first group and links the others to `/markets/etfs` (`m3Funds`; about 820 fewer page elements), this changelog and `SWITCH-ON.md`. |
 
 ## Hidden or replaced when a switch is on (restored by turning it off)
 
