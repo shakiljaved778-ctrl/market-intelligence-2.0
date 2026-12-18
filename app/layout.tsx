@@ -162,16 +162,33 @@ export default async function RootLayout({
         {stickyTape ? <SectionNav /> : null}
         {/* Index board: major indices (via their ETF trackers), yield, oil,
             Bitcoin, EUR/USD. Streams in; the fallback reserves its height. */}
-        <Suspense
-          fallback={
-            <div
-              aria-hidden
-              className={`border-hairline bg-surface-2 border-b ${BOARD_HEIGHT_CLASS}`}
-            />
-          }
-        >
-          <IndexBoard />
-        </Suspense>
+        {flag("m3Charts") ? (
+          // Front page enhancement (m3Charts): hidden by CSS on the homepage,
+          // where the market board replaces it (body:has([data-m3-board])).
+          <div data-index-board="1">
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden
+                  className={`border-hairline bg-surface-2 border-b ${BOARD_HEIGHT_CLASS}`}
+                />
+              }
+            >
+              <IndexBoard />
+            </Suspense>
+          </div>
+        ) : (
+          <Suspense
+            fallback={
+              <div
+                aria-hidden
+                className={`border-hairline bg-surface-2 border-b ${BOARD_HEIGHT_CLASS}`}
+              />
+            }
+          >
+            <IndexBoard />
+          </Suspense>
+        )}
         {/* The tape reads stored prices; it streams in after the page shell so
             a slow read can never hold the whole page. */}
         {stickyTape ? null : (
