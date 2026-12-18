@@ -314,7 +314,21 @@ export async function HomeV2({
     liveEditorialIds(t),
     t,
     MIX_CONFIG,
-    trust ? { exclude: aboveFold } : {},
+    // Front page enhancement 6.1 (m3Desks): a story appears once on the page,
+    // so the Live wire skips the stories the blocks below show.
+    flag("m3Desks")
+      ? {
+          exclude: new Set([
+            ...aboveFold,
+            ...(home.lead ? [home.lead.slug] : []),
+            ...home.top.map((c) => c.slug),
+            ...picks.map((p) => p.cluster.slug),
+            ...tech.map((c) => c.slug),
+          ]),
+        }
+      : trust
+        ? { exclude: aboveFold }
+        : {},
   );
   const label = (c: WireCluster) => BUCKET_LABELS[home.bucketOf.get(c) ?? "global"];
   const earnings = (calendar?.earnings ?? []).slice(0, 6);

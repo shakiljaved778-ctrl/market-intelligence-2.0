@@ -139,3 +139,42 @@ jobs:
           name: e2e-m2-report
           path: playwright-report/
           retention-days: 14
+
+  # Front page enhancement (docs/m3): today's production settings plus all six
+  # m3 switches, on sample data; then mobile Lighthouse on the homepage and the
+  # new pages (fails on layout shift or accessibility below 95).
+  e2e-m3:
+    # Pinned like e2e-m2: playwright --with-deps fails on the ubuntu-26.04 image.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build (demo data, m3 switches on)
+        run: pnpm build:m3
+      - name: Front page enhancement checks
+        run: pnpm test:e2e:m3
+      - name: Lighthouse (mobile)
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npx --yes @lhci/cli@0.14.0 autorun --config=./lighthouserc.m3.json
+      - name: Lighthouse summary
+        if: always()
+        run: node scripts/lighthouse-summary.mjs .lighthouseci-m3 || true
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-m3-reports
+          path: |
+            playwright-report/
+            .lighthouseci-m3/
+          retention-days: 14

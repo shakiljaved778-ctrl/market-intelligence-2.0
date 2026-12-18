@@ -69,3 +69,8 @@ jobs:
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
           NEXT_PUBLIC_FLAG_M3_DESKS: "1"
         run: pnpm tsx scripts/m3-blocks-preview.ts
+      - name: Market wrap replay, 17 Dec 2026 (read-only; front page enhancement)
+        if: ${{ inputs.coverage_only && hashFiles('scripts/m3-wrap-replay.ts') != '' }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: pnpm tsx scripts/m3-wrap-replay.ts 2026-12-17
