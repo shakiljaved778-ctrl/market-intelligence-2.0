@@ -239,6 +239,15 @@ export async function macroTask(): Promise<JobSummary> {
   } catch (err) {
     console.error("[macro] latest-upload refresh failed:", err);
   }
+  // Front page enhancement 7.2 (E4): the CFTC's weekly futures positions,
+  // at most once a day (the report is weekly; the last good copy stays).
+  let cot = 0;
+  try {
+    const { refreshCot } = await import("@/lib/providers/cftc");
+    cot = await refreshCot();
+  } catch (err) {
+    console.error("[macro] CFTC positions refresh failed:", err);
+  }
   // Earnings and IPO calendars (flagged page; fetched regardless so the page
   // has data the moment the flag is switched on).
   try {
@@ -255,6 +264,7 @@ export async function macroTask(): Promise<JobSummary> {
       videosStored: videos.stored,
       videosPerChannel: videos.perChannel,
       latestUploads,
+      cotStored: cot,
     },
   };
 }

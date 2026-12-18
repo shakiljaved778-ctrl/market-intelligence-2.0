@@ -259,6 +259,29 @@ export const M2_WS3_SERIES: SeriesConfig[] = [
   },
 ];
 
+/**
+ * Front page enhancement 7.2 (exception E4, owner 2026-12-18): expected
+ * volatility from FRED's daily closes, beside the VIX already stored —
+ * three-month S&P 500, Nasdaq 100, oil and gold. Fetched by the macro job.
+ */
+export const M3_VOL_SERIES: SeriesConfig[] = [
+  ["VXVCLS", "Cboe S&P 500 3-month volatility index, close"],
+  ["VXNCLS", "Cboe Nasdaq 100 volatility index, close"],
+  ["OVXCLS", "Cboe crude oil volatility index, close"],
+  ["GVZCLS", "Cboe gold volatility index, close"],
+].map(([code, name]) => ({
+  id: `FRED:${code}`,
+  provider: "fred" as const,
+  code: code!,
+  name: name!,
+  unit: "index",
+  frequency: "daily" as const,
+  region: "US",
+  source: "FRED (Cboe)",
+  groups: [],
+  historyDays: D,
+}));
+
 const WORLD_SERIES: SeriesConfig[] = [
   ...WORLD_FRED,
   ECB_RATE,
@@ -461,6 +484,7 @@ export const SERIES: SeriesConfig[] = [
   // (scripts/probe-data-series.ts) because the build sandbox cannot reach FRED.
   ...WORLD_SERIES,
   ...(flag("m2Ws3") ? M2_WS3_SERIES : []),
+  ...M3_VOL_SERIES,
 ];
 
 export function seriesConfig(id: string): SeriesConfig | null {
