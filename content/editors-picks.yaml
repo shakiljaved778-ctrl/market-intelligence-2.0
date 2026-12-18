@@ -1,0 +1,13 @@
+# Editor's Picks — front page enhancement (m3Desks). Pins for the homepage's
+# "Editor's Picks" block. This is NOT content/featured.yaml: a pin there takes
+# over the lead; a pin here only places a story in Editor's Picks.
+#
+#   pins:
+#     - slug: exact-story-slug-as-in-the-url   # /news/<slug>
+#       until: 2026-12-20T09:00:00Z            # required: pins always expire
+#
+# Without a current pin the block is chosen by the ranking rules
+# (lib/news/desks.ts): the four most important stories not already in Top
+# stories, one each from global macro, deals and IPOs, the Gulf and technology
+# where possible.
+pins: []

@@ -14,6 +14,7 @@ import { SignalScore } from "@/components/ui/SignalScore";
 import { InstrumentChip } from "@/components/ui/InstrumentChip";
 import { flag } from "@/lib/flags";
 import { importanceSummary } from "@/lib/news/score-text";
+import { leadPhotoUrl } from "@/lib/news/topic-photo";
 
 /**
  * v3 L9 (`trustV3`): who made what the card shows. "AI-assisted" only when an
@@ -67,6 +68,7 @@ export function StoryCard({
   // sub-headline (same family as the headline, 8–10px below it).
   const m3 = flag("m3Brand");
   const sub = m3 ? (cluster.subheadline?.text ?? null) : null;
+  const desks = flag("m3Desks");
   // Mizaan 2.0 (§7.2, §7.3): alt text on every cover; 4:3 cards, 1:1 thumbnails.
   const m2img = flag("m2Ws4");
   const explanation =
@@ -148,7 +150,10 @@ export function StoryCard({
         <CoverArt
           section={cluster.section}
           seed={cluster.slug}
-          imageUrl={cluster.imageUrl}
+          imageUrl={
+            // Front page enhancement 6.5 (m3Desks): the lead photo ≥ 1600px wide.
+            desks && isLead ? leadPhotoUrl(cluster.imageUrl) : cluster.imageUrl
+          }
           alt={m2img ? cluster.imageAlt : undefined}
           label={!cluster.imageUrl}
           feature={{ place: placeOf(cluster.region) }}
@@ -156,6 +161,15 @@ export function StoryCard({
           className="h-full w-full transition duration-500 group-hover:scale-[1.02]"
         />
       </div>
+      {desks &&
+      cluster.imageUrl &&
+      cluster.imageCredit &&
+      cluster.imageKind !== "chart" ? (
+        // A visible photo credit (the photographer, via Pexels).
+        <p className="text-ink-3 px-5 pt-2 text-[10px]">
+          Photo: {cluster.imageCredit.credit}
+        </p>
+      ) : null}
       <div className={`flex flex-1 flex-col ${isLead ? "p-6" : "p-5"}`}>
         <div className="mb-3 flex items-center gap-2 text-[12px]">
           <SectionTag section={cluster.section} region={cluster.region} />

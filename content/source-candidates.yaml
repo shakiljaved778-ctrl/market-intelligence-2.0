@@ -836,3 +836,92 @@ candidates:
     name: Yahoo Finance — News (RSS)
     url: https://finance.yahoo.com/news/rssindex
     region: US
+  # Front page enhancement 6.3 (2026-12-18): official newsrooms of the leading
+  # AI and chip companies, and US / EU technology regulators, for the Tech & AI
+  # block. Under assessment only — none is ingested until the owner approves it
+  # after the probe and a reading of its terms.
+  # Probe run 50272617757 (2026-12-18):
+  #   openai-news       RSS works (fresh 17 Dec); terms page says nothing on feeds.
+  #   google-ai-blog,   RSS works (fresh 16–17 Dec); Google's terms cover its
+  #   deepmind-blog     services, not feed reuse — owner decision needed.
+  #   nvidia-newsroom   RSS works (14 Dec); site materials "personal,
+  #                     non-commercial" — headline and link only at most.
+  #   microsoft-ai-blog feed gone (HTTP 410); press releases non-commercial only.
+  #   intel-newsroom    feed 404; documents non-commercial only.
+  #   anthropic-news, qualcomm-news, commerce-bis-press, eu-digital-strategy:
+  #                     page loads, no feed.
+  #   amd-press         unreachable; tsmc-news, asml-news, micron-news HTTP 403
+  #                     (we do not work around a block).
+  #   ftc-press, nist-news  RSS works; US government works (public domain).
+  #   eu-presscorner    RSS works; Commission reuse policy allows reuse with
+  #                     attribution (legal page rate-limited the probe: re-read).
+  # Already ingested: 8-K filings of NVDA, AMD, AVGO, MU, INTC, QCOM through
+  # sec-edgar-8k (S&P 500). TSMC and ASML file no 8-K.
+  - id: openai-news
+    name: OpenAI — News (RSS)
+    url: https://openai.com/news/rss.xml
+    region: US
+  - id: anthropic-news
+    name: Anthropic — Newsroom (page, feed links)
+    url: https://www.anthropic.com/news
+    region: US
+  - id: google-ai-blog
+    name: Google — AI blog (RSS)
+    url: https://blog.google/technology/ai/rss/
+    region: US
+  - id: deepmind-blog
+    name: Google DeepMind — Blog (RSS)
+    url: https://deepmind.google/blog/rss.xml
+    region: GLOBAL
+  - id: microsoft-ai-blog
+    name: Microsoft — AI blog (RSS)
+    url: https://blogs.microsoft.com/ai/feed/
+    region: US
+  - id: nvidia-newsroom
+    name: NVIDIA — Newsroom press releases (RSS)
+    url: https://nvidianews.nvidia.com/releases.xml
+    region: US
+  - id: amd-press
+    name: AMD — Press releases (page, feed links)
+    url: https://www.amd.com/en/newsroom.html
+    region: US
+  - id: intel-newsroom
+    name: Intel — Newsroom (RSS)
+    url: https://newsroom.intel.com/feed/
+    region: US
+  - id: tsmc-news
+    name: TSMC — Latest news (page, feed links)
+    url: https://pr.tsmc.com/english/latest-news
+    region: GLOBAL
+  - id: asml-news
+    name: ASML — Press releases (page, feed links)
+    url: https://www.asml.com/en/news/press-releases
+    region: GLOBAL
+  - id: micron-news
+    name: Micron — Investor news (page, feed links)
+    url: https://investors.micron.com/news-releases
+    region: US
+  - id: qualcomm-news
+    name: Qualcomm — Press releases (page, feed links)
+    url: https://www.qualcomm.com/news/releases
+    region: US
+  - id: ftc-press
+    name: US FTC — Press releases (RSS)
+    url: https://www.ftc.gov/feeds/press-release.xml
+    region: US
+  - id: nist-news
+    name: US NIST — News (RSS)
+    url: https://www.nist.gov/news-events/news/rss.xml
+    region: US
+  - id: commerce-bis-press
+    name: US Commerce BIS — Press releases (page, feed links)
+    url: https://www.bis.gov/news-updates
+    region: US
+  - id: eu-presscorner
+    name: European Commission — Press corner (RSS)
+    url: https://ec.europa.eu/commission/presscorner/api/rss?language=en
+    region: EU
+  - id: eu-digital-strategy
+    name: European Commission — Digital strategy news (page, feed links)
+    url: https://digital-strategy.ec.europa.eu/en/news
+    region: EU
