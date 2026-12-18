@@ -384,3 +384,55 @@ goes to the owner.
 - **Workflow:** branch `feat/global-repositioning`; no merge to `main` and no
   deploy without the owner's approval.
 - **Tagline:** options in `content/brand.ts`; none shown until the owner picks.
+
+## Front page enhancement (Dec 2026)
+
+Owner brief of 2026-12-18 ("MASTER PROMPT: Mizaan Intelligence, front page and
+content enhancement"). **Every section above stays in force**; this section only
+adds rules and records four narrow exceptions the owner approved in that brief.
+Any other conflict with the rules above goes to the owner. Work ships behind
+six switches, default off (`lib/flags.ts`, `content/flags.ts`): `m3Brand`,
+`m3Charts`, `m3Desks`, `m3Video`, `m3Funds`, `m3Sharia`. With all six off the
+site is unchanged. New homepage blocks go on the live `m2Ws6` path of
+`components/home/HomeV2.tsx`; `frontPageV2` stays off and untouched.
+
+**Approved exceptions (owner, 2026-12-18):**
+- **E1, provider names.** On the homepage ticker, index board, Markets now,
+  movers and watchlist rail the source name no longer has to sit beside each
+  price. **Time and delay still do**: one line per row ("Close, 17 Dec") and
+  the item's own date when it is older than the rest (`lib/market/row-stamp.ts`).
+  The full source stays in the tooltip and for screen readers, each block links
+  "Sources and delays" (`/data-sources`), and quote, data and article pages keep
+  their full stamps. Done with a display option (`{ provider: false }`) on
+  `stampText` / `compactStamp` / `quoteStamp`; stored provenance is unchanged.
+  CoinGecko's linked credit is in the footer and on `/markets/crypto`.
+- **E2, type sizes.** The wordmark (mark 28/34px, MIZAAN 22/27px bold,
+  Intelligence 12/14px semibold in `--ink-2`, phone/desktop) and the headline
+  table (lead 32→42px 800, card 21px 700, compact 17px 700, section titles
+  26–28px Newsreader) are approved. No new font family and no new colour.
+- **E3, Tech & AI.** It may take a full homepage block instead of one row. Its
+  section classification does not change.
+- **E4, new free data.** The CFTC weekly Commitments of Traders report and four
+  more FRED volatility series (`VXVCLS`, `VXNCLS`, `OVXCLS`, `GVZCLS`) may be
+  added. Nothing paid.
+
+**Decided at the Phase 0 gate (owner, 2026-12-18):**
+- The US-listed country funds **QAT, KSA and UAE** may be shown as Qatar, Saudi
+  Arabia and UAE market readings, named by country and never as QSE, TASI or
+  ADX. A licensed Gulf index feed still needs the owner's approval with cost.
+- The index funds (SPY, QQQ, ONEQ, DIA, IWM) and the ETF lists may be added to
+  the nightly price-history job (never to the stock universe, so a fund is
+  never a "mover"), with a once-daily fund price run after the US close.
+
+**Sub-headlines (4.3).** The line under a headline is 12–24 words, adds a
+number, cause or consequence, never repeats the headline, and comes from the
+first of: the validated AI brief's first sentence; the source's own summary
+without its dateline; a computed line from stored data (the move of a share the
+headline names, with its date); nothing — never filler
+(`lib/news/subheadline.ts`). No new AI calls and no prompt changes; PR Newswire
+stays headline and link only. A headline published in full capitals is shown in
+sentence case.
+
+**Always:** never an invented number, quote, video, fund or date; a homepage
+block with no data disappears (never "coming soon"); information only, no buy,
+sell or hold language.

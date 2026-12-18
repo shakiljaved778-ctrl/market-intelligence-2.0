@@ -14,6 +14,8 @@ interface Row {
   price: number | null;
   changePct: number | null;
   stamp: string | null;
+  /** The full stamp, with the provider, for the tooltip (m3Brand). */
+  title?: string | null;
 }
 
 /** One request for the whole list; stored prices only (never a vendor call). */
@@ -34,7 +36,12 @@ async function fetchRows(symbols: string[]): Promise<Row[]> {
       symbol: q.symbol,
       price: q.priceUsd,
       changePct: q.changePct,
-      stamp: q.priceUsd !== null ? stampText(q) : null,
+      // Front page enhancement E1 (m3Brand): time only; provider in the tooltip.
+      stamp:
+        q.priceUsd !== null
+          ? stampText(q, false, { provider: !flag("m3Brand") })
+          : null,
+      title: q.priceUsd !== null ? stampText(q) : null,
     }));
   } catch {
     return empty;
@@ -103,7 +110,10 @@ export function WatchlistRail({ empty }: { empty?: ReactNode } = {}) {
               >
                 {r.symbol}
               </Link>
-              <span className="text-ink-3 block text-[11px]">
+              <span
+                className="text-ink-3 block text-[11px]"
+                title={r.title ?? undefined}
+              >
                 {r.stamp ?? "No current price stored"}
               </span>
             </span>

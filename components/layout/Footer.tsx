@@ -116,18 +116,42 @@ export async function Footer({
         </div>
 
         <div className="border-hairline mt-6 border-t pt-6">
-          <p className="text-ink-3 max-w-[68ch] text-[13px] leading-relaxed">
-            <span className="text-ink-2 font-medium">Data.</span> Market and economic
-            figures come from the provider named beside each one, with the time it
-            refers to. Where Mizaan has no data, it says so rather than showing a
-            figure. <span className="text-ink-2 font-medium">Images.</span> Covers are
-            Mizaan&rsquo;s generated section art, or credited photos from Pexels.
-          </p>
+          {flag("m3Brand") ? (
+            // Front page enhancement E1: the source is no longer printed beside
+            // every price on the homepage; the sources page names them all.
+            <p className="text-ink-3 max-w-[68ch] text-[13px] leading-relaxed">
+              <span className="text-ink-2 font-medium">Data.</span> Market and economic
+              figures show the time they refer to; their sources and any delays are
+              listed on{" "}
+              <Link href="/data-sources" className="hover:text-ink underline">
+                Sources and delays
+              </Link>
+              . Where Mizaan has no data, it says so rather than showing a figure.{" "}
+              <a
+                href="https://www.coingecko.com"
+                rel="noopener"
+                className="hover:text-ink underline"
+              >
+                Crypto data provided by CoinGecko
+              </a>
+              . <span className="text-ink-2 font-medium">Images.</span> Covers are
+              Mizaan&rsquo;s generated section art, or credited photos from Pexels.
+            </p>
+          ) : (
+            <p className="text-ink-3 max-w-[68ch] text-[13px] leading-relaxed">
+              <span className="text-ink-2 font-medium">Data.</span> Market and economic
+              figures come from the provider named beside each one, with the time it
+              refers to. Where Mizaan has no data, it says so rather than showing a
+              figure. <span className="text-ink-2 font-medium">Images.</span> Covers are
+              Mizaan&rsquo;s generated section art, or credited photos from Pexels.
+            </p>
+          )}
           <p className="text-ink-3 mt-3 max-w-[68ch] text-[13px] leading-relaxed">
             Informational purposes only. Not investment advice. Prices may be delayed or
-            end-of-day, as stated beside each one. No warranty is made as to accuracy or
-            completeness. QAR figures are converted from USD at the official peg (
-            <span className="tnum">{QAR_PER_USD}</span> QAR = 1 USD, reviewed{" "}
+            end-of-day, as stated beside each one
+            {flag("m3Brand") ? " or for its row" : ""}. No warranty is made as to
+            accuracy or completeness. QAR figures are converted from USD at the official
+            peg (<span className="tnum">{QAR_PER_USD}</span> QAR = 1 USD, reviewed{" "}
             {pegReviewedOn}). Story rankings are computed from coverage and price moves;
             story summaries are AI-written from the cited sources and may contain errors
             — verify against the originals.

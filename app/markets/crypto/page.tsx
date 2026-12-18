@@ -31,6 +31,18 @@ export default async function CryptoPage() {
             },
           ]}
         />
+        {flag("m3Brand") ? (
+          // CoinGecko's free plan asks for a linked credit (front page enhancement 4.1).
+          <p className="t-micro text-ink-3 mt-3">
+            <a
+              href="https://www.coingecko.com"
+              rel="noopener"
+              className="hover:text-ink underline"
+            >
+              Crypto data provided by CoinGecko
+            </a>
+          </p>
+        ) : null}
       </DataBlock>
     </DataShell>
   );

@@ -58,11 +58,23 @@ const GAPS = [
 export default function DataSourcesPage() {
   return (
     <Prose eyebrow="trust" title="Data sources and latency">
-      <p>
-        Every figure on Mizaan names its source and the time it refers to. Pages never
-        fetch data while you load them: scheduled jobs fetch it, store it, and pages
-        show the stored value.
-      </p>
+      {flag("m3Brand") ? (
+        // Front page enhancement E1: the homepage ticker and market blocks show
+        // the time, not the provider, so this page is where sources are named.
+        <p>
+          Every figure on Mizaan shows the time it refers to, and any delay. This page
+          names the source behind each kind of figure; quote, data and article pages
+          also name it beside each value, and the homepage shows it when you hover or
+          focus a price. Pages never fetch data while you load them: scheduled jobs
+          fetch it, store it, and pages show the stored value.
+        </p>
+      ) : (
+        <p>
+          Every figure on Mizaan names its source and the time it refers to. Pages never
+          fetch data while you load them: scheduled jobs fetch it, store it, and pages
+          show the stored value.
+        </p>
+      )}
 
       <h2>What we use</h2>
       <ul>

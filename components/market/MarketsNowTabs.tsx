@@ -32,7 +32,15 @@ function Row({ r }: { r: NowRow }) {
           ) : null}
         </span>
         {r.stamp ? (
-          <span className="text-ink-3 mt-0.5 block text-[11px]">{r.stamp}</span>
+          <span
+            className="text-ink-3 mt-0.5 block text-[11px]"
+            title={r.stampTitle ?? undefined}
+          >
+            {r.stamp}
+          </span>
+        ) : null}
+        {!r.stamp && r.stampTitle ? (
+          <span className="sr-only">{r.stampTitle}</span>
         ) : null}
         {r.gap ? (
           <span className="text-ink-4 mt-0.5 block text-[11px]">{r.gap}</span>
@@ -120,6 +128,11 @@ export function MarketsNowTabs({ tabs }: { tabs: NowTabData[] }) {
                 </li>
               ))}
             </ul>
+          ) : null}
+          {t.sessionLine ? (
+            <p className="text-ink-3 border-hairline border-b px-4 py-1.5 text-[11px]">
+              {t.sessionLine}
+            </p>
           ) : null}
           {t.rows.length > 0 ? (
             <ul className="px-4">

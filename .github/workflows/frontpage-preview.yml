@@ -16,6 +16,11 @@ on:
       - "scripts/frontpage-brief-samples.ts"
       - ".github/workflows/frontpage-preview.yml"
   workflow_dispatch:
+    inputs:
+      coverage_only:
+        description: "Only the sub-headline coverage report (front page enhancement 4.3)"
+        type: boolean
+        default: false
 
 concurrency:
   group: frontpage-preview
@@ -36,6 +41,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Lead Stack preview (read-only)
+        if: ${{ !inputs.coverage_only }}
         env:
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
         run: |
@@ -45,9 +51,15 @@ jobs:
           fi
           pnpm tsx scripts/frontpage-preview.ts
       - name: Mizaan Brief samples (read-only; 3 model calls, nothing stored)
-        if: ${{ hashFiles('scripts/frontpage-brief-samples.ts') != '' }}
+        if: ${{ !inputs.coverage_only && hashFiles('scripts/frontpage-brief-samples.ts') != '' }}
         env:
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
         run: pnpm tsx scripts/frontpage-brief-samples.ts
+      - name: Sub-headline coverage (read-only; front page enhancement 4.3)
+        if: ${{ inputs.coverage_only }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          NEXT_PUBLIC_FLAG_M3_BRAND: "1"
+        run: pnpm tsx scripts/subheadline-coverage.ts

@@ -4,7 +4,7 @@ import { QAR_PER_USD, pegReviewedOn } from "@/lib/currency/peg";
 import { exchangeTz, sessionTimes } from "@/lib/format/session";
 import { marketState } from "@/lib/market-state";
 import { latencyOf, venueOf, type NowInputs } from "@/lib/market/markets-now";
-import { sourceLabel } from "@/lib/market/provenance";
+import { sourceLabel, type StampOptions } from "@/lib/market/provenance";
 
 /**
  * Mizaan 2.0 Workstream 3 (master prompt §6.1): ONE shape for a market value,
@@ -203,7 +203,7 @@ const SHORT_TIME = new Intl.DateTimeFormat("en-GB", {
  * "Delayed 15 min · Finnhub · 10 Dec 2026, 18:42 Doha",
  * "Official peg · Qatar Central Bank". Null when there is no value.
  */
-export function quoteStamp(q: M2Quote): string | null {
+export function quoteStamp(q: M2Quote, opts: StampOptions = {}): string | null {
   if (q.value === null || !q.state) return null;
   if (q.demo) return "Demo data — not market data";
   const parts: string[] = [
@@ -211,7 +211,7 @@ export function quoteStamp(q: M2Quote): string | null {
       ? `Delayed ${q.delayMinutes} min`
       : STATE_LABEL[q.state],
   ];
-  if (q.provider) parts.push(sourceLabel(q.provider));
+  if (q.provider && opts.provider !== false) parts.push(sourceLabel(q.provider));
   if (q.state !== "peg" && q.asOfUtc) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(q.asOfUtc)) {
       parts.push(SHORT_DATE("UTC").format(new Date(`${q.asOfUtc}T12:00:00Z`)));

@@ -1310,6 +1310,18 @@ body {
   font-size: 13px;
 }
 
+/* Front page enhancement 4.3 (m3Brand): section titles 26–28px in the
+   editorial serif. Size only — no new font family or colour (exception E2). */
+:root[data-m3="1"] main h2.t-h3.font-editorial {
+  font-size: 26px;
+  line-height: 1.2;
+}
+@media (min-width: 1024px) {
+  :root[data-m3="1"] main h2.t-h3.font-editorial {
+    font-size: 28px;
+  }
+}
+
 /* Mizaan 2.0 §10.5: a paid plan sees no ad slots (the hint is set at sign-in
    and on /account; it only hides ads). */
 html[data-noads="1"] [data-ad-slot] {

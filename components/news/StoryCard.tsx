@@ -63,6 +63,10 @@ export function StoryCard({
 }) {
   const Heading = headingAs;
   const trust = flag("trustV3");
+  // Front page enhancement 4.3 (m3Brand): the headline size table and the
+  // sub-headline (same family as the headline, 8–10px below it).
+  const m3 = flag("m3Brand");
+  const sub = m3 ? (cluster.subheadline?.text ?? null) : null;
   // Mizaan 2.0 (§7.2, §7.3): alt text on every cover; 4:3 cards, 1:1 thumbnails.
   const m2img = flag("m2Ws4");
   const explanation =
@@ -111,7 +115,9 @@ export function StoryCard({
               explanation={explanation}
             />
           </div>
-          <h3 className="story-title text-ink mt-1.5 line-clamp-2 font-sans text-[15px] leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline">
+          <h3
+            className={`story-title text-ink mt-1.5 line-clamp-2 font-sans leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline ${m3 ? "text-[17px]" : "text-[15px]"}`}
+          >
             {cluster.title}
           </h3>
           {byline}
@@ -161,15 +167,30 @@ export function StoryCard({
         </div>
         <Heading
           className={`story-title text-ink font-sans font-bold tracking-tight underline-offset-2 group-hover:underline ${
-            isLead
-              ? "text-2xl leading-tight sm:text-3xl"
-              : "line-clamp-3 text-[18px] leading-snug"
+            m3
+              ? isLead
+                ? "text-[32px] leading-[1.1] font-extrabold sm:text-[42px]"
+                : "line-clamp-3 text-[21px] leading-snug"
+              : isLead
+                ? "text-2xl leading-tight sm:text-3xl"
+                : "line-clamp-3 text-[18px] leading-snug"
           }`}
         >
           {cluster.title}
         </Heading>
+        {m3 && sub ? (
+          <p
+            className={`text-ink-2 mt-2.5 font-sans font-medium ${
+              isLead
+                ? "text-[18px] leading-snug sm:text-[20px]"
+                : "line-clamp-2 text-[15px] leading-snug sm:text-[16px]"
+            }`}
+          >
+            {sub}
+          </p>
+        ) : null}
         {byline}
-        {cluster.dek ? (
+        {!m3 && cluster.dek ? (
           <p
             className={`text-ink-2 mt-2 text-[14px] leading-relaxed ${
               isLead ? "" : "line-clamp-2"

@@ -40,7 +40,15 @@ export type FlagName =
   | "m2Analytics"
   | "frontPageV2"
   | "frontPageBriefs"
-  | "financialLead";
+  | "financialLead"
+  // Front page enhancement (Dec 2026, feat/front-page-enhancement): one
+  // switch per workstream, all OFF until the owner approves each phase.
+  | "m3Brand"
+  | "m3Charts"
+  | "m3Desks"
+  | "m3Video"
+  | "m3Funds"
+  | "m3Sharia";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -69,6 +77,12 @@ export const M2_FLAG_NAMES: readonly FlagName[] = [
   "frontPageV2",
   "frontPageBriefs",
   "financialLead",
+  "m3Brand",
+  "m3Charts",
+  "m3Desks",
+  "m3Video",
+  "m3Funds",
+  "m3Sharia",
 ];
 
 /** The Mizaan 2.0 settings this build has on. */
@@ -260,5 +274,26 @@ export function flag(name: FlagName): boolean {
       // the homepage opens with the most impactful global financial news.
       // OFF unless "1" or switched on in content/flags.ts.
       return on(process.env.NEXT_PUBLIC_FLAG_FINANCIAL_LEAD);
+    // Front page enhancement (Dec 2026). Each OFF unless "1" or switched on in
+    // content/flags.ts; with all six off the site is unchanged.
+    case "m3Brand":
+      // Workstream A: clean ticker (no provider names), larger wordmark,
+      // headline and sub-headline sizes, sub-headline chain.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_BRAND);
+    case "m3Charts":
+      // Workstream B: market board, sector and world bars, Market wrap card.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_CHARTS);
+    case "m3Desks":
+      // Workstream C: homepage order, Editor's Picks, Tech & AI desk.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_DESKS);
+    case "m3Video":
+      // Workstream C: three homepage video slots.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_VIDEO);
+    case "m3Funds":
+      // Workstream D: ETF desk, futures and options strip.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_FUNDS);
+    case "m3Sharia":
+      // Workstream E: Sharia-compliant finance block.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_SHARIA);
   }
 }

@@ -36,4 +36,12 @@ export const REPO_SWITCHES: Partial<Record<FlagName, boolean>> = {
   // homepage stories are the most impactful GLOBAL financial news (IPOs, big
   // deals and bank mergers, blue-chip results). Set to false to roll back.
   financialLead: true,
+  // Front page enhancement (Dec 2026): all OFF until the owner approves each
+  // phase's gate (feat/front-page-enhancement).
+  m3Brand: false,
+  m3Charts: false,
+  m3Desks: false,
+  m3Video: false,
+  m3Funds: false,
+  m3Sharia: false,
 };

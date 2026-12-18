@@ -116,6 +116,7 @@ export default async function RootLayout({
       // Mizaan 2.0 Workstream 6: design-system fixes and the proposed Pro theme.
       data-m2={flag("m2Ws6") ? "6" : undefined}
       data-pro={flag("m2Pro") ? "1" : undefined}
+      data-m3={flag("m3Brand") ? "1" : undefined}
       // Mizaan 2.0 §10.5: a paid plan's no-ads hint hides every ad slot.
       data-noads={flag("m2Accounts") && noAds ? "1" : undefined}
       className={`${inter.variable} ${jetbrainsMono.variable} ${newsreader.variable} ${plexArabic.variable}`}
