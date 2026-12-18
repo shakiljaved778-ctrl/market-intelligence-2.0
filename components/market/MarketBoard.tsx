@@ -287,6 +287,7 @@ export function Bars({
   hrefLabel,
   footnote = "fund price moves, via the US-listed fund named.",
   when,
+  compact = false,
 }: {
   id: string;
   title: string;
@@ -297,6 +298,8 @@ export function Bars({
   footnote?: string;
   /** The time line ("Close, 17 Dec 2026" by default). */
   when?: string | null;
+  /** Narrow column: tickers as labels (the name stays in the tooltip). */
+  compact?: boolean;
 }) {
   if (set.items.length < 3 || !set.date) return null;
   const max = Math.max(...set.items.map((i) => Math.abs(i.changePct)), 0.01);
@@ -316,11 +319,15 @@ export function Bars({
           return (
             <li
               key={i.symbol}
-              className="grid grid-cols-[minmax(0,11rem)_1fr_4.5rem] items-center gap-2 text-[12px]"
-              title={`${i.label} via ${i.symbol}: ${signedPct(i.changePct)}, close ${sessionLabel(i.date)}`}
+              className={`grid items-center gap-2 text-[12px] ${compact ? "grid-cols-[3.25rem_1fr_4.5rem]" : "grid-cols-[minmax(0,11rem)_1fr_4.5rem]"}`}
+              title={
+                compact
+                  ? `${i.label} (${i.symbol}): ${signedPct(i.changePct)}`
+                  : `${i.label} via ${i.symbol}: ${signedPct(i.changePct)}, close ${sessionLabel(i.date)}`
+              }
             >
               <span className="text-ink truncate">
-                {i.label}{" "}
+                {compact ? null : <>{i.label} </>}
                 <span className="text-ink-3 font-mono text-[10px]">{i.symbol}</span>
                 {set.older.has(i.symbol) ? (
                   <span className="text-ink-3"> · {sessionLabel(i.date)}</span>

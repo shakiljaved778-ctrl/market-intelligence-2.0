@@ -186,10 +186,15 @@ describe("Tech & AI (6.3)", () => {
       }),
       s({
         title: "Apple updates its laptops",
+        tickers: ["AAPL"],
         section: "technology",
         importanceScore: 90,
       }),
-      s({ title: "Smartphone sales slip", section: "technology", importanceScore: 85 }),
+      s({
+        title: "Smartphone sales slip 4%",
+        section: "technology",
+        importanceScore: 85,
+      }),
       s({ title: "Nvidia ships new GPUs", section: "technology", importanceScore: 40 }),
       s({
         title: "OpenAI launches a model",
@@ -204,5 +209,43 @@ describe("Tech & AI (6.3)", () => {
     expect(out[0]!.title).toBe("OpenAI launches a model");
     // General-interest essays sink below every news story.
     expect(out.some((c) => isAiEssay(c))).toBe(false);
+  });
+});
+
+describe("production findings, 18 Dec (Phase 3 gate)", () => {
+  it("keeps routine notices out", () => {
+    for (const t of [
+      "Monetary Policy Committee dates for 2028",
+      "Underwriting auction for ₹33,000 crore Government Securities, December 18, 2026",
+      "Governor and Chancellor exchange CPI inflation letters, December 2026",
+      "SEC charges RTW with beneficial ownership reporting violations",
+    ])
+      expect(isRoutine(s({ title: t })), t).toBe(true);
+    expect(
+      isRoutine(s({ title: "SEC charges bank with $250 million accounting fraud" })),
+    ).toBe(false);
+  });
+
+  it("keeps substance-free technology stories out of Tech & AI", () => {
+    const out = techDesk(
+      [
+        s({
+          title: "Case for year-round giving through gift economies",
+          section: "technology",
+        }),
+        s({
+          title: "Pentagon ditches 'friendly fire' for 'incorrect targeting'",
+          section: "technology",
+        }),
+        s({
+          title: "AI model produced 52 citations, only two real",
+          section: "technology",
+        }),
+      ],
+      { now: NOW, used: new Set() },
+    );
+    expect(out.map((c) => c.title)).toEqual([
+      "AI model produced 52 citations, only two real",
+    ]);
   });
 });

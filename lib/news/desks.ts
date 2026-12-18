@@ -60,7 +60,10 @@ export function hasSubstance(c: WireCluster): boolean {
 }
 
 const ROUTINE =
-  /\b(auction results?|full auction|cut-?off (yield|price)|money market operations?|repo (operation|auction)|reverse repo|liquidity (operation|adjustment)|variable rate (repo|reverse repo)|t-?bills? auction|treasury bills? auction|letter from|speech by|remarks by|minutes of|weekly (bulletin|report)|press release no|notification|circular|directions? (under|to)|cease and desist|settled charges|penalty of)\b/i;
+  /\b(auction results?|full auction|underwriting auction|auction for .{0,40}government securities|cut-?off (yield|price)|money market operations?|repo (operation|auction)|reverse repo|liquidity (operation|adjustment)|variable rate (repo|reverse repo)|t-?bills? auction|treasury bills? auction|letters? from|exchange .{0,30}letters|speech by|remarks by|minutes of|weekly (bulletin|report)|press release no|notification|circular|directions? (under|to)|dates for \d{4}|meeting (dates|schedule|calendar)|calendar for \d{4}|cease and desist|settled charges|penalty of)\b/i;
+/** An enforcement action; routine unless it states a sum of $10 million or more. */
+const ENFORCEMENT =
+  /\b(charges?|charged|settles?|settlement|fined?|penalt(y|ies)|sanctions? .{0,20}(firm|adviser|broker)|bars?|suspends?)\b.{0,60}\b(violations?|fraud|misconduct|reporting|disclosure|adviser|broker)\b|\b(sec|finra|fca|cftc) (charges|fines|bars|settles)\b/i;
 const SMALL_PLACEMENT = /\bprivate placement\b/i;
 
 function statedUsdMillions(t: string): number | null {
@@ -79,6 +82,10 @@ function statedUsdMillions(t: string): number | null {
 export function isRoutine(c: WireCluster): boolean {
   const head = c.sourceTitle ?? c.title;
   if (ROUTINE.test(head)) return true;
+  if (ENFORCEMENT.test(head)) {
+    const usd = statedUsdMillions(text(c));
+    return usd === null || usd < 10;
+  }
   if (SMALL_PLACEMENT.test(head)) {
     const usd = statedUsdMillions(text(c));
     return usd === null || usd < 25;
@@ -248,7 +255,9 @@ export function techDesk(
       !opts.used.has(c.slug) &&
       Date.parse(c.eventTime) >= since &&
       !isRoutine(c) &&
-      (c.section === "technology" || techTier(c) <= 4),
+      // AI, chips, data centres and AI policy from any section; other
+      // technology only with a company, a figure or a policy in it.
+      (techTier(c) <= 4 || (c.section === "technology" && hasSubstance(c))),
   );
   const key = (c: WireCluster) => [
     isAiEssay(c) ? 1 : 0,

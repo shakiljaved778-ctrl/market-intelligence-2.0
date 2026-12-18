@@ -152,26 +152,31 @@ export function TechDesk({
         <div className="lg:col-span-5">
           <StoryCard cluster={lead!} variant="card" />
         </div>
-        <div className="lg:col-span-4">
-          <ul className="divide-hairline divide-y">
-            {rest.map((c) => (
-              <li key={c.slug}>
-                <StoryCard cluster={c} variant="compact" />
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="lg:col-span-3">
-          <Bars
-            id="m3-chips-h"
-            title="Chip and AI shares today"
-            set={chips}
-            href="/markets/screener"
-            hrefLabel="Screener"
-            footnote="Share price moves from stored quotes."
-            when={when}
-          />
-        </div>
+        {rest.length > 0 ? (
+          <div className="lg:col-span-4">
+            <ul className="divide-hairline divide-y">
+              {rest.map((c) => (
+                <li key={c.slug}>
+                  <StoryCard cluster={c} variant="compact" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {chips.items.length >= 3 ? (
+          <div className={rest.length > 0 ? "lg:col-span-3" : "lg:col-span-7"}>
+            <Bars
+              id="m3-chips-h"
+              title="Chip and AI shares today"
+              set={chips}
+              href="/markets/screener"
+              hrefLabel="Screener"
+              footnote="Share price moves from stored quotes."
+              when={when}
+              compact
+            />
+          </div>
+        ) : null}
       </div>
     </section>
   );

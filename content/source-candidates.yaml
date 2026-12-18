@@ -840,6 +840,23 @@ candidates:
   # AI and chip companies, and US / EU technology regulators, for the Tech & AI
   # block. Under assessment only — none is ingested until the owner approves it
   # after the probe and a reading of its terms.
+  # Probe run 50272617757 (2026-12-18):
+  #   openai-news       RSS works (fresh 17 Dec); terms page says nothing on feeds.
+  #   google-ai-blog,   RSS works (fresh 16–17 Dec); Google's terms cover its
+  #   deepmind-blog     services, not feed reuse — owner decision needed.
+  #   nvidia-newsroom   RSS works (14 Dec); site materials "personal,
+  #                     non-commercial" — headline and link only at most.
+  #   microsoft-ai-blog feed gone (HTTP 410); press releases non-commercial only.
+  #   intel-newsroom    feed 404; documents non-commercial only.
+  #   anthropic-news, qualcomm-news, commerce-bis-press, eu-digital-strategy:
+  #                     page loads, no feed.
+  #   amd-press         unreachable; tsmc-news, asml-news, micron-news HTTP 403
+  #                     (we do not work around a block).
+  #   ftc-press, nist-news  RSS works; US government works (public domain).
+  #   eu-presscorner    RSS works; Commission reuse policy allows reuse with
+  #                     attribution (legal page rate-limited the probe: re-read).
+  # Already ingested: 8-K filings of NVDA, AMD, AVGO, MU, INTC, QCOM through
+  # sec-edgar-8k (S&P 500). TSMC and ASML file no 8-K.
   - id: openai-news
     name: OpenAI — News (RSS)
     url: https://openai.com/news/rss.xml
@@ -896,7 +913,7 @@ candidates:
     name: US NIST — News (RSS)
     url: https://www.nist.gov/news-events/news/rss.xml
     region: US
-  - id: bis-press
+  - id: commerce-bis-press
     name: US Commerce BIS — Press releases (page, feed links)
     url: https://www.bis.gov/news-updates
     region: US
