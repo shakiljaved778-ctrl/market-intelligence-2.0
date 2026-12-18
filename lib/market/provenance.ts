@@ -25,6 +25,18 @@ export interface StampInput {
   exchangeTz?: string | null;
 }
 
+/**
+ * Display options for a stamp (front page enhancement E1, 2026-12-18, behind
+ * m3Brand): `provider: false` leaves the provider's name out of the printed
+ * line on the homepage ticker, index board, Markets now, movers and watchlist
+ * rail. Time, state and delay always stay; the stored provenance is unchanged,
+ * and the full stamp (with the provider) goes in the tooltip and for screen
+ * readers. Quote, data and article pages keep the full stamp.
+ */
+export interface StampOptions {
+  provider?: boolean;
+}
+
 const SOURCE_LABELS: Record<string, string> = {
   finnhub: "Finnhub",
   fmp: "FMP",
@@ -121,11 +133,15 @@ function qualifier(s: StampInput): string | null {
  *   "ECB reference rate · 12 Nov · daily fixing"
  * Returns null when there is nothing real to stamp.
  */
-export function stampText(s: StampInput, withYear = false): string | null {
+export function stampText(
+  s: StampInput,
+  withYear = false,
+  opts: StampOptions = {},
+): string | null {
   if (s.demo) return "Demo data — not market data";
   if (!s.source || !s.asOf) return null;
-  if (flag("m2Ws1")) return stampTextM2(s);
-  const parts = [sourceLabel(s.source)];
+  if (flag("m2Ws1")) return stampTextM2(s, opts);
+  const parts = opts.provider === false ? [] : [sourceLabel(s.source)];
   const when = formatAsOf(s.asOf, withYear);
   if (when) parts.push(when);
   const q = qualifier(s);
@@ -154,13 +170,14 @@ export function summaryStamp(rows: StampInput[]): string | null {
 }
 
 /** A short stamp for dense rails (the ticker): "Finnhub 12 Nov, 17:45 AST". */
-export function compactStamp(s: StampInput): string | null {
+export function compactStamp(s: StampInput, opts: StampOptions = {}): string | null {
   if (s.demo) return "Demo data";
   if (!s.source || !s.asOf) return null;
+  const when = formatAsOf(s.asOf);
+  if (opts.provider === false) return when;
   const label = sourceLabel(s.source)
     .replace(" reference rate", "")
     .replace(/ \(.*\)$/, "");
-  const when = formatAsOf(s.asOf);
   return when ? `${label} ${when}` : label;
 }
 
@@ -208,10 +225,10 @@ function isUsClose(d: Date): boolean {
  * "10 Dec 2026, 09:40 Doha" for a timestamped value; "8 Dec 2026" for a daily
  * observation. Provider first, cadence or delay last.
  */
-export function stampTextM2(s: StampInput): string | null {
+export function stampTextM2(s: StampInput, opts: StampOptions = {}): string | null {
   if (s.demo) return "Demo data — not market data";
   if (!s.source || !s.asOf) return null;
-  const parts = [sourceLabel(s.source)];
+  const parts = opts.provider === false ? [] : [sourceLabel(s.source)];
   if (/^\d{4}-\d{2}-\d{2}$/.test(s.asOf)) {
     const when = formatAsOf(s.asOf, true);
     if (when) parts.push(when);

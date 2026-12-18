@@ -6,6 +6,7 @@ import { compactStamp, stampText } from "@/lib/market/provenance";
 import { readTrends } from "@/lib/market/read";
 import { Sparkline } from "@/components/market/Sparkline";
 import { flag } from "@/lib/flags";
+import { rowItemOfStamp, rowStamp } from "@/lib/market/row-stamp";
 
 /**
  * Index board — the row of market cards across the top of every page (owner
@@ -21,11 +22,24 @@ import { flag } from "@/lib/flags";
  */
 export const BOARD_HEIGHT_CLASS = "h-[76px]";
 
-function Card({ card, trend }: { card: BoardCard; trend?: number[] }) {
+function Card({
+  card,
+  trend,
+  clean = false,
+  note,
+}: {
+  card: BoardCard;
+  trend?: number[];
+  /** m3Brand (E1): no provider name; only a date when this value is older. */
+  clean?: boolean;
+  note?: string;
+}) {
+  const full = stampText(card.stamp);
   const body = (
     <span
-      className="border-hairline bg-surface flex h-[60px] min-w-[150px] flex-col justify-center rounded-[10px] border px-3"
-      title={stampText(card.stamp) ?? undefined}
+      // m3Brand: relative keeps the screen-reader stamp inside the scrolling row.
+      className={`border-hairline bg-surface flex h-[60px] min-w-[150px] flex-col justify-center rounded-[10px] border px-3 ${clean ? "relative" : ""}`}
+      title={full ?? undefined}
     >
       <span className="flex items-baseline gap-1.5">
         <span className="text-ink text-[13px] font-semibold">{card.label}</span>
@@ -44,9 +58,16 @@ function Card({ card, trend }: { card: BoardCard; trend?: number[] }) {
           />
         ) : null}
       </span>
-      <span className="text-ink-3 truncate text-[10px]">
-        {compactStamp(card.stamp)}
-      </span>
+      {clean ? (
+        <span className="text-ink-3 truncate text-[10px]">
+          {note ?? ""}
+          {full ? <span className="sr-only">{full}</span> : null}
+        </span>
+      ) : (
+        <span className="text-ink-3 truncate text-[10px]">
+          {compactStamp(card.stamp)}
+        </span>
+      )}
     </span>
   );
   return card.href ? (
@@ -64,6 +85,12 @@ export async function IndexBoard() {
   // v3 Phase 6 B2 (homeV3): a 30-day line from stored daily closes, only
   // where at least two are stored (never a drawn-in placeholder).
   const trends = flag("homeV3") ? await readTrends(cards.map((c) => c.key)) : {};
+  // Front page enhancement E1 (m3Brand): one session line for the board,
+  // dates only on older values, sources one link away.
+  const clean = flag("m3Brand");
+  const line = clean
+    ? rowStamp(cards.map((c) => rowItemOfStamp(c.key, c.stamp)))
+    : null;
   return (
     <nav
       aria-label="Markets at a glance"
@@ -72,9 +99,26 @@ export async function IndexBoard() {
       <ul className="mx-auto flex h-full max-w-[1320px] snap-x items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
         {cards.map((card) => (
           <li key={card.key} className="shrink-0 snap-start">
-            <Card card={card} trend={trends[card.key]} />
+            <Card
+              card={card}
+              trend={trends[card.key]}
+              clean={clean}
+              note={line?.notes.get(card.key)}
+            />
           </li>
         ))}
+        {line?.row ? (
+          <li className="text-ink-3 shrink-0 text-[11px] whitespace-nowrap">
+            {line.row}
+            {" · "}
+            <Link
+              href="/data-sources"
+              className="hover:text-ink underline-offset-2 hover:underline"
+            >
+              Sources and delays
+            </Link>
+          </li>
+        ) : null}
         <li className="shrink-0 pr-2">
           <Link href="/markets" className="text-ink-3 hover:text-ink text-[12px]">
             All markets →

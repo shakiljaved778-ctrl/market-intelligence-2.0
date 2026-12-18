@@ -5,6 +5,7 @@ import { QAR_PER_USD, type DisplayCurrency } from "@/lib/currency/peg";
 import { buildMarketsNow, lastUpdated } from "@/lib/market/markets-now";
 import { readMarketsNowInputs } from "@/lib/market/markets-now-read";
 import { flag } from "@/lib/flags";
+import { cleanTabs } from "@/lib/market/clean-stamps";
 
 const DOHA_TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Qatar",
@@ -21,7 +22,7 @@ const DOHA_TIME = new Intl.DateTimeFormat("en-GB", {
 export async function MarketsNow({ currency }: { currency: DisplayCurrency }) {
   const now = Date.now();
   const trust = flag("trustV3");
-  const tabs = buildMarketsNow(
+  const built = buildMarketsNow(
     marketsNowTabs(),
     await readMarketsNowInputs(),
     currency,
@@ -30,6 +31,9 @@ export async function MarketsNow({ currency }: { currency: DisplayCurrency }) {
       trust,
     },
   );
+  // Front page enhancement E1 (m3Brand): no provider names on the rows.
+  const clean = flag("m3Brand");
+  const tabs = clean ? cleanTabs(built) : built;
   const updated = lastUpdated(tabs);
   return (
     <section aria-labelledby="markets-now-heading" className="mb-10">
@@ -45,6 +49,17 @@ export async function MarketsNow({ currency }: { currency: DisplayCurrency }) {
                 {DOHA_TIME.format(new Date(updated))}
               </time>{" "}
               Doha time ·{" "}
+            </>
+          ) : null}
+          {clean ? (
+            <>
+              <Link
+                href="/data-sources"
+                className="hover:text-ink underline-offset-2 hover:underline"
+              >
+                Sources and delays
+              </Link>
+              {" · "}
             </>
           ) : null}
           <Link href="/markets" className="text-brand">

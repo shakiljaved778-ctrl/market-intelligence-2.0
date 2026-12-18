@@ -31,6 +31,13 @@ export interface NowRow {
   change: string | null;
   changePct: number | null;
   stamp: string | null;
+  /**
+   * The stamp's fields (front page enhancement E1, m3Brand): lets the homepage
+   * print the time without the provider name while the tooltip keeps it.
+   */
+  stampInput?: StampInput | null;
+  /** m3Brand (E1): the full stamp, with the provider, for the tooltip. */
+  stampTitle?: string | null;
   /** ISO time or date the value refers to. */
   asOf: string | null;
   latency: Latency | null;
@@ -61,6 +68,8 @@ export interface NowTabData {
   label: string;
   sessions: NowSession[];
   rows: NowRow[];
+  /** m3Brand (E1): the tab's one session line, e.g. "Close, 17 Dec". */
+  sessionLine?: string | null;
 }
 
 export interface NowInputs {
@@ -93,6 +102,14 @@ function signed(text: string, v: number): string {
   if (v > 0) return `+${text}`;
   if (v < 0) return `−${text}`;
   return text;
+}
+
+/** The printed stamp and the fields it came from. */
+function stamped(
+  s: StampInput,
+  withYear = false,
+): { stamp: string | null; stampInput: StampInput } {
+  return { stamp: stampText(s, withYear), stampInput: s };
 }
 
 function empty(item: NowItem, gap: string): NowRow {
@@ -162,6 +179,7 @@ function quoteRow(
       : null,
     changePct: Number.isFinite(q.changePct) ? q.changePct : null,
     stamp: stampText(stamp),
+    stampInput: stamp,
     asOf: p.asOf,
     latency: p.status === "eod" ? "delayed" : latencyOf(p.asOf, p.delayMinutes, now),
     trend: inputs.trends[symbol] ?? [],
@@ -212,7 +230,7 @@ function seriesRow(
     value,
     change,
     changePct: prev && prev.value !== 0 ? (diff! / prev.value) * 100 : null,
-    stamp: stampText({
+    ...stamped({
       source: s.source,
       asOf: last.date,
       cadence: "daily",
@@ -238,7 +256,7 @@ function fxRow(item: NowItem, symbol: string, inputs: NowInputs): NowRow {
     value: num(r.value, 4),
     change: diff === null ? null : signed(num(Math.abs(diff), 4), diff),
     changePct: pct,
-    stamp: stampText({
+    ...stamped({
       source: r.source,
       asOf: r.asOf,
       cadence: r.cadence,
@@ -268,7 +286,7 @@ function pegRow(item: NowItem, code: string): NowRow {
     ...empty(item, ""),
     gap: null,
     value: num(perUsd, 4),
-    stamp: stampText(
+    ...stamped(
       {
         source: peg?.authority ?? "Qatar Central Bank peg",
         asOf: pegReviewedOn,
@@ -295,7 +313,7 @@ function gccRow(
     value: num(lvl.level, 2),
     change: signed(num(Math.abs(lvl.change), 2), lvl.change),
     changePct: lvl.changePct,
-    stamp: stampText(lvl.stamp),
+    ...stamped(lvl.stamp),
     asOf: lvl.stamp.asOf,
     latency: "delayed",
     demo: Boolean(lvl.stamp.demo),

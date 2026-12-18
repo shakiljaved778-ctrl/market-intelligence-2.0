@@ -52,6 +52,14 @@ import { excludedTermsIn, isExcluded } from "@/lib/curation/exclusions";
 import { classifyRegion, isGccRegion, type Region } from "@/lib/curation/region";
 import { getQuotes } from "@/lib/market/service";
 import {
+  isShouting,
+  sentenceCaseHeadline,
+  subheadline,
+  type Subheadline,
+  type SubheadMove,
+} from "@/lib/news/subheadline";
+import { instrumentBySymbol } from "@/content/instruments";
+import {
   classifySection,
   loadSections,
   sectionMeta,
@@ -101,6 +109,13 @@ export interface WireCluster extends SluggedCluster {
    * the AI short headline. A source's own headline and summary are not.
    */
   aiAssisted?: boolean;
+  /**
+   * Front page enhancement 4.3 (m3Brand): the line under the headline — the
+   * validated AI brief's first sentence, the source's summary, or a computed
+   * line from stored data (lib/news/subheadline.ts). Absent with the flag off;
+   * null when none qualifies (no filler).
+   */
+  subheadline?: Subheadline | null;
 }
 
 export interface ClusterMember {
@@ -603,6 +618,77 @@ function presented(l: LoadedCluster): LoadedCluster {
   return { ...l, cluster: { ...c, sourceTitle: source, title, dek, aiAssisted } };
 }
 
+/** A short company name for a computed line ("Apple Inc." → "Apple"). */
+function shortCompany(name: string): string {
+  return name
+    .replace(
+      /,?\s+(Inc\.?|Corp(oration)?\.?|Co\.?|Ltd\.?|plc|PLC|N\.V\.|S\.A\.|AG|SE|Holdings?|Group|Class [A-C])$/g,
+      "",
+    )
+    .replace(/,?\s+(Inc\.?|Corp(oration)?\.?|Ltd\.?|plc)$/g, "")
+    .trim();
+}
+
+/**
+ * Front page enhancement 4.3 (m3Brand): sub-headlines and the all-caps fix,
+ * computed once per wire. The stored move of a share the headline names is
+ * read only for stories with neither a usable brief sentence nor a summary.
+ * Never a vendor call (getQuotes reads stored quotes).
+ */
+async function withSubheadlines(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  const pending: { l: LoadedCluster; symbol: string }[] = [];
+  for (const l of list) {
+    const c = l.cluster;
+    const context = [
+      c.dek ?? "",
+      l.body?.md ?? "",
+      ...l.members.map((m) => m.dek ?? ""),
+    ].filter(Boolean);
+    if (isShouting(c.title))
+      c.title = sentenceCaseHeadline(c.title, context, c.tickers);
+    const sourceTexts = l.members.flatMap((m) => [m.headline, m.dek ?? ""]);
+    c.subheadline = subheadline({
+      title: c.title,
+      sourceTitle: c.sourceTitle ?? null,
+      briefMd: l.body?.md ?? null,
+      sourceTexts,
+      eventTime: c.eventTime,
+      dek: c.dek,
+    });
+    if (!c.subheadline) {
+      const named = confirmedTickers(c.sourceTitle ?? c.title, c.tickers);
+      if (named[0]) pending.push({ l, symbol: named[0] });
+    }
+  }
+  if (pending.length === 0) return list;
+  try {
+    const quotes = await getQuotes([...new Set(pending.map((p) => p.symbol))]);
+    for (const { l, symbol } of pending) {
+      const p = quotes.get(symbol.toUpperCase());
+      const inst = instrumentBySymbol(symbol);
+      if (!p?.value || !p.asOf || !inst || inst.assetClass !== "equity") continue;
+      const move: SubheadMove = {
+        name: shortCompany(inst.name),
+        symbol: inst.symbol,
+        changePct: p.value.changePct,
+        price: p.value.nativePrice ?? p.value.priceUsd,
+        currency: p.value.nativePrice != null ? p.value.nativeCurrency : "USD",
+        asOf: p.asOf,
+      };
+      const c = l.cluster;
+      c.subheadline = subheadline({ title: c.title, sourceTitle: c.sourceTitle, move });
+    }
+  } catch (err) {
+    console.error("[wire] sub-headline quotes unavailable:", err);
+  }
+  return list;
+}
+
+/** withSubheadlines only when m3Brand is on (the site is unchanged with it off). */
+async function withM3(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  return flag("m3Brand") ? withSubheadlines(list) : list;
+}
+
 /**
  * Load the whole ranked wire once per request (React `cache` dedupes the calls
  * from readWire / readCluster / readSectionSummaries in a single render).
@@ -645,8 +731,10 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
   }
 
   if (live.length === 0 && isDemoMode())
-    return withResolvedImages(
-      (await computeDemoWire()).filter(isAllowedStory).map(presented),
+    return withM3(
+      await withResolvedImages(
+        (await computeDemoWire()).filter(isAllowedStory).map(presented),
+      ),
     );
 
   const liveSlugs = new Set(live.map((l) => l.cluster.slug));
@@ -657,18 +745,20 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
   // Real news leads; the evergreen explainers + curated editorial fall to their
   // natural rank by importance. Stub stories (no brief, no real dek) are hidden
   // so readers never get a two-line "article".
-  return withTopicPhotos(
-    await withResolvedImages(
-      await withFillers(
-        [
-          ...live,
-          ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
-          ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
-        ]
-          .filter(isSubstantive)
-          .filter(isAllowedStory)
-          .sort(byImportance)
-          .map(presented),
+  return withM3(
+    await withTopicPhotos(
+      await withResolvedImages(
+        await withFillers(
+          [
+            ...live,
+            ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
+            ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
+          ]
+            .filter(isSubstantive)
+            .filter(isAllowedStory)
+            .sort(byImportance)
+            .map(presented),
+        ),
       ),
     ),
   );
