@@ -925,3 +925,22 @@ candidates:
     name: European Commission — Digital strategy news (page, feed links)
     url: https://digital-strategy.ec.europa.eu/en/news
     region: EU
+  # Front page enhancement 8.2 (2026-12-18): official Islamic finance bodies
+  # for the Sharia-compliant finance block. Under assessment only — nothing is
+  # ingested until the owner approves a source after the probe and its terms.
+  - id: ifsb-news
+    name: Islamic Financial Services Board — Press releases (page, feed links)
+    url: https://www.ifsb.org/press-releases/
+    region: GLOBAL
+  - id: aaoifi-news
+    name: AAOIFI — News (page, feed links)
+    url: https://aaoifi.com/news/?lang=en
+    region: GCC
+  - id: isdb-news
+    name: Islamic Development Bank — News (page, feed links)
+    url: https://www.isdb.org/news
+    region: GCC
+  - id: iifm-news
+    name: International Islamic Financial Market — News (page, feed links)
+    url: https://www.iifm.net/news/
+    region: GCC
