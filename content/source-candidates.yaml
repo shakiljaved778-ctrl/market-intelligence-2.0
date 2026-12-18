@@ -751,3 +751,209 @@ candidates:
     name: White House OMB — briefing room (page)
     url: https://www.whitehouse.gov/omb/
     region: US
+  # Probe 2026-12-17 (runs 50130567118 feeds, 50132452720 terms):
+  #   crunchbase-news       ADDED, ON — robots allow, RSS fresh; ToS allow
+  #                         excerpts for news reporting with attribution.
+  #   bbc-business          ADDED, ON, headline + link only — BBC allows sharing
+  #                         links on a website; no association with advertising.
+  #   cnbc-top-news/-finance, npr-business  ADDED, OFF — feeds work. Terms read
+  #                         in round 2 (run 50142486483): NBCUniversal grants a
+  #                         licence for personal use only; NPR allows its feeds
+  #                         only on personal sites or non-news 501(c)(3)
+  #                         nonprofits. Neither allows Mizaan's use.
+  #   techcrunch-venture    ADDED, OFF — Yahoo terms: feed content "without
+  #                         modification"; our headline rule shortens headlines.
+  #   guardian-business     NOT added — terms: "personal, non-commercial" only.
+  #   marketwatch-top       NOT added — terms page 401; mostly personal finance.
+  #   yahoo-finance-news, imf-news  feed URL 404.  nasdaq-ipos  unreachable.
+  #   globenewswire-*, businesswire-home  HTTP 403 to automated requests —
+  #                         skipped; we do not work around a block.
+  #   renaissance-ipo       no feed.  aljazeera-economy  only an all-news feed.
+  # Global business news (owner request, 2026-12-17): free feeds that report
+  # global IPOs, large deals and blue-chip company news, for the financial lead
+  # rule. Headline + dek (≤ 40 words) + link only, like every outlet (§10).
+  - id: bbc-business
+    name: BBC News — Business (RSS)
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+    region: GLOBAL
+  - id: guardian-business
+    name: The Guardian — Business (RSS)
+    url: https://www.theguardian.com/uk/business/rss
+    region: GLOBAL
+  - id: npr-business
+    name: NPR — Business (RSS)
+    url: https://feeds.npr.org/1006/rss.xml
+    region: US
+  - id: cnbc-top-news
+    name: CNBC — Top news (RSS)
+    url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+    region: US
+  - id: cnbc-finance
+    name: CNBC — Finance (RSS)
+    url: https://www.cnbc.com/id/10000664/device/rss/rss.html
+    region: US
+  - id: marketwatch-top
+    name: MarketWatch — Top stories (RSS)
+    url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+    region: US
+  - id: nasdaq-ipos
+    name: Nasdaq — IPO news (RSS)
+    url: https://www.nasdaq.com/feed/rssoutbound?category=IPOs
+    region: US
+  - id: globenewswire-ma
+    name: GlobeNewswire — Mergers and acquisitions (RSS)
+    url: https://www.globenewswire.com/RssFeed/subjectcode/27-Mergers%20and%20Acquisitions/feedTitle/GlobeNewswire%20-%20Mergers%20and%20Acquisitions
+    region: GLOBAL
+  - id: globenewswire-ipo
+    name: GlobeNewswire — Initial public offerings (RSS)
+    url: https://www.globenewswire.com/RssFeed/subjectcode/45-Initial%20Public%20Offerings/feedTitle/GlobeNewswire%20-%20Initial%20Public%20Offerings
+    region: GLOBAL
+  - id: businesswire-home
+    name: Business Wire — newsroom (feed links)
+    url: https://www.businesswire.com/newsroom
+    region: GLOBAL
+  - id: crunchbase-news
+    name: Crunchbase News (RSS)
+    url: https://news.crunchbase.com/feed/
+    region: GLOBAL
+  - id: techcrunch-venture
+    name: TechCrunch — Venture (RSS)
+    url: https://techcrunch.com/category/venture/feed/
+    region: GLOBAL
+  - id: renaissance-ipo
+    name: Renaissance Capital — IPO news (feed links)
+    url: https://www.renaissancecapital.com/IPO-Center/News
+    region: US
+  - id: imf-news
+    name: IMF — News (RSS)
+    url: https://www.imf.org/en/News/rss?language=eng
+    region: GLOBAL
+  - id: aljazeera-economy
+    name: Al Jazeera — Economy (page, feed links)
+    url: https://www.aljazeera.com/economy/
+    region: GLOBAL
+  - id: yahoo-finance-news
+    name: Yahoo Finance — News (RSS)
+    url: https://finance.yahoo.com/news/rssindex
+    region: US
+  # Front page enhancement 6.3 (2026-12-18): official newsrooms of the leading
+  # AI and chip companies, and US / EU technology regulators, for the Tech & AI
+  # block. Under assessment only — none is ingested until the owner approves it
+  # after the probe and a reading of its terms.
+  # Probe run 50272617757 (2026-12-18):
+  #   openai-news       RSS works (fresh 17 Dec); terms page says nothing on feeds.
+  #   google-ai-blog,   RSS works (fresh 16–17 Dec); Google's terms cover its
+  #   deepmind-blog     services, not feed reuse — owner decision needed.
+  #   nvidia-newsroom   RSS works (14 Dec); site materials "personal,
+  #                     non-commercial" — headline and link only at most.
+  #   microsoft-ai-blog feed gone (HTTP 410); press releases non-commercial only.
+  #   intel-newsroom    feed 404; documents non-commercial only.
+  #   anthropic-news, qualcomm-news, commerce-bis-press, eu-digital-strategy:
+  #                     page loads, no feed.
+  #   amd-press         unreachable; tsmc-news, asml-news, micron-news HTTP 403
+  #                     (we do not work around a block).
+  #   ftc-press, nist-news  RSS works; US government works (public domain).
+  #                     ftc-press ADDED 2026-12-18 (owner: "either FTC or NIST").
+  #   eu-presscorner    RSS works; Commission reuse policy allows reuse with
+  #                     attribution (legal page rate-limited the probe: re-read).
+  # Already ingested: 8-K filings of NVDA, AMD, AVGO, MU, INTC, QCOM through
+  # sec-edgar-8k (S&P 500). TSMC and ASML file no 8-K.
+  - id: openai-news
+    name: OpenAI — News (RSS)
+    url: https://openai.com/news/rss.xml
+    region: US
+  - id: anthropic-news
+    name: Anthropic — Newsroom (page, feed links)
+    url: https://www.anthropic.com/news
+    region: US
+  - id: google-ai-blog
+    name: Google — AI blog (RSS)
+    url: https://blog.google/technology/ai/rss/
+    region: US
+  - id: deepmind-blog
+    name: Google DeepMind — Blog (RSS)
+    url: https://deepmind.google/blog/rss.xml
+    region: GLOBAL
+  - id: microsoft-ai-blog
+    name: Microsoft — AI blog (RSS)
+    url: https://blogs.microsoft.com/ai/feed/
+    region: US
+  - id: nvidia-newsroom
+    name: NVIDIA — Newsroom press releases (RSS)
+    url: https://nvidianews.nvidia.com/releases.xml
+    region: US
+  - id: amd-press
+    name: AMD — Press releases (page, feed links)
+    url: https://www.amd.com/en/newsroom.html
+    region: US
+  - id: intel-newsroom
+    name: Intel — Newsroom (RSS)
+    url: https://newsroom.intel.com/feed/
+    region: US
+  - id: tsmc-news
+    name: TSMC — Latest news (page, feed links)
+    url: https://pr.tsmc.com/english/latest-news
+    region: GLOBAL
+  - id: asml-news
+    name: ASML — Press releases (page, feed links)
+    url: https://www.asml.com/en/news/press-releases
+    region: GLOBAL
+  - id: micron-news
+    name: Micron — Investor news (page, feed links)
+    url: https://investors.micron.com/news-releases
+    region: US
+  - id: qualcomm-news
+    name: Qualcomm — Press releases (page, feed links)
+    url: https://www.qualcomm.com/news/releases
+    region: US
+  - id: ftc-press
+    name: US FTC — Press releases (RSS)
+    url: https://www.ftc.gov/feeds/press-release.xml
+    region: US
+  - id: nist-news
+    name: US NIST — News (RSS)
+    url: https://www.nist.gov/news-events/news/rss.xml
+    region: US
+  - id: commerce-bis-press
+    name: US Commerce BIS — Press releases (page, feed links)
+    url: https://www.bis.gov/news-updates
+    region: US
+  - id: eu-presscorner
+    name: European Commission — Press corner (RSS)
+    url: https://ec.europa.eu/commission/presscorner/api/rss?language=en
+    region: EU
+  - id: eu-digital-strategy
+    name: European Commission — Digital strategy news (page, feed links)
+    url: https://digital-strategy.ec.europa.eu/en/news
+    region: EU
+  # Front page enhancement 8.2 (2026-12-18): official Islamic finance bodies
+  # for the Sharia-compliant finance block. Under assessment only — nothing is
+  # ingested until the owner approves a source after the probe and its terms.
+  # Probe run 50315078150 (2026-12-18): ifsb-news HTTP 403 (not worked
+  # around); aaoifi-news page loads and advertises a WordPress feed
+  # (aaoifi-feed below); isdb-news links an "RSS feeds" page (feeds to pick);
+  # iifm-news HTTP 404 (page moved).
+  - id: ifsb-news
+    name: Islamic Financial Services Board — Press releases (page, feed links)
+    url: https://www.ifsb.org/press-releases/
+    region: GLOBAL
+  - id: aaoifi-news
+    name: AAOIFI — News (page, feed links)
+    url: https://aaoifi.com/news/?lang=en
+    region: GCC
+  - id: isdb-news
+    name: Islamic Development Bank — News (page, feed links)
+    url: https://www.isdb.org/news
+    region: GCC
+  - id: iifm-news
+    name: International Islamic Financial Market — News (page, feed links)
+    url: https://www.iifm.net/news/
+    region: GCC
+  - id: aaoifi-feed
+    name: AAOIFI — News feed (RSS)
+    url: https://aaoifi.com/feed/?lang=en
+    region: GCC
+  - id: isdb-rss-index
+    name: Islamic Development Bank — RSS feeds page (feed links)
+    url: https://www.isdb.org/rss-feeds
+    region: GCC

@@ -1,3 +1,4 @@
+import { edgeLensLabel } from "@/lib/news/labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -45,8 +46,12 @@ export default async function AnalysisIndex() {
               className="border-hairline bg-surface rounded-[10px] border p-5"
             >
               <p className="t-micro text-ink-3">
-                {a.lens === "gulf" ? "Gulf impact" : "Global lens"} ·{" "}
-                {relativeTime(a.createdAt)}
+                {flag("m2Ws1")
+                  ? edgeLensLabel(a)
+                  : a.lens === "gulf"
+                    ? "Gulf impact"
+                    : "Global lens"}{" "}
+                · {relativeTime(a.createdAt)}
               </p>
               <Link
                 href={`/analysis/${a.slug}`}

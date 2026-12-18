@@ -16,6 +16,12 @@ import { relativeTime } from "@/lib/format/relative-time";
 import { formatMoney } from "@/lib/format/currency";
 import type { Quote } from "@/lib/providers/types";
 import { ArticleBody } from "@/components/news/ArticleBody";
+import { AskMizaan } from "@/components/ask/AskMizaan";
+import { AdSlot } from "@/components/monetise/AdSlot";
+import { validatedMd } from "@/lib/news/ai-validator";
+import { relatedStories } from "@/lib/news/related";
+import { materiality } from "@/lib/news/materiality";
+import { storyTier, supportedOnly, tier2Body, type Tier } from "@/lib/news/tiers";
 import { KeyTakeaways } from "@/components/news/KeyTakeaways";
 import { flag } from "@/lib/flags";
 import { AnalysisPanel } from "@/components/news/AnalysisPanel";
@@ -70,7 +76,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const description = (cluster.dek ?? cluster.title).slice(0, 150);
   const section = sectionMeta(cluster.section).label;
   // v3 Phase 7A (seoV3): the share card adds a stored market move + mini chart.
-  const image = ogImage(cluster.title, section, await storyKeyNumber(cluster));
+  const image = ogImage(
+    cluster.title,
+    section,
+    await storyKeyNumber(cluster),
+    // Mizaan 2.0 (§7.4): the share card carries the section colour.
+    flag("m2Ws4") ? sectionMeta(cluster.section).hue : undefined,
+  );
   const url = canonical(`/news/${slug}`);
   return {
     title: cluster.title,
@@ -97,7 +109,21 @@ export default async function ClusterPage({ params }: Params) {
     if (next) permanentRedirect(`/news/${next}`);
     notFound();
   }
-  const { cluster, members, body, gallery } = detail;
+  const { cluster, members, body: storedBody, gallery } = detail;
+  // Mizaan 2.0 (#12, #13): the AI text is shown through the post-generation
+  // validator — weekdays from data, no unattributed voices. Stored text is
+  // unchanged.
+  let body =
+    storedBody && flag("m2Ws1")
+      ? {
+          ...storedBody,
+          md: validatedMd(cluster.slug, {
+            md: storedBody.md,
+            sourceTexts: members.flatMap((m) => [m.headline, m.dek ?? ""]),
+            eventTime: cluster.eventTime,
+          }),
+        }
+      : storedBody;
   const storyEntities = flag("contentV3")
     ? extractEntities({
         headline: cluster.sourceTitle ?? cluster.title,
@@ -144,7 +170,40 @@ export default async function ClusterPage({ params }: Params) {
       }),
     )
   ).filter((x): x is { symbol: string; priced: PricedQuote } => x !== null);
-  const more = sectionWire.filter((c) => c.slug !== cluster.slug).slice(0, 4);
+  // Mizaan 2.0 (#23): related = same entity > same ticker > same sector, then
+  // recency, from the whole wire; otherwise the section's latest stories.
+  // Mizaan 2.0 Workstream 2 (5.7, 5.9): claim support and story tiers. A
+  // Tier 3 wire line shows no AI text; a Tier 2 brief keeps the lead and the
+  // sourced details only. The stored article is unchanged.
+  let tier: Tier | null = null;
+  if (flag("m2Ws2") && body) {
+    const moves = new Map(instruments.map((i) => [i.symbol, i.priced.value.changePct]));
+    tier = storyTier(
+      cluster.sourceCount,
+      materiality(cluster, { now: Date.now(), moves }).score,
+    );
+    if (tier === 3) body = null;
+    else {
+      const data = instruments.flatMap((i) => {
+        const q = i.priced.value;
+        const pct = Math.abs(q.changePct);
+        return [q.priceUsd.toFixed(2), pct.toFixed(1), pct.toFixed(2)];
+      });
+      const support = [
+        ...members.flatMap((m) => [m.headline, m.dek ?? ""]),
+        data.join(" "),
+      ];
+      const checked = supportedOnly(body.md, support);
+      if (checked.removed.length > 0)
+        console.warn(
+          `[claims] ${cluster.slug}: removed ${checked.removed.length} unsupported sentence(s)`,
+        );
+      body = { ...body, md: tier === 2 ? tier2Body(checked.md) : checked.md };
+    }
+  }
+  const more = flag("m2Ws1")
+    ? relatedStories(cluster, await readWire())
+    : sectionWire.filter((c) => c.slug !== cluster.slug).slice(0, 4);
 
   // Published / updated (global repositioning §5.3): when later reports
   // joined the story, show its first publication time and how long ago it was
@@ -234,7 +293,9 @@ export default async function ClusterPage({ params }: Params) {
       />
       {/* Cover hero. */}
       <figure className="mb-6">
-        <div className="border-line bg-surface aspect-[16/6] w-full overflow-hidden rounded-[14px] border">
+        <div
+          className={`border-line bg-surface w-full overflow-hidden rounded-[14px] border ${flag("m2Ws4") ? "aspect-[16/9] lg:max-w-[880px]" : "aspect-[16/6]"}`}
+        >
           <CoverArt
             section={cluster.section}
             seed={cluster.slug}
@@ -244,10 +305,22 @@ export default async function ClusterPage({ params }: Params) {
             }}
             priority
             sizes={COVER_SIZES.hero}
+            alt={
+              flag("m2Ws4")
+                ? cluster.imageAlt
+                : flag("m2Ws1")
+                  ? `Illustrative photo for: ${cluster.title}${cluster.imageCredit ? ` (${cluster.imageCredit})` : ""}`
+                  : undefined
+            }
             className="h-full w-full"
           />
         </div>
-        {cluster.imageCredit ? (
+        {flag("m2Ws4") && cluster.imageKind === "chart" ? (
+          <figcaption className="text-text-low mt-1.5 text-[11px]">
+            Chart: Mizaan, from stored daily closes. The dot marks this story&rsquo;s
+            date.
+          </figcaption>
+        ) : cluster.imageCredit ? (
           <figcaption className="text-text-low mt-1.5 text-[11px]">
             Photo:{" "}
             <a
@@ -272,7 +345,7 @@ export default async function ClusterPage({ params }: Params) {
       </Link>
 
       {/* Bold sans story headlines (owner decision, 2026-11-27). */}
-      <h1 className="text-ink mt-1 max-w-[24ch] font-sans text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+      <h1 className="story-title text-ink mt-1 max-w-[24ch] font-sans text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
         {cluster.title}
       </h1>
 
@@ -438,7 +511,10 @@ export default async function ClusterPage({ params }: Params) {
         </div>
       ) : null}
 
-      <MarketReaction rows={reactions} />
+      <MarketReaction
+        rows={reactions}
+        headline={cluster.sourceTitle ?? cluster.title}
+      />
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section className="lg:col-span-8">
@@ -468,6 +544,14 @@ export default async function ClusterPage({ params }: Params) {
           ) : null}
 
           {panel ? <AnalysisPanel {...panel} /> : null}
+          {/* Mizaan 2.0 (§10.5): article ad slot (placeholders in staging only). */}
+          <AdSlot id="article-mid" />
+          {/* Mizaan 2.0 (§8.4): Ask Mizaan, UI only — cited Mizaan stories, no model. */}
+          {flag("m2Ask") ? (
+            <div className="mb-8">
+              <AskMizaan slug={cluster.slug} ticker={cluster.tickers[0]} />
+            </div>
+          ) : null}
           {storyVideos.length > 0 ? (
             <section aria-labelledby="story-watch" className="mb-8">
               <h2 id="story-watch" className="t-micro text-ink-3 mb-3">
@@ -617,7 +701,9 @@ export default async function ClusterPage({ params }: Params) {
             {more.length > 0 ? (
               <div>
                 <h2 className="t-micro text-ink-3 mb-2.5">
-                  More in {sectionMeta(cluster.section).label}
+                  {flag("m2Ws1")
+                    ? "Related stories"
+                    : `More in ${sectionMeta(cluster.section).label}`}
                 </h2>
                 <ul className="border-hairline divide-hairline divide-y border-t border-b">
                   {more.map((c) => (

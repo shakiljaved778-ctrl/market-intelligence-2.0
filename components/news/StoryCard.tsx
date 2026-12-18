@@ -14,6 +14,7 @@ import { SignalScore } from "@/components/ui/SignalScore";
 import { InstrumentChip } from "@/components/ui/InstrumentChip";
 import { flag } from "@/lib/flags";
 import { importanceSummary } from "@/lib/news/score-text";
+import { leadPhotoUrl } from "@/lib/news/topic-photo";
 
 /**
  * v3 L9 (`trustV3`): who made what the card shows. "AI-assisted" only when an
@@ -63,6 +64,13 @@ export function StoryCard({
 }) {
   const Heading = headingAs;
   const trust = flag("trustV3");
+  // Front page enhancement 4.3 (m3Brand): the headline size table and the
+  // sub-headline (same family as the headline, 8–10px below it).
+  const m3 = flag("m3Brand");
+  const sub = m3 ? (cluster.subheadline?.text ?? null) : null;
+  const desks = flag("m3Desks");
+  // Mizaan 2.0 (§7.2, §7.3): alt text on every cover; 4:3 cards, 1:1 thumbnails.
+  const m2img = flag("m2Ws4");
   const explanation =
     trust && cluster.importance
       ? importanceSummary(cluster.importance, cluster.sourceCount)
@@ -87,12 +95,15 @@ export function StoryCard({
         href={`/news/${cluster.slug}`}
         className="group hover:bg-surface-2 -mx-2 flex gap-3.5 rounded-[6px] px-2 py-3.5 transition-colors"
       >
-        <div className="border-hairline bg-surface h-16 w-24 shrink-0 overflow-hidden rounded-[6px] border">
+        <div
+          className={`border-hairline bg-surface h-16 shrink-0 overflow-hidden rounded-[6px] border ${m2img ? "w-16" : "w-24"}`}
+        >
           <CoverArt
             section={cluster.section}
             seed={cluster.slug}
             imageUrl={cluster.imageUrl}
             label={false}
+            alt={m2img ? cluster.imageAlt : undefined}
             sizes={COVER_SIZES.thumb}
             className="h-full w-full"
           />
@@ -106,10 +117,22 @@ export function StoryCard({
               explanation={explanation}
             />
           </div>
-          <h3 className="text-ink mt-1.5 line-clamp-2 font-sans text-[15px] leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline">
+          <h3
+            className={`story-title text-ink mt-1.5 line-clamp-2 font-sans leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline ${m3 ? "text-[17px]" : "text-[15px]"}`}
+          >
             {cluster.title}
           </h3>
           {byline}
+          {/* Mizaan 2.0 §9.5: a time and source count on every card. */}
+          {flag("m2Ws6") ? (
+            <p className="mt-1 flex items-center gap-2 text-[11px]">
+              {sources}
+              <span aria-hidden className="text-ink-4">
+                ·
+              </span>
+              {time}
+            </p>
+          ) : null}
         </div>
       </Link>
     );
@@ -121,17 +144,32 @@ export function StoryCard({
       href={`/news/${cluster.slug}`}
       className="card group hover:bg-surface-2 flex flex-col overflow-hidden transition-colors"
     >
-      <div className="card-cover border-hairline bg-surface aspect-[16/9] w-full shrink-0 overflow-hidden border-b">
+      <div
+        className={`card-cover border-hairline bg-surface w-full shrink-0 overflow-hidden border-b ${m2img && !isLead ? "aspect-[4/3]" : "aspect-[16/9]"}`}
+      >
         <CoverArt
           section={cluster.section}
           seed={cluster.slug}
-          imageUrl={cluster.imageUrl}
+          imageUrl={
+            // Front page enhancement 6.5 (m3Desks): the lead photo ≥ 1600px wide.
+            desks && isLead ? leadPhotoUrl(cluster.imageUrl) : cluster.imageUrl
+          }
+          alt={m2img ? cluster.imageAlt : undefined}
           label={!cluster.imageUrl}
           feature={{ place: placeOf(cluster.region) }}
           priority={priority}
           className="h-full w-full transition duration-500 group-hover:scale-[1.02]"
         />
       </div>
+      {desks &&
+      cluster.imageUrl &&
+      cluster.imageCredit &&
+      cluster.imageKind !== "chart" ? (
+        // A visible photo credit (the photographer, via Pexels).
+        <p className="text-ink-3 px-5 pt-2 text-[10px]">
+          Photo: {cluster.imageCredit.credit}
+        </p>
+      ) : null}
       <div className={`flex flex-1 flex-col ${isLead ? "p-6" : "p-5"}`}>
         <div className="mb-3 flex items-center gap-2 text-[12px]">
           <SectionTag section={cluster.section} region={cluster.region} />
@@ -142,16 +180,31 @@ export function StoryCard({
           {time}
         </div>
         <Heading
-          className={`text-ink font-sans font-bold tracking-tight underline-offset-2 group-hover:underline ${
-            isLead
-              ? "text-2xl leading-tight sm:text-3xl"
-              : "line-clamp-3 text-[18px] leading-snug"
+          className={`story-title text-ink font-sans font-bold tracking-tight underline-offset-2 group-hover:underline ${
+            m3
+              ? isLead
+                ? "text-[32px] leading-[1.1] font-extrabold sm:text-[42px]"
+                : "line-clamp-3 text-[21px] leading-snug"
+              : isLead
+                ? "text-2xl leading-tight sm:text-3xl"
+                : "line-clamp-3 text-[18px] leading-snug"
           }`}
         >
           {cluster.title}
         </Heading>
+        {m3 && sub ? (
+          <p
+            className={`text-ink-2 mt-2.5 font-sans font-medium ${
+              isLead
+                ? "text-[18px] leading-snug sm:text-[20px]"
+                : "line-clamp-2 text-[15px] leading-snug sm:text-[16px]"
+            }`}
+          >
+            {sub}
+          </p>
+        ) : null}
         {byline}
-        {cluster.dek ? (
+        {!m3 && cluster.dek ? (
           <p
             className={`text-ink-2 mt-2 text-[14px] leading-relaxed ${
               isLead ? "" : "line-clamp-2"

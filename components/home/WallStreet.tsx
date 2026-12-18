@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChangePill } from "@/components/market/ChangePill";
 import { PriceStamp } from "@/components/market/Provenance";
+import { stampText } from "@/lib/market/provenance";
+import { rowItemOfStamp, rowStamp } from "@/lib/market/row-stamp";
 import { storyAgeLabel } from "@/lib/curation/freshness";
 import type { MarketRow } from "@/lib/market/read";
 import type { WireCluster } from "@/lib/news/read";
@@ -69,6 +71,12 @@ export function WallStreetMovers({
   stories: Map<string, WireCluster>;
 }) {
   if (rows.length === 0) return null;
+  // Front page enhancement E1 (m3Brand): no provider names; one session line
+  // for the block, a date only on a row from another day.
+  const clean = flag("m3Brand");
+  const line = clean
+    ? rowStamp(rows.map((r) => rowItemOfStamp(r.symbol, r.priced)))
+    : null;
   return (
     <section aria-labelledby="ws-movers-heading" className="mb-10">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -79,6 +87,9 @@ export function WallStreetMovers({
           Markets <span aria-hidden>→</span>
         </Link>
       </div>
+      {line?.row ? (
+        <p className="text-ink-3 -mt-1 mb-2 text-[11px]">{line.row}</p>
+      ) : null}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => {
           const story = stories.get(r.symbol);
@@ -91,7 +102,17 @@ export function WallStreetMovers({
                 </Link>
                 <ChangePill pct={r.changePct} className="shrink-0 text-[12px]" />
               </div>
-              <PriceStamp stamp={r.priced} className="mt-0.5 block" />
+              {clean ? (
+                <span
+                  className="text-ink-3 mt-0.5 block text-[11px]"
+                  title={stampText(r.priced) ?? undefined}
+                >
+                  {line?.notes.get(r.symbol) ?? ""}
+                  <span className="sr-only">{stampText(r.priced) ?? ""}</span>
+                </span>
+              ) : (
+                <PriceStamp stamp={r.priced} className="mt-0.5 block" />
+              )}
               {story ? (
                 <Link
                   href={`/news/${story.slug}`}
@@ -104,7 +125,15 @@ export function WallStreetMovers({
           );
         })}
       </ul>
-      {flag("trustV3") ? (
+      {clean ? (
+        <p className="text-ink-4 mt-3 text-[11px]">
+          Largest moves among the S&amp;P 500 shares Mizaan tracks, from stored quotes.{" "}
+          <Link href="/data-sources" className="hover:text-ink underline">
+            Sources and delays
+          </Link>
+          . Not investment advice.
+        </p>
+      ) : flag("trustV3") ? (
         <p className="text-ink-4 mt-3 text-[11px]">{moversRule(TRACKED_LARGE_CAPS)}</p>
       ) : (
         <p className="text-ink-4 mt-3 text-[11px]">

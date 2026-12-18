@@ -206,6 +206,38 @@ Story headlines are bold sans (Inter, `font-sans font-bold`) — owner decision,
   must meet the rule; `lib/news/headline-site.test.ts` fails the build if a
   served headline does not.
 
+## Financial lead rule (owner decision, 2026-12-17 — applies to the homepage)
+
+- **The homepage opens with the most impactful GLOBAL financial news.** The
+  lead and the first Top stories cards (up to 3) go to, in order: a global IPO
+  (a major raise, a major exchange such as NYSE/Nasdaq/LSE/HKEX, a blue chip,
+  or a listing covered by more than one source; never a blank-cheque SPAC), a
+  large deal (M&A, PE buyout, VC round above the ranking engine's size
+  thresholds, or a bank / financial-institution merger of at least $0.5bn, with
+  a blue chip, or reported by several sources), blue-chip results, other
+  blue-chip company news. Central-bank decisions and big market moves fill only places those
+  leave empty. The rest of the page keeps its existing order.
+- **Global means not India-centric and not Gulf-centric** (region pool
+  `intl`, no Indian market markers); Gulf stories keep their prominent places
+  further down. Opinion and ceremonial items never lead.
+- **Fresh:** the last 24 hours; the window widens to 48 h only when fewer than
+  two stories qualify. One story per company. Nothing qualifies → the page is
+  unchanged.
+- Deterministic, no model: `lib/ranking/financial-lead.ts`, settings in
+  `config/financial-lead.json`, switch `financialLead` in `content/flags.ts`
+  (set to `false` to roll back). An editor's pick still keeps the lead slot.
+- **No routine regulator notices in Top stories** (owner decision, 2026-12-17):
+  a story whose only sources are RBI notices or SEC press releases/statements
+  (`rbi-press`, `sec-press`, `sec-statements`; list in `content/top-stories.ts`)
+  never fills the Top stories block, the lead included. It stays on the wire,
+  in its section and on its page; SEC EDGAR company filings are not affected,
+  and a notice another source also reports still counts.
+- **No central-bank speeches in Top stories** (owner decision, 2026-12-17):
+  everything from the Fed and Bank of England speech feeds, and any item from a
+  central-bank feed whose headline marks it as a speech, interview, transcript,
+  remarks or testimony (`isCentralBankSpeech`, `content/top-stories.ts`), stays
+  out of Top stories. Rate decisions and other central-bank news stay eligible.
+
 ## Curation engine tuning (§9) — recorded per the Phase 4 gate
 
 **Embeddings.** Default is `HashEmbedder` (deterministic, offline, 384-dim) so the
@@ -275,6 +307,17 @@ on-brand SVG cover (offline, no vendor call on render). Section covers/tags use 
 **muted section tint** for the motif only — it avoids gain-green / loss-red and
 never touches chrome or data, so §12 holds.
 
+**Topic photos (owner request, 2026-12-15).** The 7.1 resolver ranks *generic*
+photos on finance stories outside the Gulf last (`kind: "stock"`). Such a story gets a
+photo of the subject its headline names (oil → refinery/tanker, the dollar →
+banknotes, the Fed → Washington, Japan → Tokyo…), by deterministic keyword rules
+in `lib/news/topic-photo.ts` (first match wins: subjects, then places, then
+generic "stocks" → Wall Street). The cluster job fills one Pexels pool per topic
+(`filler:topic-<id>` in `photo_sets`, weekly, ≤ 10 pools a run); pages only read
+the pools. Charts and Gulf place photos keep priority; with no topic the story keeps its
+stored photo (`kind: "stock"`, owner request 2026-12-16), and the drawn cover
+shows only when no photo is stored.
+
 ## Build discipline (§14)
 
 Work **phase by phase**. At each gate: stop, report what was built, show acceptance
@@ -341,3 +384,86 @@ goes to the owner.
 - **Workflow:** branch `feat/global-repositioning`; no merge to `main` and no
   deploy without the owner's approval.
 - **Tagline:** options in `content/brand.ts`; none shown until the owner picks.
+
+## Front page enhancement (Dec 2026)
+
+Owner brief of 2026-12-18 ("MASTER PROMPT: Mizaan Intelligence, front page and
+content enhancement"). **Every section above stays in force**; this section only
+adds rules and records four narrow exceptions the owner approved in that brief.
+Any other conflict with the rules above goes to the owner. Work ships behind
+six switches, default off (`lib/flags.ts`, `content/flags.ts`): `m3Brand`,
+`m3Charts`, `m3Desks`, `m3Video`, `m3Funds`, `m3Sharia`. With all six off the
+site is unchanged. New homepage blocks go on the live `m2Ws6` path of
+`components/home/HomeV2.tsx`; `frontPageV2` stays off and untouched.
+
+**Approved exceptions (owner, 2026-12-18):**
+- **E1, provider names.** On the homepage ticker, index board, Markets now,
+  movers and watchlist rail the source name no longer has to sit beside each
+  price. **Time and delay still do**: one line per row ("Close, 17 Dec") and
+  the item's own date when it is older than the rest (`lib/market/row-stamp.ts`).
+  The full source stays in the tooltip and for screen readers, each block links
+  "Sources and delays" (`/data-sources`), and quote, data and article pages keep
+  their full stamps. Done with a display option (`{ provider: false }`) on
+  `stampText` / `compactStamp` / `quoteStamp`; stored provenance is unchanged.
+  CoinGecko's linked credit is in the footer and on `/markets/crypto`.
+- **E2, type sizes.** The wordmark (mark 28/34px, MIZAAN 22/27px bold,
+  Intelligence 12/14px semibold in `--ink-2`, phone/desktop) and the headline
+  table (lead 32→42px 800, card 21px 700, compact 17px 700, section titles
+  26–28px Newsreader) are approved. No new font family and no new colour.
+- **E3, Tech & AI.** It may take a full homepage block instead of one row. Its
+  section classification does not change.
+- **E4, new free data.** The CFTC weekly Commitments of Traders report and four
+  more FRED volatility series (`VXVCLS`, `VXNCLS`, `OVXCLS`, `GVZCLS`) may be
+  added. Nothing paid.
+
+**Decided at the Phase 0 gate (owner, 2026-12-18):**
+- The US-listed country funds **QAT, KSA and UAE** may be shown as Qatar, Saudi
+  Arabia and UAE market readings, named by country and never as QSE, TASI or
+  ADX. A licensed Gulf index feed still needs the owner's approval with cost.
+- The index funds (SPY, QQQ, ONEQ, DIA, IWM) and the ETF lists may be added to
+  the nightly price-history job (never to the stock universe, so a fund is
+  never a "mover"), with a once-daily fund price run after the US close.
+
+**Sub-headlines (4.3).** The line under a headline is 12–24 words, adds a
+number, cause or consequence, never repeats the headline, and comes from the
+first of: the validated AI brief's first sentence; the source's own summary
+without its dateline; a computed line from stored data (the move of a share the
+headline names, with its date); nothing — never filler
+(`lib/news/subheadline.ts`). No new AI calls and no prompt changes; PR Newswire
+stays headline and link only. A headline published in full capitals is shown in
+sentence case.
+
+**Homepage desks (Phase 3, `m3Desks` / `m3Video`).** Page order per the brief
+(6.1); a story appears once on the page. Editor's Picks: four stories not in
+Top stories, one each from macro, deals and IPOs, the Gulf and technology,
+by the materiality score; pins in `content/editors-picks.yaml` always expire
+(not `featured.yaml`, which takes the lead); the Top stories exclusions
+(notice-only regulators, central-bank speeches) apply. Routine notices
+(auctions, money-market operations, meeting dates, letters, enforcement
+actions under $10 million, private placements under $25 million) stay out of
+Trending, Wall Street and Picks (`lib/news/desks.ts`). A mover links to a
+story only when the story names the company. With `m3Desks` on, a generic
+stored photo on a finance or tech story outside the Gulf gives way to the drawn
+cover, and a photo is never repeated (owner brief 2026-12-18: "no image is
+better than a wrong image"; this replaces the 2026-12-16 "keep the stored
+photo" choice while the switch is on). Video places: real title, channel,
+date and thumbnail, last 14 days, one per channel; none → no place.
+
+**Funds and Sharia (Phases 4–5, `m3Funds` / `m3Sharia`).** Fund prices and
+returns come only from stored daily closes (price return, dividends excluded),
+priced once a day by the EOD history job; funds never join the stock universe.
+Fees and assets appear only from a reviewed facts file with the issuer's link
+and an "as of" date. The CFTC Commitments of Traders report is read by
+`lib/providers/cftc.ts` (weekly, KV); its date is shown as the CFTC states it,
+never with an assumed weekday. Sharia funds are labelled "Described as
+Sharia-compliant by its issuer", with only facts read on the issuer's page
+(`content/sharia-funds.ts`, linked and dated); the block always carries
+"Information only. Not a fatwa, a certification or investment advice."
+Sharia lens notes (`content/sharia-lens.ts`) are hand-written and stay
+`published: false` until the owner and a qualified adviser approve them;
+company screening (`content/shariah-standard.ts`) stays off
+(`docs/m3/SHARIA-ADVISER-REVIEW.md`).
+
+**Always:** never an invented number, quote, video, fund or date; a homepage
+block with no data disappears (never "coming soon"); information only, no buy,
+sell or hold language.

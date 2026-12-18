@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import { GCC_PEGS } from "@/content/gcc-pegs";
 import { QAR_PER_USD, pegReviewedOn } from "@/lib/currency/peg";
 import type { MacroSeries } from "@/lib/economy/read";
@@ -139,6 +140,10 @@ export const GCC_VENUES: {
   { name: "Muscat Stock Exchange", country: "Oman", session: null, page: null },
 ];
 
-export const GULF_FEED_GAP =
-  "Needs a licensed exchange data feed, which Mizaan does not have yet";
-export const NO_FREE_SOURCE = "No free source Mizaan can display";
+// Mizaan 2.0 (#10, N5): reader-facing wording with NEXT_PUBLIC_FLAG_M2_WS1.
+export const GULF_FEED_GAP = flag("m2Ws1")
+  ? "GCC index data coming soon"
+  : "Needs a licensed exchange data feed, which Mizaan does not have yet";
+export const NO_FREE_SOURCE = flag("m2Ws1")
+  ? "Coming soon"
+  : "No free source Mizaan can display";

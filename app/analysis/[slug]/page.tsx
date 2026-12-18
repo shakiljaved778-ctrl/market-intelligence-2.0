@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -99,6 +100,7 @@ export default async function OriginalPage({ params }: Params) {
             section="markets"
             seed={o.slug}
             imageUrl={o.coverUrl}
+            alt={flag("m2Ws4") ? `Illustration: ${o.title}` : undefined}
             feature={{ place: "Global markets" }}
             className="h-full w-full"
           />

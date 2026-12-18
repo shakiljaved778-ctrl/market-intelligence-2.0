@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import Link from "next/link";
 import { CoverArt } from "@/components/news/CoverArt";
 import { relativeTime } from "@/lib/format/relative-time";
@@ -31,6 +32,7 @@ export function OriginalCard({
           section="markets"
           seed={original.slug}
           imageUrl={original.coverUrl}
+          alt={flag("m2Ws4") ? `Illustration: ${original.title}` : undefined}
           label={false}
           feature={{ place: "Global markets" }}
           priority={priority}

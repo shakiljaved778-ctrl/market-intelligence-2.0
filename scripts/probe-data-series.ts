@@ -9,6 +9,8 @@ import { seriesInGroup } from "@/lib/economy/series";
 import { fredSeries } from "@/lib/providers/fred";
 import { worldBankSeries } from "@/lib/providers/worldbank";
 import { dbSeriesObservations } from "@/lib/db/queries/market";
+import { M3_VOL_SERIES } from "@/lib/economy/series";
+import { fetchCot } from "@/lib/providers/cftc";
 
 /** Keyless check of a FRED id through its public CSV (probe only, read-only). */
 async function fredCsv(id: string): Promise<{ date: string; value: number }[]> {
@@ -63,6 +65,28 @@ async function main(): Promise<void> {
   }
   if (!process.env.FRED_API_KEY)
     console.log("note: FRED_API_KEY not set, FRED rows read NONE");
+
+  // Front page enhancement 7.2 (E4): the four volatility series (keyless
+  // CSV) and the CFTC Commitments of Traders markets.
+  console.log("\n== FRED volatility series (front page enhancement) ==");
+  for (const cfg of M3_VOL_SERIES) {
+    const obs = await fredCsv(cfg.code);
+    const last = obs.at(-1);
+    console.log(
+      `${obs.length > 0 ? "OK  " : "NONE"} ${cfg.code.padEnd(8)} n=${obs.length} last=${last ? `${last.date} ${last.value}` : "-"}`,
+    );
+  }
+  console.log("\n== CFTC Commitments of Traders ==");
+  try {
+    const rows = await fetchCot();
+    for (const r of rows)
+      console.log(
+        `${r.label.padEnd(22)} ${r.reportDate} net=${r.net} change=${r.netChange} oi=${r.openInterest} (${r.market})`,
+      );
+    console.log(`${rows.length} of 5 markets returned`);
+  } catch (err) {
+    console.log(`CFTC fetch failed: ${String(err)}`);
+  }
 }
 
 main().then(

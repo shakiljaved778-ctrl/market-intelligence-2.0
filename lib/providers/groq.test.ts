@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  __setGroqLiveModels,
   __setGroqPacing,
   BRIEF_MIN_WORDS,
   BRIEF_TARGET_WORDS,
@@ -29,6 +30,8 @@ describe("generateBrief", () => {
 
   beforeEach(() => {
     __setGroqPacing(0);
+    // These tests mock the chat call only; the live model list is not asked for.
+    __setGroqLiveModels(null);
     process.env.GROQ_API_KEY = "test-key";
     process.env.GROQ_MODEL = "test-model";
   });
@@ -99,6 +102,8 @@ describe("generateBrief figure check", () => {
     });
   beforeEach(() => {
     __setGroqPacing(0);
+    // These tests mock the chat call only; the live model list is not asked for.
+    __setGroqLiveModels(null);
     process.env.GROQ_API_KEY = "test-key";
     process.env.GROQ_MODEL = "test-model";
   });

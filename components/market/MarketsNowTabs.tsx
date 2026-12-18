@@ -32,7 +32,15 @@ function Row({ r }: { r: NowRow }) {
           ) : null}
         </span>
         {r.stamp ? (
-          <span className="text-ink-3 mt-0.5 block text-[11px]">{r.stamp}</span>
+          <span
+            className="text-ink-3 mt-0.5 block text-[11px]"
+            title={r.stampTitle ?? undefined}
+          >
+            {r.stamp}
+          </span>
+        ) : null}
+        {!r.stamp && r.stampTitle ? (
+          <span className="sr-only">{r.stampTitle}</span>
         ) : null}
         {r.gap ? (
           <span className="text-ink-4 mt-0.5 block text-[11px]">{r.gap}</span>
@@ -121,11 +129,24 @@ export function MarketsNowTabs({ tabs }: { tabs: NowTabData[] }) {
               ))}
             </ul>
           ) : null}
-          <ul className="px-4">
-            {t.rows.map((r) => (
-              <Row key={r.key} r={r} />
-            ))}
-          </ul>
+          {t.sessionLine ? (
+            <p className="text-ink-3 border-hairline border-b px-4 py-1.5 text-[11px]">
+              {t.sessionLine}
+            </p>
+          ) : null}
+          {t.rows.length > 0 ? (
+            <ul className="px-4">
+              {t.rows.map((r) => (
+                <Row key={r.key} r={r} />
+              ))}
+            </ul>
+          ) : (
+            // Mizaan 2.0: every row on the tab was hidden for want of a
+            // current value (readerRow); say so instead of a blank panel.
+            <p className="text-ink-3 px-4 py-3 text-[13px]">
+              No current prices on this tab.
+            </p>
+          )}
         </div>
       ))}
     </div>

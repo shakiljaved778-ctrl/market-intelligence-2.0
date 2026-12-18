@@ -1,4 +1,6 @@
 import { INSTRUMENTS } from "@/content/instruments";
+import { flag } from "@/lib/flags";
+import { gccProvider, validLevel } from "@/lib/providers/gcc";
 import { fredSeries } from "@/lib/providers/fred";
 import { referenceRates } from "@/lib/providers/frankfurter";
 import { worldBankSeries } from "@/lib/providers/worldbank";
@@ -18,6 +20,7 @@ import { candleDateSpans } from "@/lib/db/queries/candles";
 import {
   BACKFILL_SYMBOLS,
   TRACKED_SYMBOLS,
+  equityHistorySymbols,
   historySymbols,
   quotesForRun,
 } from "./tracked";
@@ -53,11 +56,27 @@ export const HISTORY_DEPTH_DAYS = 4 * 365;
  * is stale, or when its history does not reach back HISTORY_DEPTH_DAYS (a
  * recent listing such as ANT is then simply re-fetched whole — one small call).
  */
+/**
+ * Mizaan 2.0 (§6.5, NEXT_PUBLIC_FLAG_M2_WS3): a symbol whose five-year fetch
+ * was tried rests this long before it is tried in full again. Without it the
+ * same twelve symbols that no free provider serves in full (seen 10 Dec 2026:
+ * LLY, AVGO, ORCL… none stored) took every full slot every night, and the 30
+ * tracked equities after them were never fetched at all.
+ */
+export const HISTORY_FULL_RETRY_DAYS = 7;
+/** Mizaan 2.0 (§8.1): SEC company facts fetched per EOD run, and how long they stay current. */
+export const SEC_FACTS_PER_RUN = 8;
+export const SEC_FRESH_DAYS = 30;
+const SEC_CURSOR_KEY = "sec:facts:cursor:v1";
+export const historyTriedKey = (sym: string) => `history:full-tried:${sym}`;
+
 export function planHistoryRefresh(
   symbols: readonly string[],
   spans: ReadonlyMap<string, { first: string; last: string }>,
   now: Date = new Date(),
   fullPerRun: number = FULL_HISTORY_PER_RUN,
+  /** Symbols whose full fetch was tried within HISTORY_FULL_RETRY_DAYS. */
+  triedFull: ReadonlySet<string> = new Set(),
 ): { full: string[]; recent: string[] } {
   const full: string[] = [];
   const recent: string[] = [];
@@ -71,7 +90,10 @@ export function planHistoryRefresh(
     const current = Number.isFinite(lastMs) && lastMs >= freshSince;
     const deep = Number.isFinite(firstMs) && firstMs <= deepUntil;
     if (current && deep) recent.push(sym);
-    else if (full.length < fullPerRun) full.push(sym);
+    else if (triedFull.has(sym)) {
+      // Resting after a full try: keep what it has current, wait otherwise.
+      if (current) recent.push(sym);
+    } else if (full.length < fullPerRun) full.push(sym);
   }
   return { full, recent };
 }
@@ -217,6 +239,15 @@ export async function macroTask(): Promise<JobSummary> {
   } catch (err) {
     console.error("[macro] latest-upload refresh failed:", err);
   }
+  // Front page enhancement 7.2 (E4): the CFTC's weekly futures positions,
+  // at most once a day (the report is weekly; the last good copy stays).
+  let cot = 0;
+  try {
+    const { refreshCot } = await import("@/lib/providers/cftc");
+    cot = await refreshCot();
+  } catch (err) {
+    console.error("[macro] CFTC positions refresh failed:", err);
+  }
   // Earnings and IPO calendars (flagged page; fetched regardless so the page
   // has data the moment the flag is switched on).
   try {
@@ -233,6 +264,7 @@ export async function macroTask(): Promise<JobSummary> {
       videosStored: videos.stored,
       videosPerChannel: videos.perChannel,
       latestUploads,
+      cotStored: cot,
     },
   };
 }
@@ -393,10 +425,28 @@ export async function eodTask(): Promise<JobSummary> {
   let historyPlan = { full: 0, recent: 0 };
   try {
     const symbols = historySymbols();
-    const plan = planHistoryRefresh(symbols, await candleDateSpans(symbols));
+    const rotate = flag("m2Ws3");
+    const tried = new Set<string>();
+    if (rotate)
+      for (const sym of symbols)
+        if (await cacheGet<string>(historyTriedKey(sym.toUpperCase())))
+          tried.add(sym.toUpperCase());
+    const plan = planHistoryRefresh(
+      symbols,
+      await candleDateSpans(symbols),
+      new Date(),
+      FULL_HISTORY_PER_RUN,
+      tried,
+    );
     historyPlan = { full: plan.full.length, recent: plan.recent.length };
     for (const symbol of plan.full) {
       if ((await refreshCandles(symbol, "5Y")).length > 0) backfilled += 1;
+      if (rotate)
+        await cachePut(
+          historyTriedKey(symbol.toUpperCase()),
+          HISTORY_FULL_RETRY_DAYS * 86_400,
+          new Date().toISOString(),
+        );
     }
     for (const symbol of plan.recent) {
       if ((await refreshCandles(symbol, "1M")).length > 0) backfilled += 1;
@@ -406,6 +456,75 @@ export async function eodTask(): Promise<JobSummary> {
     );
   } catch (err) {
     console.error("[eod] price history refresh failed:", err);
+  }
+  // Mizaan 2.0 (§6.4): Gulf index levels from a licensed feed, when one is
+  // configured (lib/providers/gcc.ts; "none" today, so nothing is fetched).
+  if (flag("m2Ws3")) {
+    const gcc = gccProvider();
+    if (gcc.id !== "none") {
+      try {
+        const levels = (
+          await gcc.indices(["DSM", "TASI", "ADI", "DFMGI", "BKP"])
+        ).filter(validLevel);
+        for (const l of levels)
+          await cachePut(`market:index:${l.symbol}`, 3 * 86_400, {
+            level: l.level,
+            change: l.change,
+            changePct: l.changePct,
+            asOf: l.asOf,
+            source: gcc.id,
+          });
+        console.log(`[eod] gcc indices: ${levels.length} from ${gcc.id}`);
+      } catch (err) {
+        console.error("[eod] gcc indices failed:", err);
+      }
+    }
+  }
+  // Mizaan 2.0 (§8.1): five years of SEC-filed annual figures, a few
+  // companies a night in turn (lib/providers/sec-xbrl.ts; free, no key).
+  let secStored = 0;
+  if (flag("m2Ws5")) {
+    try {
+      const { refreshSecFacts, readSecFacts } = await import(
+        "@/lib/providers/sec-xbrl"
+      );
+      // Companies only: funds file no company facts with the SEC.
+      const symbols = equityHistorySymbols();
+      const start = (await cacheGet<number>(SEC_CURSOR_KEY)) ?? 0;
+      let tried = 0;
+      let k = 0;
+      for (; k < symbols.length && tried < SEC_FACTS_PER_RUN; k += 1) {
+        const sym = symbols[(start + k) % symbols.length]!;
+        const have = await readSecFacts(sym);
+        if (
+          have &&
+          Date.now() - Date.parse(have.fetchedAt) < SEC_FRESH_DAYS * 86_400_000
+        )
+          continue;
+        tried += 1;
+        if (await refreshSecFacts(sym)) secStored += 1;
+        // The SEC asks for at most 10 requests a second.
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      await cachePut(
+        SEC_CURSOR_KEY,
+        30 * 86_400,
+        (start + k) % Math.max(1, symbols.length),
+      );
+      console.log(`[eod] sec facts: ${tried} tried, ${secStored} stored`);
+    } catch (err) {
+      console.error("[eod] sec facts failed:", err);
+    }
+  }
+  // Mizaan 2.0 (§8.5): official release dates (BLS, BEA, Fed, ECB).
+  if (flag("m2Ws5")) {
+    try {
+      const { refreshReleases } = await import("@/lib/providers/release-calendar");
+      const r = await refreshReleases();
+      console.log(`[eod] releases: ${r.releases.length} stored`, r.counts);
+    } catch (err) {
+      console.error("[eod] releases failed:", err);
+    }
   }
   // Refresh fundamentals for the core symbols (§6): low-frequency (daily) and
   // FMP-only, so it stays well within FMP's ~250/day free budget. Cached +
@@ -875,6 +994,41 @@ export async function clusterTask(): Promise<JobSummary> {
         }
       }
 
+      // Topic pools (owner request, 2026-12-15; lib/news/topic-photo.ts): one
+      // pool per subject a headline can name (oil, the dollar, Tokyo…), read by
+      // pages for international finance stories. Same store and weekly refresh
+      // as the filler pools; at most TOPIC_POOLS_PER_RUN filled per run so the
+      // first fill is spread over a few runs of the Pexels free quota.
+      const { TOPIC_POOL_SIZE, TOPIC_POOLS_PER_RUN, topicPoolQueries } = await import(
+        "@/lib/news/topic-photo"
+      );
+      const topicQueries = topicPoolQueries();
+      const topicPools = Object.keys(topicQueries);
+      const freshTopics = await freshPhotoSetKeys(
+        topicPools.map(fillerKey),
+        TTL.fillerPool,
+      );
+      let topicFills = 0;
+      for (const pool of topicPools) {
+        if (topicFills >= TOPIC_POOLS_PER_RUN) break;
+        if (freshTopics.has(fillerKey(pool))) continue;
+        topicFills += 1;
+        const photos: { url: string; credit: string; creditUrl: string }[] = [];
+        const seen = new Set<string>();
+        for (const q of topicQueries[pool] ?? []) {
+          if (photos.length >= TOPIC_POOL_SIZE) break;
+          for (const p of await searchPexelsPhotos(q, pool, seen, 15)) {
+            if (photos.length >= TOPIC_POOL_SIZE) break;
+            seen.add(p.url);
+            photos.push({ url: p.url, credit: p.credit, creditUrl: p.creditUrl });
+          }
+        }
+        if (photos.length > 0) {
+          await persistPhotoSet(fillerKey(pool), photos);
+          console.log(`[cluster] topic pool ${pool}: ${photos.length} photos`);
+        }
+      }
+
       const { eurekaArticles, eurekaCoverKey, eurekaCoverQueries } = await import(
         "@/lib/content/authored"
       );
@@ -1115,6 +1269,17 @@ export async function clusterTask(): Promise<JobSummary> {
       console.log(`[cluster] analysis: ${await analysisTask()}`);
     } catch (err) {
       console.error("[cluster] analysis failed:", err);
+    }
+  }
+  // Front page v2 (Phase 2, flag frontPageBriefs): Mizaan Briefs for the Lead
+  // Stack and "5 Things to Know". Additive and self-contained
+  // (lib/jobs/frontpage.ts); a failure never stops the job.
+  if (flag("frontPageBriefs")) {
+    try {
+      const { frontPageTask } = await import("@/lib/jobs/frontpage");
+      console.log(`[cluster] front page: ${await frontPageTask()}`);
+    } catch (err) {
+      console.error("[cluster] front page failed:", err);
     }
   }
 

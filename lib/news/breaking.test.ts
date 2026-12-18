@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakingItem, statedUsdBillions } from "./breaking";
+import { breakingItem, breakingStoryM2, statedUsdBillions } from "./breaking";
 import type { WireCluster } from "./read";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
@@ -117,5 +117,55 @@ describe("breaking banner", () => {
     expect(statedUsdBillions("raises $1.2bn")).toBe(1.2);
     expect(statedUsdBillions("USD 3 billion sukuk")).toBe(3);
     expect(statedUsdBillions("QR 5 billion bond")).toBeNull();
+  });
+
+  it("Mizaan 2.0: holds a move that contradicts a recent story, and names its source (#2)", () => {
+    const wire = [c({ title: "Oil Prices Decline for 5th Consecutive Day" })];
+    const moves = [
+      {
+        label: "Brent crude",
+        changePct: 6.48,
+        asOf: "2026-11-29",
+        href: "/markets",
+        maxAgeHours: 96,
+        source: "FRED (EIA)",
+      },
+    ];
+    expect(breakingItem(wire, { now: NOW, moves })?.kind).toBe("oil");
+    expect(breakingItem(wire, { now: NOW, moves })?.source).toBe("FRED (EIA)");
+    expect(
+      breakingItem(wire, { now: NOW, moves, holdContradictions: true }),
+    ).toBeNull();
+    // A story in the same direction does not hold it.
+    const agree = [c({ title: "Oil prices jump on supply cut" })];
+    expect(
+      breakingItem(agree, { now: NOW, moves, holdContradictions: true })?.kind,
+    ).toBe("oil");
+  });
+
+  it("Mizaan 2.0 (5.2): Breaking needs materiality, 2+ sources and a confirming move", () => {
+    const story = c({
+      title: "Nvidia shares jump after record quarter",
+      tickers: ["NVDA"],
+      sourceCount: 3,
+      slug: "nvda",
+    });
+    const at = new Date(NOW - 30 * 60_000).toISOString();
+    const moves = new Map([["NVDA", { changePct: 6, asOf: at }]]);
+    const score = () => 80;
+    expect(breakingStoryM2([story], { now: NOW, moves, score })?.href).toBe(
+      "/news/nvda",
+    );
+    // One source only: not breaking.
+    expect(
+      breakingStoryM2([{ ...story, sourceCount: 1 }], { now: NOW, moves, score }),
+    ).toBeNull();
+    // Below the materiality gate.
+    expect(breakingStoryM2([story], { now: NOW, moves, score: () => 70 })).toBeNull();
+    // The move goes against the headline.
+    const down = new Map([["NVDA", { changePct: -6, asOf: at }]]);
+    expect(breakingStoryM2([story], { now: NOW, moves: down, score })).toBeNull();
+    // No linked move at all.
+    expect(breakingStoryM2([story], { now: NOW, moves: new Map(), score })).toBeNull();
   });
 });

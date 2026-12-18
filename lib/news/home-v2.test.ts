@@ -189,3 +189,162 @@ describe("homepage region switcher (v3 Phase 6 B2)", () => {
     expect(b.regions.map((r) => r.rail.id)).toEqual(a.regions.map((r) => r.rail.id));
   });
 });
+
+describe("Top stories fill (m2 5.2, owner decision 10 Dec 2026)", () => {
+  const wire = [
+    ...Array.from({ length: 6 }, () => s({})),
+    s({ section: "economy" }),
+    s({ section: "sports" }),
+    s({ section: "science" }),
+  ];
+
+  it("fills the block with the next-highest financial stories when none pass the gate", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_M2_WS2", "1");
+    try {
+      const h = buildHomeV2(wire, { now: NOW });
+      expect(h.lead).not.toBeNull();
+      expect(h.top).toHaveLength(TOP_COUNT);
+      // Single-source stories with no move score far below the gate: all fill.
+      for (const c of h.top) {
+        expect(h.topFill.has(c.slug)).toBe(true);
+        expect(["sports", "science"]).not.toContain(c.section);
+        expect(c.slug).not.toBe(h.lead!.slug);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("marks nothing as fill with the flag off", () => {
+    expect(buildHomeV2(wire, { now: NOW }).topFill.size).toBe(0);
+  });
+});
+
+describe("financial lead rule on the homepage (owner, 2026-12-17)", () => {
+  const routine = [
+    ...Array.from({ length: 5 }, (_, i) =>
+      s({
+        title: `Money Market Operations as on December ${10 + i}`,
+        importanceScore: 9,
+      }),
+    ),
+    ...Array.from({ length: 3 }, () => s({ region: "QA", importanceScore: 9 })),
+  ];
+  const ipo = s({
+    title: "Anthropic prices IPO on Nasdaq in record AI listing",
+    sourceCount: 4,
+    importanceScore: 0.1,
+  });
+  const deal = s({
+    title: "JPMorgan agrees to buy fintech lender for $2.4 billion",
+    importanceScore: 0.1,
+  });
+  const gulfIpo = s({
+    title: "Saudi Aramco unit prices $3 billion IPO on Tadawul",
+    region: "SA",
+    importanceScore: 0.1,
+  });
+
+  it("opens the page with the global IPO and deal, labelled, then the usual mix", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_FINANCIAL_LEAD", "1");
+    try {
+      const h = buildHomeV2([...routine, ipo, deal, gulfIpo], { now: NOW });
+      expect(h.lead?.slug).toBe(ipo.slug);
+      expect(h.leadLabel).toBe("Global · IPO");
+      expect(h.top[0]?.slug).toBe(deal.slug);
+      expect(h.leadLabels.get(deal.slug)).toBe("Global · Deal");
+      // The Gulf IPO is never a lead pick; it stays in the regular mix.
+      expect(h.leadLabels.has(gulfIpo.slug)).toBe(false);
+      expect(h.top).toHaveLength(TOP_COUNT);
+      // Lead stories are not repeated in the Wall Street block.
+      expect(h.wallStreet.map((p) => p.cluster.slug)).not.toContain(ipo.slug);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("leaves the page unchanged with the switch off", () => {
+    const h = buildHomeV2([...routine, ipo, deal, gulfIpo], { now: NOW });
+    expect(h.leadLabels.size).toBe(0);
+  });
+});
+
+describe("RBI and SEC notices stay out of Top stories (owner, 2026-12-17)", () => {
+  const notice = (title: string, sourceIds: string[], importanceScore = 50) =>
+    s({ title, sourceIds, importanceScore, sourceCount: sourceIds.length });
+  const rbi = notice("RBI directs Valsad Sahakari Bank Ltd. to extend period", [
+    "rbi-press",
+  ]);
+  const sec = notice("SEC charges adviser with misleading investors", ["sec-press"]);
+  const secStatement = notice("Statement on the 2027 PCAOB budget", ["sec-statements"]);
+  const boeTranscript = notice(
+    "Transcript of the Governor's pooled broadcast interview given on 17 December",
+    ["boe-news"],
+  );
+  const covered = notice(
+    "SEC approves new market-structure rule",
+    ["sec-press", "conversation-us-business"],
+    40,
+  );
+  const ordinary = Array.from({ length: 8 }, () => s({ importanceScore: 0.01 }));
+
+  it("never uses a notice-only story as the lead or a Top stories card", async () => {
+    const { vi } = await import("vitest");
+    for (const env of [{}, { NEXT_PUBLIC_FLAG_M2_WS2: "1" }]) {
+      for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+      try {
+        const h = buildHomeV2(
+          [rbi, sec, secStatement, boeTranscript, covered, ...ordinary],
+          {
+            now: NOW,
+          },
+        );
+        const shown = [h.lead, ...h.top].map((c) => c?.slug);
+        for (const n of [rbi, sec, secStatement, boeTranscript])
+          expect(shown).not.toContain(n.slug);
+        // A notice that another source also reports is real news: it may lead.
+        expect(shown).toContain(covered.slug);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  });
+});
+
+describe("routine notices on the homepage (owner, 2026-12-18)", () => {
+  const routine = [
+    s({
+      title: "Fed takes action against former Heritage State Bank employee",
+      importanceScore: 9,
+    }),
+    s({
+      title: "SEC publishes updated US capital markets statistics",
+      importanceScore: 9,
+    }),
+    s({
+      title: "Treasury Bills auction results announced",
+      region: "QA",
+      importanceScore: 9,
+    }),
+  ];
+  const news = [
+    ...Array.from({ length: 8 }, () => s({})),
+    ...Array.from({ length: 4 }, () => s({ region: "QA" })),
+    s({ region: "AE" }),
+  ];
+  const home = buildHomeV2([...routine, ...news], { now: NOW });
+  const ids = new Set(routine.map((c) => c.slug));
+
+  it("keeps them out of Top stories, the lead and the GCC and Global desks", () => {
+    const shown = [
+      home.lead,
+      ...home.top,
+      ...home.regions.flatMap((r) => [...r.stories, ...(r.fill ?? [])]),
+      ...home.sectors.flatMap((r) => r.stories),
+    ].filter(Boolean) as WireCluster[];
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.some((c) => ids.has(c.slug))).toBe(false);
+  });
+});

@@ -434,16 +434,22 @@ export const analyses = pgTable(
   ],
 );
 
-export const jobRuns = pgTable("job_runs", {
-  id: serial("id").primaryKey(),
-  job: text("job").notNull(),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
-  finishedAt: timestamp("finished_at", { withTimezone: true }),
-  itemsIn: integer("items_in"),
-  itemsOut: integer("items_out"),
-  outcome: text("outcome", { enum: ["ok", "partial", "error"] }),
-  error: text("error"),
-});
+export const jobRuns = pgTable(
+  "job_runs",
+  {
+    id: serial("id").primaryKey(),
+    job: text("job").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    itemsIn: integer("items_in"),
+    itemsOut: integer("items_out"),
+    outcome: text("outcome", { enum: ["ok", "partial", "error"] }),
+    error: text("error"),
+  },
+  // Mizaan 2.0 WS8: the last run of one job is an index lookup (the feed
+  // freshness monitor reads it per job). Additive index.
+  (t) => [index("job_runs_job_id_idx").on(t.job, t.id)],
+);
 
 /*
  * V2 seam (§16): a `briefs` table will slot in after ranking, persisting
@@ -514,4 +520,79 @@ export const corrections = pgTable(
     storySlug: text("story_slug"),
   },
   (t) => [index("corrections_issued_idx").on(t.issuedAt)],
+);
+
+/**
+ * Mizaan 2.0 §10.1 (`m2Accounts`): reader accounts. An account is an email
+ * address and nothing more; there is no password. `plan` changes only through
+ * payments (WS7 part 3) or an operator. Additive table.
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    /** Lower-case. */
+    email: text("email").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    plan: text("plan").notNull().default("free"),
+    /** Newsletter ids the reader chose (content/account.ts NEWSLETTERS). */
+    newsletters: jsonb("newsletters").$type<string[]>().notNull().default([]),
+    /**
+     * WS7 part 3 (`m2Payments`): when a paid plan ends. Null = no end date (a
+     * Stripe subscription, ended by its webhook, or an operator grant). A
+     * MyFatoorah payment buys one month, so it sets this. After it, the
+     * account is read as Free.
+     */
+    planUntil: timestamp("plan_until", { withTimezone: true }),
+    /** Who set the plan: "stripe", "myfatoorah" or "operator". */
+    planSource: text("plan_source"),
+    /** The provider's reference (Stripe subscription id, MyFatoorah payment id). */
+    billingRef: text("billing_ref"),
+  },
+  (t) => [uniqueIndex("users_email_uq").on(t.email)],
+);
+
+/**
+ * §10.2: saved watchlists. One row per symbol; `list` names the list (a free
+ * account has one, "Watchlist"). Additive table.
+ */
+export const watchlistItems = pgTable(
+  "watchlist_items",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    list: text("list").notNull().default("Watchlist"),
+    symbol: text("symbol").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.list, t.symbol] })],
+);
+
+/**
+ * §10.2: email alerts. kind "price" = a daily move of at least `thresholdPct`
+ * in `target` (a symbol); "news" = a new story naming `target` (an entity
+ * slug); "filing" = a new SEC filing story tagged `target` (a symbol).
+ * `lastKey` is what last fired, so nothing is sent twice. Additive table.
+ */
+export const alerts = pgTable(
+  "alerts",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    kind: text("kind", { enum: ["price", "news", "filing"] }).notNull(),
+    target: text("target").notNull(),
+    thresholdPct: real("threshold_pct"),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastFiredAt: timestamp("last_fired_at", { withTimezone: true }),
+    lastKey: text("last_key"),
+  },
+  (t) => [
+    index("alerts_user_idx").on(t.userId),
+    index("alerts_active_idx").on(t.active),
+  ],
 );

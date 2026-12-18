@@ -11,6 +11,7 @@ import { sessionFor, type SessionState } from "@/lib/format/session";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import type { DisplayCurrency } from "@/lib/currency/peg";
 import { formatMoney } from "@/lib/format/currency";
+import { MarketStrip } from "@/components/market/MarketStrip";
 
 /**
  * Market tape — a smooth CSS marquee of the instruments Mizaan holds a REAL
@@ -79,7 +80,11 @@ async function tapeItems(currency: DisplayCurrency): Promise<TapeItem[]> {
       stamp: { source: r.source, asOf: r.asOf, cadence: r.cadence, demo: r.demo },
     });
   }
-  for (const r of fx.filter((f) => f.cadence !== "pegged")) {
+  // Mizaan 2.0 (#17, 6.7): the strip also shows USD/QAR at its official peg.
+  const m2 = flag("m2Ws1");
+  for (const r of fx.filter(
+    (f) => f.cadence !== "pegged" || (m2 && f.symbol === "USDQAR"),
+  )) {
     items.push({
       key: r.symbol,
       name: r.name.replace(/ /g, ""),
@@ -151,6 +156,8 @@ function Item({ item, now }: { item: TapeItem; now?: Date }) {
 
 export async function TickerTape() {
   const currency = await getDisplayCurrency();
+  // Mizaan 2.0 (§6.7): the fixed thirteen-market strip replaces the tape.
+  if (flag("m2Ws3")) return <MarketStrip currency={currency} />;
   const items = await tapeItems(currency);
   if (items.length === 0) return null;
   // v3 Phase 6 B2 (homeV3): session dots and the reader's watchlist first.

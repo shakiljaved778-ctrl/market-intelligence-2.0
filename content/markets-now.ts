@@ -17,8 +17,11 @@ export type NowSource =
    * take CoinGecko's price only and show "—" otherwise.
    */
   | { kind: "quote"; symbol: string; provider?: string }
-  /** A stored daily macro series (FRED). */
-  | { kind: "series"; id: string; unit: "usd" | "pct" }
+  /**
+   * A stored daily macro series (FRED). "level" is a plain index level (VIX);
+   * "bp" is a spread in percentage points shown in basis points (Mizaan 2.0).
+   */
+  | { kind: "series"; id: string; unit: "usd" | "pct" | "level" | "bp" }
   /** An ECB reference rate (lib/market/levels.ts FX pairs). */
   | { kind: "fx"; symbol: string }
   /** An official currency peg (content/gcc-pegs.ts / lib/currency/peg.ts). */

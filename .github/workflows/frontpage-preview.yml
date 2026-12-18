@@ -1,0 +1,76 @@
+name: frontpage-preview
+
+# Front page v2, Phase 1: prints the Lead Stack the ranking engine would
+# choose from the current production database, with scores and region
+# labels. READ-ONLY (no writes, no model or vendor calls). Runs on pushes to
+# feat/front-page-v2* that touch the ranking, and by hand.
+on:
+  push:
+    branches: ["feat/front-page-v2**"]
+    paths:
+      - "lib/ranking/**"
+      - "config/ranking.json"
+      - "config/stack-overrides.json"
+      - "scripts/frontpage-preview.ts"
+      - "lib/brief/**"
+      - "scripts/frontpage-brief-samples.ts"
+      - ".github/workflows/frontpage-preview.yml"
+  workflow_dispatch:
+    inputs:
+      coverage_only:
+        description: "Only the sub-headline coverage report (front page enhancement 4.3)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: frontpage-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lead Stack preview (read-only)
+        if: ${{ !inputs.coverage_only }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: |
+          if [ -z "${POSTGRES_URL:-}" ]; then
+            echo "::error::POSTGRES_URL secret is not set."
+            exit 1
+          fi
+          pnpm tsx scripts/frontpage-preview.ts
+      - name: Mizaan Brief samples (read-only; 3 model calls, nothing stored)
+        if: ${{ !inputs.coverage_only && hashFiles('scripts/frontpage-brief-samples.ts') != '' }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+        run: pnpm tsx scripts/frontpage-brief-samples.ts
+      - name: Sub-headline coverage (read-only; front page enhancement 4.3)
+        if: ${{ inputs.coverage_only }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          NEXT_PUBLIC_FLAG_M3_BRAND: "1"
+        run: pnpm tsx scripts/subheadline-coverage.ts
+      - name: Homepage blocks (read-only; front page enhancement, Phase 3)
+        if: ${{ inputs.coverage_only && hashFiles('scripts/m3-blocks-preview.ts') != '' }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          NEXT_PUBLIC_FLAG_M3_DESKS: "1"
+        run: pnpm tsx scripts/m3-blocks-preview.ts
+      - name: Market wrap replay, 17 Dec 2026 (read-only; front page enhancement)
+        if: ${{ inputs.coverage_only && hashFiles('scripts/m3-wrap-replay.ts') != '' }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+        run: pnpm tsx scripts/m3-wrap-replay.ts 2026-12-17

@@ -27,6 +27,7 @@ import { nonEnglishLanguage } from "./language";
 import { classify } from "./classify";
 import { scoreSections } from "./section";
 import { isAllowed } from "./robots";
+import { feedTimeout } from "./feed-timeout";
 import {
   canonicalizeUrl,
   headlineHash,
@@ -200,6 +201,7 @@ async function fetchFeed(
   const res = await fetch(source.feed_url, {
     headers: { "user-agent": isFilingFeed(source.id) ? EDGAR_USER_AGENT : "MizaanBot" },
     cache: "no-store",
+    ...feedTimeout(),
   });
   if (!res.ok) throw new Error(`${source.id}: HTTP ${res.status}`);
   const xml = await res.text();

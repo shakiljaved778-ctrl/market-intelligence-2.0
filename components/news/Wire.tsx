@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import Link from "next/link";
 import { storyAgeLabel } from "@/lib/curation/freshness";
 import { Fragment } from "react";
@@ -6,6 +7,7 @@ import type { OfficialPlaylist } from "@/lib/videos/playlists";
 import type { WireCluster } from "@/lib/news/read";
 import { CoverArt } from "./CoverArt";
 import { SectionTag } from "./SectionTag";
+import { AdSlot } from "@/components/monetise/AdSlot";
 
 /**
  * The wire (§11, §13). Clusters ordered by importance, each in its own spaced
@@ -47,6 +49,7 @@ export function Wire({
                   seed={c.slug}
                   imageUrl={c.imageUrl}
                   label={false}
+                  alt={flag("m2Ws4") ? c.imageAlt : undefined}
                   className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.04]"
                 />
               </div>
@@ -70,7 +73,7 @@ export function Wire({
                     {storyAgeLabel(c.section, c.eventTime)}
                   </span>
                 </div>
-                <h2 className="text-text-hi group-hover:text-iris mt-2.5 max-w-[68ch] font-sans text-[20px] leading-snug font-bold tracking-tight transition-colors">
+                <h2 className="story-title text-text-hi group-hover:text-iris mt-2.5 max-w-[68ch] font-sans text-[20px] leading-snug font-bold tracking-tight transition-colors">
                   {c.title}
                 </h2>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -99,6 +102,12 @@ export function Wire({
               <InlineVideo
                 playlist={videos[((i + 1) / VIDEO_EVERY - 1) % videos.length]!}
               />
+            </li>
+          ) : null}
+          {/* Mizaan 2.0 (§10.5): in-feed slot after the third story (staging placeholders only). */}
+          {i === 2 ? (
+            <li className="list-none">
+              <AdSlot id="feed-native-3" />
             </li>
           ) : null}
         </Fragment>

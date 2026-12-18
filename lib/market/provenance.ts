@@ -1,3 +1,5 @@
+import { flag } from "@/lib/flags";
+
 /**
  * Provenance of a price (trust invariant): every figure states WHERE it came
  * from and WHEN, and how delayed it is. This module turns the fields a stored
@@ -19,6 +21,20 @@ export interface StampInput {
   cadence?: string | null;
   /** True only under DEMO_MODE. */
   demo?: boolean;
+  /** IANA zone of the listing exchange, when known (Mizaan 2.0, 6.2). */
+  exchangeTz?: string | null;
+}
+
+/**
+ * Display options for a stamp (front page enhancement E1, 2026-12-18, behind
+ * m3Brand): `provider: false` leaves the provider's name out of the printed
+ * line on the homepage ticker, index board, Markets now, movers and watchlist
+ * rail. Time, state and delay always stay; the stored provenance is unchanged,
+ * and the full stamp (with the provider) goes in the tooltip and for screen
+ * readers. Quote, data and article pages keep the full stamp.
+ */
+export interface StampOptions {
+  provider?: boolean;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -117,10 +133,15 @@ function qualifier(s: StampInput): string | null {
  *   "ECB reference rate · 12 Nov · daily fixing"
  * Returns null when there is nothing real to stamp.
  */
-export function stampText(s: StampInput, withYear = false): string | null {
+export function stampText(
+  s: StampInput,
+  withYear = false,
+  opts: StampOptions = {},
+): string | null {
   if (s.demo) return "Demo data — not market data";
   if (!s.source || !s.asOf) return null;
-  const parts = [sourceLabel(s.source)];
+  if (flag("m2Ws1")) return stampTextM2(s, opts);
+  const parts = opts.provider === false ? [] : [sourceLabel(s.source)];
   const when = formatAsOf(s.asOf, withYear);
   if (when) parts.push(when);
   const q = qualifier(s);
@@ -149,12 +170,87 @@ export function summaryStamp(rows: StampInput[]): string | null {
 }
 
 /** A short stamp for dense rails (the ticker): "Finnhub 12 Nov, 17:45 AST". */
-export function compactStamp(s: StampInput): string | null {
+export function compactStamp(s: StampInput, opts: StampOptions = {}): string | null {
   if (s.demo) return "Demo data";
   if (!s.source || !s.asOf) return null;
+  const when = formatAsOf(s.asOf);
+  if (opts.provider === false) return when;
   const label = sourceLabel(s.source)
     .replace(" reference rate", "")
     .replace(/ \(.*\)$/, "");
-  const when = formatAsOf(s.asOf);
   return when ? `${label} ${when}` : label;
+}
+
+// ---------------------------------------------------------------------------
+// Mizaan 2.0 timestamp model (master prompt 6.2, defect #8). Always the year;
+// a last close is stated as "Prior close" in the exchange's own time with the
+// Doha time beside it, so "00:00 AST · close" no longer sits next to "Before
+// the open".
+
+const CITY: Record<string, string> = {
+  "America/New_York": "New York",
+  "Europe/London": "London",
+  "Europe/Berlin": "Frankfurt",
+  "Asia/Tokyo": "Tokyo",
+  "Asia/Hong_Kong": "Hong Kong",
+  "Asia/Qatar": "Doha",
+  "Asia/Riyadh": "Riyadh",
+  "Asia/Dubai": "Dubai",
+};
+
+function zoned(tz: string) {
+  return {
+    date: new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
+    time: new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }),
+  };
+}
+
+/** True when the instant is the 16:00 New York close (US listings). */
+function isUsClose(d: Date): boolean {
+  return zoned("America/New_York").time.format(d) === "16:00";
+}
+
+/**
+ * "Prior close · 9 Dec 2026, 16:00 New York (00:00 Doha)" for a last close;
+ * "10 Dec 2026, 09:40 Doha" for a timestamped value; "8 Dec 2026" for a daily
+ * observation. Provider first, cadence or delay last.
+ */
+export function stampTextM2(s: StampInput, opts: StampOptions = {}): string | null {
+  if (s.demo) return "Demo data — not market data";
+  if (!s.source || !s.asOf) return null;
+  const parts = opts.provider === false ? [] : [sourceLabel(s.source)];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s.asOf)) {
+    const when = formatAsOf(s.asOf, true);
+    if (when) parts.push(when);
+  } else {
+    const d = new Date(s.asOf);
+    if (Number.isNaN(d.getTime())) return null;
+    const doha = zoned("Asia/Qatar");
+    const dohaTime = doha.time.format(d);
+    const tz =
+      s.exchangeTz ?? (s.status === "eod" && isUsClose(d) ? "America/New_York" : null);
+    if (s.status === "eod" && tz && tz !== "Asia/Qatar") {
+      const z = zoned(tz);
+      parts.push(
+        `Prior close · ${z.date.format(d)}, ${z.time.format(d)} ${CITY[tz] ?? tz} (${dohaTime} Doha)`,
+      );
+    } else {
+      parts.push(
+        `${s.status === "eod" ? "Close · " : ""}${doha.date.format(d)}, ${dohaTime} Doha`,
+      );
+    }
+  }
+  const q = s.cadence ?? (s.status === "eod" ? null : delayLabel(s.delayMinutes ?? 0));
+  if (q) parts.push(q);
+  return parts.join(" · ");
 }

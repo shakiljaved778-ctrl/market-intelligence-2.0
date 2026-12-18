@@ -1,4 +1,7 @@
 import { instrumentBySymbol } from "@/content/instruments";
+import { flag } from "@/lib/flags";
+import { M2_WS3_PROXIES } from "@/content/markets-now-m2";
+import { fundHistorySymbols } from "@/content/funds";
 
 /**
  * Symbols refreshed by the scheduled jobs (§6 budget discipline): quotes are
@@ -19,7 +22,25 @@ import { instrumentBySymbol } from "@/content/instruments";
  * crypto. Instruments outside this list have no stored price and are not shown on
  * price surfaces until a feed covers them.
  */
-export const TRACKED_SYMBOLS: readonly string[] = [
+/**
+ * Mizaan 2.0 (#22): Utilities and Real Estate, so the heatmap covers all 11
+ * sectors. Quoted only with NEXT_PUBLIC_FLAG_M2_WS1 (the quotes route runs on
+ * Vercel, where the flag is set), inside the same per-run rotation budget.
+ */
+export const M2_SECTOR_FILL: readonly string[] = [
+  "NEE",
+  "DUK",
+  "SO",
+  "AEP",
+  "EXC",
+  "AMT",
+  "PLD",
+  "EQIX",
+  "SPG",
+  "PSA",
+];
+
+const BASE_TRACKED: readonly string[] = [
   // Index trackers for the index board (content/index-board.ts) — first, so a
   // run that is cut short still refreshes the top of every page.
   "SPY",
@@ -133,6 +154,13 @@ export const TRACKED_SYMBOLS: readonly string[] = [
   "ARB",
 ];
 
+export const TRACKED_SYMBOLS: readonly string[] = [
+  ...BASE_TRACKED,
+  ...(flag("m2Ws1") ? M2_SECTOR_FILL : []),
+  // Mizaan 2.0 Workstream 3: the funds that fill the Markets tabs.
+  ...(flag("m2Ws3") ? M2_WS3_PROXIES : []),
+];
+
 /**
  * Core symbols whose real daily candles are backfilled by the once-daily EOD job
  * (`eod.yml`). Kept deliberately smaller than the live-quote list: candle
@@ -209,9 +237,19 @@ export const BACKFILL_SYMBOLS: readonly string[] = [
  * the core BACKFILL_SYMBOLS first, then every other tracked equity. Crypto is
  * left out — no configured provider serves its daily history.
  */
-export function historySymbols(): string[] {
+export function equityHistorySymbols(): string[] {
   const equities = TRACKED_SYMBOLS.filter(
     (s) => instrumentBySymbol(s)?.assetClass === "equity",
   );
   return [...new Set([...BACKFILL_SYMBOLS, ...equities])];
+}
+
+/**
+ * Every symbol whose daily history the EOD job keeps. Front page enhancement
+ * (owner approval 2026-12-18): the index, sector and country funds
+ * (content/funds.ts) go FIRST, so the market board fills within a few nights;
+ * they are history only — never added to the stock universe or the movers.
+ */
+export function historySymbols(): string[] {
+  return [...new Set([...fundHistorySymbols(), ...equityHistorySymbols()])];
 }

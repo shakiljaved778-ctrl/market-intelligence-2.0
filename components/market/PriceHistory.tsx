@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import { ChangePill } from "@/components/market/ChangePill";
 import { NoData } from "@/components/market/Provenance";
 import { formatMoney } from "@/lib/format/currency";
@@ -37,8 +38,9 @@ export function PriceHistory({
           Price history
         </h2>
         <NoData>
-          No daily price history is stored for {name} yet. It is filled from the
-          end-of-day job once its data feed delivers it.
+          {flag("m2Ws1")
+            ? `Price history for ${name} is coming soon.`
+            : `No daily price history is stored for ${name} yet. It is filled from the end-of-day job once its data feed delivers it.`}
         </NoData>
       </>
     );

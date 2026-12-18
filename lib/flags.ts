@@ -6,6 +6,8 @@
  * Read on the server only. Each variable is read with a literal name so the
  * value is also correct if a flag is ever read in a client bundle.
  */
+import { REPO_SWITCHES } from "@/content/flags";
+
 export type FlagName =
   | "deals"
   | "navV2"
@@ -22,7 +24,31 @@ export type FlagName =
   | "layoutV3"
   | "homeV3"
   | "seoV3"
-  | "distV3";
+  | "distV3"
+  | "m2Ws1"
+  | "m2Ws2"
+  | "m2Ws3"
+  | "m2Ws4"
+  | "m2Ws5"
+  | "m2Ws6"
+  | "m2Pro"
+  | "m2Ask"
+  | "m2Ws7"
+  | "m2Accounts"
+  | "m2Payments"
+  | "m2Ws8"
+  | "m2Analytics"
+  | "frontPageV2"
+  | "frontPageBriefs"
+  | "financialLead"
+  // Front page enhancement (Dec 2026, feat/front-page-enhancement): one
+  // switch per workstream, all OFF until the owner approves each phase.
+  | "m3Brand"
+  | "m3Charts"
+  | "m3Desks"
+  | "m3Video"
+  | "m3Funds"
+  | "m3Sharia";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -33,7 +59,43 @@ function onUnlessOff(value: string | undefined): boolean {
   return value !== "0" && value !== "false";
 }
 
+/** The Mizaan 2.0 settings, in rollout order (listed by /api/health). */
+export const M2_FLAG_NAMES: readonly FlagName[] = [
+  "m2Ws1",
+  "m2Ws2",
+  "m2Ws3",
+  "m2Ws4",
+  "m2Ws5",
+  "m2Ws6",
+  "m2Pro",
+  "m2Ask",
+  "m2Ws7",
+  "m2Accounts",
+  "m2Payments",
+  "m2Ws8",
+  "m2Analytics",
+  "frontPageV2",
+  "frontPageBriefs",
+  "financialLead",
+  "m3Brand",
+  "m3Charts",
+  "m3Desks",
+  "m3Video",
+  "m3Funds",
+  "m3Sharia",
+];
+
+/** The Mizaan 2.0 settings this build has on. */
+export function m2FlagsOn(): FlagName[] {
+  return M2_FLAG_NAMES.filter((n) => flag(n));
+}
+
 export function flag(name: FlagName): boolean {
+  // The repo switch file wins when it turns a setting on (content/flags.ts).
+  // Test builds that check a setting both ways set
+  // NEXT_PUBLIC_FLAGS_IGNORE_REPO=1 (never set it in production).
+  if (process.env.NEXT_PUBLIC_FLAGS_IGNORE_REPO !== "1" && REPO_SWITCHES[name] === true)
+    return true;
   switch (name) {
     case "deals":
       // Private Equity, Investment Banking and Venture Capital sections + /deals.
@@ -115,5 +177,123 @@ export function flag(name: FlagName): boolean {
       // IndexNow pings for newly published stories (also needs INDEXNOW_KEY)
       // and corrections issued from the admin queue. OFF unless "1".
       return on(process.env.NEXT_PUBLIC_FLAG_DIST_V3);
+    case "m2Ws1":
+      // Mizaan 2.0 Workstream 1, live-defect fixes (audit of 10 Dec 2026):
+      // banners and reaction chips with provider + time and a contradiction
+      // hold, reader-facing empty states, dates with the year, labels and
+      // tickers that need an entity match, the AI-text validator. OFF unless
+      // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS1);
+    case "m2Ws2":
+      // Mizaan 2.0 Workstream 2, editorial engine: materiality score and its
+      // gates (top stories, lead, breaking), GCC aliases, same-event merge,
+      // claim checks on AI text and story tiers. OFF unless "1"; unset and
+      // redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS2);
+    case "m2Ws3":
+      // Mizaan 2.0 Workstream 3, data truth layer: every Markets tab filled
+      // from the existing providers (labelled ETF proxies, FRED rates and
+      // VIX, the GCC pegs, CoinGecko's top 10), the GCC provider interface
+      // and the price-history backfill that no longer stalls. OFF unless
+      // "1"; unset it and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS3);
+    case "m2Ws4":
+      // Mizaan 2.0 Workstream 4, imagery: a price chart for market and company
+      // stories, then matched photos, then any stored photo (section art only
+      // when none is stored, owner request 2026-12-16);
+      // alt text on every image; 16:9 / 4:3 / 1:1 crops; section-coloured share
+      // cards and large image previews. OFF unless "1"; unset and redeploy to
+      // roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS4);
+    case "m2Ws5":
+      // Mizaan 2.0 Workstream 5, analytical depth: quote pages with key
+      // statistics, five years of SEC-filed financials, peers, coverage and a
+      // computed "What moved it"; the nightly SEC facts refresh. OFF unless
+      // "1"; unset and redeploy to roll back (docs/mizaan2/CHANGELOG.md).
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS5);
+    case "m2Ws6":
+      // Mizaan 2.0 Workstream 6, design system (current look kept): the
+      // homepage in the master prompt's order, a time and source count on
+      // every card, AA contrast for small notes, underlined in-text links.
+      // OFF unless "1"; unset and redeploy to roll back.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS6);
+    case "m2Pro":
+      // Mizaan 2.0 §9.1: the proposed "Mizaan Pro" theme (neutral greys,
+      // serif headlines, the 32/24/18 · 17 · 13 type scale), for the owner's
+      // approval. OFF unless "1"; the current theme stays the default.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_PRO);
+    case "m2Ask":
+      // Mizaan 2.0 §8.4 "Ask Mizaan", UI only (owner decision): questions are
+      // answered with matching Mizaan stories, cited; advice is refused; no
+      // model is called. OFF unless "1"; a model answer needs the owner's
+      // approval of design and cost.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_ASK);
+    case "m2Ws7":
+      // Mizaan 2.0 Workstream 7, monetisation hooks: plans and entitlements,
+      // the paywall, /pricing, ad and sponsor slots (placeholders only, see
+      // NEXT_PUBLIC_ADS_MODE), first-party analytics events with a consent
+      // banner. OFF unless "1" until launch.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS7);
+    case "m2Accounts":
+      // Mizaan 2.0 §10.1–10.2, accounts: sign-in by emailed link (and Google
+      // when its client is configured), profile and newsletter preferences,
+      // saved watchlists and email alerts. OFF unless "1" until launch.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_ACCOUNTS);
+    case "m2Payments":
+      // Mizaan 2.0 §10.4, payments: Subscribe on /pricing, checkout through
+      // MyFatoorah (QAR/GCC cards) or Stripe, plan set by their confirmation.
+      // Needs m2Accounts, a price the owner set and an approved provider's
+      // keys. OFF unless "1" until launch.
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_PAYMENTS);
+    case "m2Ws8":
+      // Mizaan 2.0 Workstream 8, reliability: email the owner when any
+      // scheduled job's last good run is older than twice its schedule (and
+      // once more when all are back). OFF unless "1".
+      return on(process.env.NEXT_PUBLIC_FLAG_M2_WS8);
+    case "m2Analytics":
+      // Mizaan 2.0 §10.7 on its own (owner decision, 2026-12-11: traffic
+      // first, no Pro yet): the consent banner and first-party usage counts,
+      // without the plans, paywall or ad slots of WS7. WS7 still includes
+      // them. OFF unless "1".
+      return (
+        on(process.env.NEXT_PUBLIC_FLAG_M2_ANALYTICS) ||
+        on(process.env.NEXT_PUBLIC_FLAG_M2_WS7) ||
+        (process.env.NEXT_PUBLIC_FLAGS_IGNORE_REPO !== "1" &&
+          REPO_SWITCHES.m2Ws7 === true)
+      );
+    case "frontPageV2":
+      // Front page v2 (feat/front-page-v2, FRONTPAGE_V2.md): the Lead Stack
+      // homepage. OFF unless "1" or switched on in content/flags.ts.
+      return on(process.env.NEXT_PUBLIC_FRONTPAGE_V2);
+    case "frontPageBriefs":
+      // Front page v2 Phase 2: Mizaan Briefs + "5 Things" built in the cluster
+      // job. OFF unless "1" or switched on in content/flags.ts.
+      return on(process.env.NEXT_PUBLIC_FRONTPAGE_BRIEFS);
+    case "financialLead":
+      // Financial lead rule (owner, 2026-12-17; lib/ranking/financial-lead.ts):
+      // the homepage opens with the most impactful global financial news.
+      // OFF unless "1" or switched on in content/flags.ts.
+      return on(process.env.NEXT_PUBLIC_FLAG_FINANCIAL_LEAD);
+    // Front page enhancement (Dec 2026). Each OFF unless "1" or switched on in
+    // content/flags.ts; with all six off the site is unchanged.
+    case "m3Brand":
+      // Workstream A: clean ticker (no provider names), larger wordmark,
+      // headline and sub-headline sizes, sub-headline chain.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_BRAND);
+    case "m3Charts":
+      // Workstream B: market board, sector and world bars, Market wrap card.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_CHARTS);
+    case "m3Desks":
+      // Workstream C: homepage order, Editor's Picks, Tech & AI desk.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_DESKS);
+    case "m3Video":
+      // Workstream C: three homepage video slots.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_VIDEO);
+    case "m3Funds":
+      // Workstream D: ETF desk, futures and options strip.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_FUNDS);
+    case "m3Sharia":
+      // Workstream E: Sharia-compliant finance block.
+      return on(process.env.NEXT_PUBLIC_FLAG_M3_SHARIA);
   }
 }

@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import Link from "next/link";
 import { Prose } from "@/components/layout/Prose";
 import { pageMeta } from "@/lib/seo";
@@ -45,7 +46,9 @@ const ROWS: { what: string; source: string; latency: string }[] = [
 ];
 
 const GAPS = [
-  "Gulf index levels (QE Index, TASI, ADX, DFM, Boursa Kuwait, MSX 30, Bahrain All Share) and Gulf share prices: these need a licensed exchange feed, which Mizaan does not have yet.",
+  flag("m2Ws1")
+    ? "Gulf index levels (QE Index, TASI, ADX, DFM, Boursa Kuwait, MSX 30, Bahrain All Share) and Gulf share prices: coming soon, once a licensed exchange feed is in place."
+    : "Gulf index levels (QE Index, TASI, ADX, DFM, Boursa Kuwait, MSX 30, Bahrain All Share) and Gulf share prices: these need a licensed exchange feed, which Mizaan does not have yet.",
   'True index levels for the S&P 500, Dow, Nasdaq, FTSE, DAX, Nikkei, Hang Seng and others: we show the price of a fund that tracks each market, labelled "via" the fund, never as the index level.',
   "VIX, Nasdaq Composite, Shanghai Composite, CAC 40, Euro Stoxx 50, KOSPI, silver and copper.",
   "An economic calendar (data releases and central-bank meetings) and GCC IPO dates.",
@@ -55,11 +58,23 @@ const GAPS = [
 export default function DataSourcesPage() {
   return (
     <Prose eyebrow="trust" title="Data sources and latency">
-      <p>
-        Every figure on Mizaan names its source and the time it refers to. Pages never
-        fetch data while you load them: scheduled jobs fetch it, store it, and pages
-        show the stored value.
-      </p>
+      {flag("m3Brand") ? (
+        // Front page enhancement E1: the homepage ticker and market blocks show
+        // the time, not the provider, so this page is where sources are named.
+        <p>
+          Every figure on Mizaan shows the time it refers to, and any delay. This page
+          names the source behind each kind of figure; quote, data and article pages
+          also name it beside each value, and the homepage shows it when you hover or
+          focus a price. Pages never fetch data while you load them: scheduled jobs
+          fetch it, store it, and pages show the stored value.
+        </p>
+      ) : (
+        <p>
+          Every figure on Mizaan names its source and the time it refers to. Pages never
+          fetch data while you load them: scheduled jobs fetch it, store it, and pages
+          show the stored value.
+        </p>
+      )}
 
       <h2>What we use</h2>
       <ul>

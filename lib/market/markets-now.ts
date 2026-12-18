@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import { MARKETS_NOW, type NowItem, type NowTab } from "@/content/markets-now";
 import { GCC_PEGS } from "@/content/gcc-pegs";
 import { QAR_PER_USD, pegReviewedOn, type DisplayCurrency } from "@/lib/currency/peg";
@@ -30,6 +31,13 @@ export interface NowRow {
   change: string | null;
   changePct: number | null;
   stamp: string | null;
+  /**
+   * The stamp's fields (front page enhancement E1, m3Brand): lets the homepage
+   * print the time without the provider name while the tooltip keeps it.
+   */
+  stampInput?: StampInput | null;
+  /** m3Brand (E1): the full stamp, with the provider, for the tooltip. */
+  stampTitle?: string | null;
   /** ISO time or date the value refers to. */
   asOf: string | null;
   latency: Latency | null;
@@ -60,6 +68,8 @@ export interface NowTabData {
   label: string;
   sessions: NowSession[];
   rows: NowRow[];
+  /** m3Brand (E1): the tab's one session line, e.g. "Close, 17 Dec". */
+  sessionLine?: string | null;
 }
 
 export interface NowInputs {
@@ -92,6 +102,14 @@ function signed(text: string, v: number): string {
   if (v > 0) return `+${text}`;
   if (v < 0) return `−${text}`;
   return text;
+}
+
+/** The printed stamp and the fields it came from. */
+function stamped(
+  s: StampInput,
+  withYear = false,
+): { stamp: string | null; stampInput: StampInput } {
+  return { stamp: stampText(s, withYear), stampInput: s };
 }
 
 function empty(item: NowItem, gap: string): NowRow {
@@ -161,6 +179,7 @@ function quoteRow(
       : null,
     changePct: Number.isFinite(q.changePct) ? q.changePct : null,
     stamp: stampText(stamp),
+    stampInput: stamp,
     asOf: p.asOf,
     latency: p.status === "eod" ? "delayed" : latencyOf(p.asOf, p.delayMinutes, now),
     trend: inputs.trends[symbol] ?? [],
@@ -171,7 +190,7 @@ function quoteRow(
 function seriesRow(
   item: NowItem,
   id: string,
-  unit: "usd" | "pct",
+  unit: "usd" | "pct" | "level" | "bp",
   inputs: NowInputs,
   currency: DisplayCurrency,
   now: number,
@@ -184,22 +203,34 @@ function seriesRow(
     return empty(item, NO_CURRENT_VALUE);
   const prev = s.observations.at(-2);
   const diff = prev ? last.value - prev.value : null;
-  // Yields are percentages: never converted between currencies (CLAUDE.md §7).
+  // Yields, spreads and index levels are never converted between currencies
+  // (CLAUDE.md §7); only a USD price follows the display currency.
+  const bp = (v: number) => `${num(Math.round(v * 100), 0)} bp`;
   const value =
-    unit === "pct" ? `${num(last.value, 2)}%` : formatMoney(last.value, currency);
+    unit === "pct"
+      ? `${num(last.value, 2)}%`
+      : unit === "level"
+        ? num(last.value, 2)
+        : unit === "bp"
+          ? signed(bp(Math.abs(last.value)), last.value)
+          : formatMoney(last.value, currency);
   const change =
     diff === null
       ? null
       : unit === "pct"
         ? signed(`${num(Math.abs(diff), 2)} pp`, diff)
-        : signed(formatMoney(Math.abs(diff), currency), diff);
+        : unit === "level"
+          ? signed(num(Math.abs(diff), 2), diff)
+          : unit === "bp"
+            ? signed(bp(Math.abs(diff)), diff)
+            : signed(formatMoney(Math.abs(diff), currency), diff);
   return {
     ...empty(item, ""),
     gap: null,
     value,
     change,
     changePct: prev && prev.value !== 0 ? (diff! / prev.value) * 100 : null,
-    stamp: stampText({
+    ...stamped({
       source: s.source,
       asOf: last.date,
       cadence: "daily",
@@ -225,7 +256,7 @@ function fxRow(item: NowItem, symbol: string, inputs: NowInputs): NowRow {
     value: num(r.value, 4),
     change: diff === null ? null : signed(num(Math.abs(diff), 4), diff),
     changePct: pct,
-    stamp: stampText({
+    ...stamped({
       source: r.source,
       asOf: r.asOf,
       cadence: r.cadence,
@@ -240,12 +271,22 @@ function fxRow(item: NowItem, symbol: string, inputs: NowInputs): NowRow {
 function pegRow(item: NowItem, code: string): NowRow {
   const peg = GCC_PEGS.find((p) => p.code === code);
   const perUsd = code === "QAR" ? QAR_PER_USD : (peg?.perUsd ?? null);
+  // Mizaan 2.0 (§6.4): a basket peg (KWD) has no fixed rate to show, so the
+  // row says what it is instead of a number.
+  if (perUsd === null && peg && flag("m2Ws3"))
+    return {
+      ...empty(item, ""),
+      gap: null,
+      value: "Basket",
+      via: `${peg.regime} · ${peg.authority}`,
+      latency: "peg",
+    };
   if (perUsd === null) return empty(item, NO_CURRENT_VALUE);
   return {
     ...empty(item, ""),
     gap: null,
     value: num(perUsd, 4),
-    stamp: stampText(
+    ...stamped(
       {
         source: peg?.authority ?? "Qatar Central Bank peg",
         asOf: pegReviewedOn,
@@ -272,7 +313,7 @@ function gccRow(
     value: num(lvl.level, 2),
     change: signed(num(Math.abs(lvl.change), 2), lvl.change),
     changePct: lvl.changePct,
-    stamp: stampText(lvl.stamp),
+    ...stamped(lvl.stamp),
     asOf: lvl.stamp.asOf,
     latency: "delayed",
     demo: Boolean(lvl.stamp.demo),
@@ -363,11 +404,45 @@ export function buildMarketsNow(
         stateLabel: info.label,
       };
     }),
-    rows: t.items.map((i) => {
-      const row = buildRow(i, inputs, currency, now);
-      return opts.trust ? withTrust(row, i, now) : row;
-    }),
+    rows: topCoins(
+      t.items,
+      t.items.map((i) => {
+        const row = buildRow(i, inputs, currency, now);
+        return opts.trust ? withTrust(row, i, now) : row;
+      }),
+      inputs,
+    ).flatMap((r) => (flag("m2Ws1") ? readerRow(r) : [r])),
   }));
+}
+
+/** Most coins listed on a tab (Mizaan 2.0 §6.4: CoinGecko's top 10). */
+export const CRYPTO_TOP = 10;
+
+/**
+ * PURE apart from the build-time flag: with m2Ws3, a tab's CoinGecko rows are
+ * the CRYPTO_TOP coins with a stored price, largest stored market cap first.
+ * Other rows keep their place. Off, the rows pass through unchanged.
+ */
+export function topCoins(
+  items: readonly NowItem[],
+  rows: NowRow[],
+  inputs: NowInputs,
+  on: boolean = flag("m2Ws3"),
+): NowRow[] {
+  const isCoin = (i: NowItem) =>
+    i.source.kind === "quote" && i.source.provider === "coingecko";
+  if (!on || items.filter(isCoin).length <= 1) return rows;
+  const cap = (i: NowItem) =>
+    i.source.kind === "quote"
+      ? (inputs.quotes.get(i.source.symbol)?.value?.marketCapUsd ?? -1)
+      : -1;
+  const coins = items
+    .map((item, idx) => ({ item, row: rows[idx]! }))
+    .filter((x) => isCoin(x.item) && x.row.value !== null)
+    .sort((a, b) => cap(b.item) - cap(a.item))
+    .slice(0, CRYPTO_TOP)
+    .map((x) => x.row);
+  return [...rows.filter((_, idx) => !isCoin(items[idx]!)), ...coins];
 }
 
 /** PURE: the newest intraday time among the rows (ISO), for "Last updated". */
@@ -395,4 +470,17 @@ export function nowSymbols(tabs: readonly NowTab[] = MARKETS_NOW): {
       if (i.source.kind === "series") series.push(i.source.id);
     }
   return { quotes, series };
+}
+
+/**
+ * Mizaan 2.0 (#10, N5): no internal wording on a public tab. A Gulf index
+ * with no licensed feed reads "GCC index data coming soon"; any other row with
+ * no source is hidden (logged in docs/mizaan2/CHANGELOG.md) until a source is
+ * added. PURE apart from the build-time flag read by the caller.
+ */
+export function readerRow(r: NowRow): NowRow[] {
+  if (r.value !== null || !r.gap) return [r];
+  if (/licensed exchange feed/i.test(r.gap))
+    return [{ ...r, gap: "GCC index data coming soon" }];
+  return [];
 }

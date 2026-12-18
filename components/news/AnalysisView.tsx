@@ -1,3 +1,5 @@
+import { edgeLensLabel } from "@/lib/news/labels";
+import { validatedMd } from "@/lib/news/ai-validator";
 import Link from "next/link";
 import { flag } from "@/lib/flags";
 import { ArticleBody } from "@/components/news/ArticleBody";
@@ -24,18 +26,25 @@ export const ANALYSIS_LABEL =
  * from the AI text), the lens, what to watch and the linked sources.
  */
 export function AnalysisView({
-  a,
+  a: stored,
   reactions,
 }: {
   a: StoredAnalysis;
   reactions: NowRow[];
 }) {
+  // Mizaan 2.0 (#12, #13): body and takeaways go through the post-generation
+  // validator (weekdays from data, no unattributed voices).
+  const a = flag("m2Ws1") ? validatedAnalysis(stored) : stored;
   const terms = glossaryTermsIn([a.title, ...a.takeaways, a.bodyMd].join("\n"));
   return (
     <div className="py-8">
       <span className="ours border-iris/25 bg-iris/10 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px]">
         <span aria-hidden>◆</span> Mizaan Edge ·{" "}
-        {a.lens === "gulf" ? "Gulf impact" : "Global lens"}
+        {flag("m2Ws1")
+          ? edgeLensLabel(a)
+          : a.lens === "gulf"
+            ? "Gulf impact"
+            : "Global lens"}
       </span>
       <h1 className="t-h1 font-editorial text-ink mt-3 max-w-[28ch]">{a.title}</h1>
       <p className="text-ink-3 border-hairline mt-4 border-y py-3 text-[12px]">
@@ -63,7 +72,11 @@ export function AnalysisView({
             </section>
           ) : null}
           <ExplainSimply terms={terms} />
-          <MarketReaction rows={reactions} id="analysis-reaction-heading" />
+          <MarketReaction
+            rows={reactions}
+            id="analysis-reaction-heading"
+            headline={a.title}
+          />
           <div className="mt-6">
             <ArticleBody md={a.bodyMd} />
           </div>
@@ -144,4 +157,18 @@ export function AnalysisView({
       </div>
     </div>
   );
+}
+
+function validatedAnalysis(a: StoredAnalysis): StoredAnalysis {
+  const input = {
+    sourceTexts: a.sources.map((s) => s.title),
+    eventTime: a.createdAt,
+  };
+  return {
+    ...a,
+    bodyMd: validatedMd(a.slug, { md: a.bodyMd, ...input }),
+    takeaways: a.takeaways
+      .map((t) => validatedMd(`${a.slug} takeaway`, { md: t, ...input }).trim())
+      .filter((t) => t !== ""),
+  };
 }

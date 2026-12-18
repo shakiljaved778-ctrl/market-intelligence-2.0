@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import Link from "next/link";
 
 /**
@@ -44,7 +45,8 @@ export function SignalScore({
         // noise; "Importance 78/100" says what the number is.
         <span className="text-[12px] leading-none">
           Importance <span className="tnum text-[13px] font-medium">{clamped}</span>
-          <span className="tnum opacity-70">/100</span>
+          {/* Mizaan 2.0 (§9.6): full colour, so "/100" passes AA contrast. */}
+          <span className={`tnum ${flag("m2Ws6") ? "" : "opacity-70"}`}>/100</span>
         </span>
       ) : null}
       <span

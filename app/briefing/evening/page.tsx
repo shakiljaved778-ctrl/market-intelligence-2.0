@@ -9,6 +9,8 @@ import { sessionFor } from "@/lib/format/session";
 import { readWire } from "@/lib/news/read";
 import { pageMeta } from "@/lib/seo";
 import { eveningWrapStories, type WrapStory } from "@/lib/wraps";
+import { briefEntries } from "@/lib/briefing-body";
+import { BriefEntries } from "@/components/news/BriefEntries";
 
 export const metadata = {
   ...pageMeta(
@@ -60,6 +62,10 @@ export default async function EveningWrapPage() {
     readWire(),
   ]);
   const stories = eveningWrapStories(wire, now);
+  // Mizaan 2.0 (§8.7): today's top stories in full (no AI text on this page).
+  const todayEntries = flag("m2Ws5")
+    ? await briefEntries(stories.today.map((s) => s.slug))
+    : [];
   const nyse = sessionFor("NYSE", new Date(now));
   const gcc = [
     ["QSE", "Doha"],
@@ -117,6 +123,8 @@ export default async function EveningWrapPage() {
       <h2>Today&rsquo;s stories</h2>
       {stories.today.length === 0 ? (
         <p className="text-text-low">No ranked stories since 07:00 Doha time yet.</p>
+      ) : todayEntries.length > 0 ? (
+        <BriefEntries entries={todayEntries} ai={false} />
       ) : (
         <Stories list={stories.today} />
       )}

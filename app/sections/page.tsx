@@ -1,3 +1,4 @@
+import { flag } from "@/lib/flags";
 import Link from "next/link";
 import { canonical } from "@/lib/seo";
 import { CoverArt } from "@/components/news/CoverArt";
@@ -62,6 +63,11 @@ export default async function SectionsPage() {
                 section={s.section.id}
                 seed={s.lead?.slug ?? s.section.id}
                 imageUrl={s.lead?.imageUrl ?? null}
+                alt={
+                  flag("m2Ws4")
+                    ? (s.lead?.imageAlt ?? `${s.section.label} section`)
+                    : undefined
+                }
                 label={false}
                 className="h-full w-full"
               />

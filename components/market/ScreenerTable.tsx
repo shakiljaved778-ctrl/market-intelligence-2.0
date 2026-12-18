@@ -20,6 +20,7 @@ export function ScreenerTable({
   sort,
   asc,
   sortHref,
+  pos52,
 }: {
   rows: MarketRow[];
   currency: DisplayCurrency;
@@ -28,6 +29,8 @@ export function ScreenerTable({
   sort: SortKey;
   asc: boolean;
   sortHref: (key: SortKey) => string;
+  /** Mizaan 2.0 (§8.6): symbol → 52-week position 0–100 (null: no range stored). Absent: no column. */
+  pos52?: Record<string, number | null>;
 }) {
   if (rows.length === 0) {
     return (
@@ -116,6 +119,12 @@ export function ScreenerTable({
                   up={changeDir(row.changePct) !== "down"}
                 />
               </div>
+              {pos52 ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span>52-wk position</span>
+                  <Pos52 v={pos52[row.symbol] ?? null} />
+                </div>
+              ) : null}
             </div>
             <PriceStamp stamp={row.priced} className="mt-3 block" />
           </div>
@@ -136,6 +145,11 @@ export function ScreenerTable({
                 Trend · 30d
               </th>
               <Th k="mcap" label="Mkt cap" align="right" />
+              {pos52 ? (
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                  52-wk position
+                </th>
+              ) : null}
               <th scope="col" className="px-3 py-2.5 font-medium">
                 Source · as of
               </th>
@@ -172,6 +186,11 @@ export function ScreenerTable({
                 <td className="tnum text-text-mid px-3 py-2.5 text-right">
                   {formatCompactMoney(row.marketCapUsd, currency)}
                 </td>
+                {pos52 ? (
+                  <td className="px-3 py-2.5 text-right">
+                    <Pos52 v={pos52[row.symbol] ?? null} />
+                  </td>
+                ) : null}
                 <td className="px-3 py-2.5 whitespace-nowrap">
                   <PriceStamp stamp={row.priced} />
                 </td>
@@ -181,5 +200,27 @@ export function ScreenerTable({
         </table>
       </div>
     </>
+  );
+}
+
+/**
+ * Where the price sits between its 52-week low (0%) and high (100%): a thin
+ * bar with the figure. A dash when no year of stored history is held.
+ */
+function Pos52({ v }: { v: number | null }) {
+  if (v === null) return <span className="text-text-low">—</span>;
+  return (
+    <span className="inline-flex items-center justify-end gap-2">
+      <span
+        aria-hidden
+        className="bg-surface-2 border-line relative inline-block h-1.5 w-14 rounded-full border"
+      >
+        <span
+          className="bg-text-mid absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded"
+          style={{ left: `${v}%` }}
+        />
+      </span>
+      <span className="tnum text-text-mid">{Math.round(v)}%</span>
+    </span>
   );
 }

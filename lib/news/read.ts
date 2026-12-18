@@ -3,6 +3,7 @@ import { cacheGet, cachePut } from "@/lib/cache/swr";
 import { EDITORIAL_ARTICLES, isEditorialCurrent } from "@/content/editorial";
 import {
   assignFillers,
+  FILLER_QUERIES,
   fillerKey,
   fillerPoolFor,
   type FillerPhoto,
@@ -23,7 +24,21 @@ import { cleanText } from "@/lib/curation/normalize";
 import { HashEmbedder } from "@/lib/curation/embed";
 import { demoNow, shiftFixtureDate } from "@/lib/demo/clock";
 import { titleSimilarity, DEFAULT_JACCARD_THRESHOLD } from "@/lib/curation/dedupe";
-import { nonEnglishLanguage } from "@/lib/curation/language";
+import { nonEnglishLanguage, headlineLanguage } from "@/lib/curation/language";
+import { confirmedTickers } from "@/lib/news/ticker-guard";
+import { mergeSameEvents } from "@/lib/news/merge-events";
+import {
+  assignTopicPhotos,
+  dropGenericPhotos,
+  photoTopicFor,
+  topicPoolKey,
+  wantsTopicPhoto,
+} from "@/lib/news/topic-photo";
+import {
+  CHART_MIN_BARS,
+  resolveImage,
+  type ImageKind,
+} from "@/lib/news/image-resolver";
 import { dekRepeatsHeadline, displayHeadline } from "@/lib/news/headline";
 import { runPipeline, type SluggedCluster } from "@/lib/curation/pipeline";
 import {
@@ -37,6 +52,16 @@ import { flag } from "@/lib/flags";
 import { excludedTermsIn, isExcluded } from "@/lib/curation/exclusions";
 import { classifyRegion, isGccRegion, type Region } from "@/lib/curation/region";
 import { getQuotes } from "@/lib/market/service";
+import {
+  isShouting,
+  sentenceCaseHeadline,
+  shortCompanyName,
+  whyItMattersOf,
+  subheadline,
+  type Subheadline,
+  type SubheadMove,
+} from "@/lib/news/subheadline";
+import { instrumentBySymbol } from "@/content/instruments";
 import {
   classifySection,
   loadSections,
@@ -70,6 +95,13 @@ export interface WireCluster extends SluggedCluster {
   imageUrl: string | null;
   imageCredit: { credit: string; creditUrl: string } | null;
   /**
+   * Mizaan 2.0 (§7.1–7.2, m2Ws4): which kind of image the resolver chose for
+   * `imageUrl` (a chart, a photo, or the drawn section art when no photo is stored) and its alt
+   * text. Absent with the flag off.
+   */
+  imageKind?: ImageKind;
+  imageAlt?: string;
+  /**
    * v3 L6: the importance score taken apart, from the same re-rank that set
    * `importanceScore` (so the card can never disagree with it). Absent for
    * stories not re-ranked at read time (authored, editorial, demo).
@@ -80,6 +112,18 @@ export interface WireCluster extends SluggedCluster {
    * the AI short headline. A source's own headline and summary are not.
    */
   aiAssisted?: boolean;
+  /**
+   * Front page enhancement 4.3 (m3Brand): the line under the headline — the
+   * validated AI brief's first sentence, the source's summary, or a computed
+   * line from stored data (lib/news/subheadline.ts). Absent with the flag off;
+   * null when none qualifies (no filler).
+   */
+  subheadline?: Subheadline | null;
+  /**
+   * Front page enhancement 6.2 (m3Desks): the stored brief's own "Why it
+   * matters" line, for Editor's Picks. Absent with the flag off.
+   */
+  whyItMatters?: string | null;
 }
 
 export interface ClusterMember {
@@ -206,9 +250,14 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
   // Tickers are RE-DERIVED at read time from the member headlines and deks with
   // the current matcher, rather than trusted from storage: rows written before
   // the matcher was tightened carry false tickers ("now" → NOW, "low" → LOW).
-  const tickers = [
-    ...new Set(row.members.flatMap((m) => classify(m.headline, m.dek).tickers)),
-  ];
+  // Mizaan 2.0 (#6): tickers from the main report only, and an ambiguous
+  // company name needs the ticker or a corporate context beside it.
+  const tickers = flag("m2Ws1")
+    ? confirmedTickers(
+        `${row.title} ${row.primaryDek ?? ""}`,
+        classify(row.title, row.primaryDek).tickers,
+      )
+    : [...new Set(row.members.flatMap((m) => classify(m.headline, m.dek).tickers))];
   // Text stored before the sanitiser existed is cleaned on the way out too.
   const cluster: WireCluster = {
     slug: row.slug,
@@ -216,13 +265,16 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
     tickers,
     // v3 L4 (contentV3): topics from the main report only, with the
     // enforcement and energy rules (lib/curation/refine.ts).
-    topics: flag("contentV3")
-      ? refineTopics({
-          headline: row.title,
-          dek: row.primaryDek,
-          sourceTier: sourceTier(row.primarySourceId),
-        })
-      : row.topics,
+    // Mizaan 2.0 (#5) uses the same main-report topics with the enforcement
+    // rule, so an SEC enforcement action is no longer "Earnings".
+    topics:
+      flag("contentV3") || flag("m2Ws1")
+        ? refineTopics({
+            headline: row.title,
+            dek: row.primaryDek,
+            sourceTier: sourceTier(row.primarySourceId),
+          })
+        : row.topics,
     entities: row.entities,
     sourceIds: row.sourceIds,
     sourceCount: row.sourceCount,
@@ -284,6 +336,8 @@ function isAllowedStory(l: LoadedCluster): boolean {
   // English only (owner decision, 2026-12-02): a story stored before the rule
   // existed in another language is hidden everywhere, never edited.
   if (nonEnglishLanguage(`${c.title} ${c.dek ?? ""}`)) return false;
+  // Mizaan 2.0 (#7): translated release headlines ("ADGM presenta el …").
+  if (flag("m2Ws1") && headlineLanguage(c.sourceTitle ?? c.title)) return false;
   return !isExcluded({
     texts: [c.title, c.dek, ...l.members.flatMap((m) => [m.headline, m.dek])],
     sourceRegion: l.sourceRegion,
@@ -573,6 +627,78 @@ function presented(l: LoadedCluster): LoadedCluster {
 }
 
 /**
+ * Front page enhancement 4.3 (m3Brand): sub-headlines and the all-caps fix,
+ * computed once per wire. The stored move of a share the headline names is
+ * read only for stories with neither a usable brief sentence nor a summary.
+ * Never a vendor call (getQuotes reads stored quotes).
+ */
+async function withSubheadlines(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  const pending: { l: LoadedCluster; symbol: string }[] = [];
+  for (const l of list) {
+    const c = l.cluster;
+    const context = [
+      c.dek ?? "",
+      l.body?.md ?? "",
+      ...l.members.map((m) => m.dek ?? ""),
+    ].filter(Boolean);
+    if (isShouting(c.title))
+      c.title = sentenceCaseHeadline(c.title, context, c.tickers);
+    const sourceTexts = l.members.flatMap((m) => [m.headline, m.dek ?? ""]);
+    c.subheadline = subheadline({
+      title: c.title,
+      sourceTitle: c.sourceTitle ?? null,
+      briefMd: l.body?.md ?? null,
+      sourceTexts,
+      eventTime: c.eventTime,
+      dek: c.dek,
+    });
+    if (flag("m3Desks"))
+      c.whyItMatters = whyItMattersOf({
+        briefMd: l.body?.md ?? null,
+        sourceTexts,
+        eventTime: c.eventTime,
+      });
+    if (!c.subheadline) {
+      const named = confirmedTickers(c.sourceTitle ?? c.title, c.tickers);
+      if (named[0]) pending.push({ l, symbol: named[0] });
+    }
+  }
+  if (pending.length === 0) return list;
+  try {
+    const quotes = await getQuotes([...new Set(pending.map((p) => p.symbol))]);
+    for (const { l, symbol } of pending) {
+      const p = quotes.get(symbol.toUpperCase());
+      const inst = instrumentBySymbol(symbol);
+      if (!p?.value || !p.asOf || !inst || inst.assetClass !== "equity") continue;
+      const move: SubheadMove = {
+        name: shortCompanyName(inst.name),
+        symbol: inst.symbol,
+        changePct: p.value.changePct,
+        price: p.value.nativePrice ?? p.value.priceUsd,
+        currency: p.value.nativePrice != null ? p.value.nativeCurrency : "USD",
+        asOf: p.asOf,
+      };
+      const c = l.cluster;
+      c.subheadline = subheadline({ title: c.title, sourceTitle: c.sourceTitle, move });
+    }
+  } catch (err) {
+    console.error("[wire] sub-headline quotes unavailable:", err);
+  }
+  return list;
+}
+
+/** withSubheadlines only when m3Brand or m3Desks is on (unchanged with both off). */
+async function withM3(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  let out = list;
+  // Front page enhancement 6.5 (m3Desks): no generic or repeated photo.
+  if (flag("m3Desks")) {
+    const clean = dropGenericPhotos(out.map((l) => l.cluster));
+    out = out.map((l, i) => ({ ...l, cluster: clean[i]! }));
+  }
+  return flag("m3Brand") || flag("m3Desks") ? withSubheadlines(out) : out;
+}
+
+/**
  * Load the whole ranked wire once per request (React `cache` dedupes the calls
  * from readWire / readCluster / readSectionSummaries in a single render).
  *
@@ -608,11 +734,17 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
         console.error("[wire] re-rank failed; using stored scores:", err);
       }
       live = collapseNearDuplicates(loaded.sort(byImportance));
+      // Mizaan 2.0 (5.5): one card per event, with every report's sources.
+      if (flag("m2Ws2")) live = mergeSameEvents(live);
     }
   }
 
   if (live.length === 0 && isDemoMode())
-    return (await computeDemoWire()).filter(isAllowedStory).map(presented);
+    return withM3(
+      await withResolvedImages(
+        (await computeDemoWire()).filter(isAllowedStory).map(presented),
+      ),
+    );
 
   const liveSlugs = new Set(live.map((l) => l.cluster.slug));
   const [eureka, editorial] = await Promise.all([
@@ -622,65 +754,211 @@ const loadAll = cache(async (): Promise<LoadedCluster[]> => {
   // Real news leads; the evergreen explainers + curated editorial fall to their
   // natural rank by importance. Stub stories (no brief, no real dek) are hidden
   // so readers never get a two-line "article".
-  return withFillers(
-    [
-      ...live,
-      ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
-      ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
-    ]
-      .filter(isSubstantive)
-      .filter(isAllowedStory)
-      .sort(byImportance)
-      .map(presented),
+  return withM3(
+    await withTopicPhotos(
+      await withResolvedImages(
+        await withFillers(
+          [
+            ...live,
+            ...editorial.filter((l) => !liveSlugs.has(l.cluster.slug)),
+            ...eureka.filter((l) => !liveSlugs.has(l.cluster.slug)),
+          ]
+            .filter(isSubstantive)
+            .filter(isAllowedStory)
+            .sort(byImportance)
+            .map(presented),
+        ),
+      ),
+    ),
   );
 });
+
+/**
+ * Symbols with enough stored daily closes for a chart image: Postgres spans
+ * (one query), or the sample candles in demo mode. Never a vendor call.
+ */
+async function chartedSymbols(symbols: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (symbols.length === 0) return out;
+  if (isDbConfigured()) {
+    const { candleDateSpans } = await import("@/lib/db/queries/candles");
+    const spans = await candleDateSpans(symbols);
+    const now = Date.now();
+    for (const [sym, sp] of spans) {
+      const first = Date.parse(`${sp.first}T00:00:00Z`);
+      const last = Date.parse(`${sp.last}T00:00:00Z`);
+      // Current (within 10 days) and at least ~6 weeks deep (≥ 20 closes).
+      if (now - last <= 10 * 86_400_000 && last - first >= 42 * 86_400_000)
+        out.add(sym.toUpperCase());
+    }
+  } else if (isDemoMode()) {
+    for (const sym of symbols)
+      if (demo.candles(sym, "6M").length >= CHART_MIN_BARS) out.add(sym);
+  }
+  return out;
+}
+
+/**
+ * Mizaan 2.0 image resolver (§7.1, m2Ws4): a chart, a matched photo or the
+ * drawn section art for every story (lib/news/image-resolver.ts). Flag off,
+ * or any failure: the stories pass through unchanged.
+ */
+async function withResolvedImages(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  if (!flag("m2Ws4")) return list;
+  try {
+    const symbols = [
+      ...new Set(
+        list
+          .map((l) => l.cluster.tickers[0]?.toUpperCase())
+          .filter((s): s is string => Boolean(s)),
+      ),
+    ];
+    const charted = await chartedSymbols(symbols);
+    return list.map((l) => {
+      const img = resolveImage(l.cluster, charted);
+      return {
+        ...l,
+        cluster: {
+          ...l.cluster,
+          imageUrl: img.src,
+          imageCredit: img.credit,
+          imageKind: img.kind,
+          imageAlt: img.alt,
+        },
+      };
+    });
+  } catch (err) {
+    console.error("[wire] image resolver failed; stored covers kept:", err);
+    return list;
+  }
+}
+
+/**
+ * Topic-matched stock photos (owner request, 2026-12-15;
+ * lib/news/topic-photo.ts): a finance story outside the Gulf that the resolver
+ * left on drawn art gets a photo of the subject its headline names (oil → a
+ * refinery, the dollar → banknotes, Japan → Tokyo). Database read only, through
+ * the same pool reader as the fillers. Any failure keeps the stories unchanged.
+ */
+async function withTopicPhotos(list: LoadedCluster[]): Promise<LoadedCluster[]> {
+  try {
+    const needed = new Set<string>();
+    for (const l of list) {
+      if (!wantsTopicPhoto(l.cluster)) continue;
+      const topic = photoTopicFor(l.cluster.sourceTitle ?? l.cluster.title);
+      if (topic) needed.add(topicPoolKey(topic.id));
+    }
+    if (needed.size === 0 || !isDbConfigured()) return list;
+    const sets = await readFillerSets([...needed].map(fillerKey));
+    const pools = new Map<string, FillerPhoto[]>(
+      [...needed].map((pool) => [pool, sets.get(fillerKey(pool)) ?? []]),
+    );
+    const filled = assignTopicPhotos(
+      list.map((l) => l.cluster),
+      pools,
+    );
+    return list.map((l, i) => ({ ...l, cluster: filled[i]! }));
+  } catch (err) {
+    console.error("[wire] topic photos unavailable:", err);
+    return list;
+  }
+}
 
 /**
  * Every story without its own photo gets a filler from its section's pool
  * (lib/news/filler.ts; database read only). Any failure keeps the drawn covers.
  */
 /**
- * The last filler pools read (2026-11-28): owner screenshots showed whole
- * pages of drawn covers when one database read of the pools was slow and the
- * page fell back to no photos at all. A good read is kept in memory and, every
- * 10 minutes, in KV for fresh instances; a failed read uses those instead.
+ * Filler and topic photo pools, read cache-first (2026-12-16).
+ *
+ * 2026-11-28: owner screenshots showed whole pages of drawn covers when one
+ * database read of the pools was slow; a failed read then fell back to the
+ * last good copy. That copy held only the pools the instance had asked for
+ * before, so a page could still lose its markets or economy photos, and every
+ * render still waited on the database. On 2026-12-16 reads were taking about
+ * 3 s against a 3 s timeout and cards showed drawn covers again.
+ *
+ * Now: the pools (refreshed weekly by the cluster job) are served from memory,
+ * then from one KV copy holding EVERY pool; the database is read only when that
+ * copy is older than FILLER_REFRESH_MS or lacks a requested pool, and a failed
+ * read falls back to whatever copy exists, however old.
  */
-export const FILLER_BACKUP_KEY = "fillers:pools:v1";
-const FILLER_BACKUP_TTL_S = 24 * 3600;
-let lastFillerSets: Map<string, FillerPhoto[]> | null = null;
-let lastFillerBackupAt = 0;
+export const FILLER_BACKUP_KEY = "fillers:pools:v2";
+const LEGACY_FILLER_BACKUP_KEY = "fillers:pools:v1";
+const FILLER_BACKUP_TTL_S = 14 * 24 * 3600;
+const FILLER_REFRESH_MS = 30 * 60_000;
+interface FillerSnapshot {
+  at: number;
+  sets: Map<string, FillerPhoto[]>;
+}
+let fillerSnapshot: FillerSnapshot | null = null;
+
+/** Every section pool, so one database read refreshes all of them. */
+function allSectionPoolKeys(): string[] {
+  return [...Object.keys(FILLER_QUERIES), "gcc", "general"].map(fillerKey);
+}
+
+async function sharedFillerSnapshot(): Promise<FillerSnapshot | null> {
+  try {
+    const v2 = await cacheGet<{ at: number; sets: [string, FillerPhoto[]][] }>(
+      FILLER_BACKUP_KEY,
+    );
+    if (v2 && Array.isArray(v2.sets) && v2.sets.length > 0)
+      return { at: v2.at, sets: new Map(v2.sets) };
+    const v1 = await cacheGet<[string, FillerPhoto[]][]>(LEGACY_FILLER_BACKUP_KEY);
+    if (Array.isArray(v1) && v1.length > 0) return { at: 0, sets: new Map(v1) };
+  } catch {
+    // KV unavailable: fall through to the database.
+  }
+  return null;
+}
+
+function pick(
+  sets: Map<string, FillerPhoto[]>,
+  keys: string[],
+): Map<string, FillerPhoto[]> {
+  const out = new Map<string, FillerPhoto[]>();
+  for (const k of keys) {
+    const v = sets.get(k);
+    if (v && v.length > 0) out.set(k, v);
+  }
+  return out;
+}
 
 export async function readFillerSets(
   keys: string[],
 ): Promise<Map<string, FillerPhoto[]>> {
+  fillerSnapshot ??= await sharedFillerSnapshot();
+  const snap = fillerSnapshot;
+  if (
+    snap &&
+    Date.now() - snap.at < FILLER_REFRESH_MS &&
+    keys.every((k) => snap.sets.has(k))
+  )
+    return pick(snap.sets, keys);
   try {
     const { dbPhotoSets } = await import("@/lib/db/queries/photos");
-    const sets = (await dbPhotoSets(keys)) as Map<string, FillerPhoto[]>;
-    if (sets.size > 0) {
-      lastFillerSets = new Map([...(lastFillerSets ?? []), ...sets]);
-      if (Date.now() - lastFillerBackupAt > 10 * 60_000) {
-        lastFillerBackupAt = Date.now();
-        void cachePut(FILLER_BACKUP_KEY, FILLER_BACKUP_TTL_S, [
-          ...lastFillerSets,
-        ]).catch(() => {});
-      }
-    }
-    return sets;
+    const wanted = [...new Set([...keys, ...allSectionPoolKeys()])];
+    const read = (await dbPhotoSets(wanted)) as Map<string, FillerPhoto[]>;
+    const sets = new Map(snap?.sets ?? []);
+    // A pool not in the database yet is remembered as empty, so it does not
+    // send every render back to the database until the next refresh.
+    for (const k of wanted) sets.set(k, read.get(k) ?? sets.get(k) ?? []);
+    fillerSnapshot = { at: Date.now(), sets };
+    void cachePut(FILLER_BACKUP_KEY, FILLER_BACKUP_TTL_S, {
+      at: fillerSnapshot.at,
+      sets: [...sets],
+    }).catch(() => {});
+    return pick(sets, keys);
   } catch (err) {
-    if (lastFillerSets) return lastFillerSets;
-    const shared = await cacheGet<[string, FillerPhoto[]][]>(FILLER_BACKUP_KEY);
-    if (shared && shared.length > 0) {
-      lastFillerSets = new Map(shared);
-      return lastFillerSets;
-    }
+    if (snap) return pick(snap.sets, keys);
     throw err;
   }
 }
 
 /** Test seam. */
 export function __resetFillerBackup(): void {
-  lastFillerSets = null;
-  lastFillerBackupAt = 0;
+  fillerSnapshot = null;
 }
 
 async function withFillers(list: LoadedCluster[]): Promise<LoadedCluster[]> {

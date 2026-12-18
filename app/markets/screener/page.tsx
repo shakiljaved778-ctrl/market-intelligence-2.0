@@ -1,13 +1,18 @@
 import Link from "next/link";
+import { INSTRUMENTS } from "@/content/instruments";
 import { ScreenerTable, type SortKey } from "@/components/market/ScreenerTable";
 import { NoData } from "@/components/market/Provenance";
 import { pageMeta } from "@/lib/seo";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { getDisplayCurrency } from "@/lib/currency/server";
 import { summaryStamp } from "@/lib/market/provenance";
+import { currentViewer } from "@/lib/account/session";
 import { flag } from "@/lib/flags";
 import { SavedScreens } from "@/components/data/SavedScreens";
 import { dbLatestValuations } from "@/lib/db/queries/fundamentals";
+import { candleRanges } from "@/lib/db/queries/candles";
+import { position52w } from "@/lib/market/screener-extra";
+import { Paywall } from "@/components/monetise/Paywall";
 import {
   CAP_OPTIONS,
   PE_OPTIONS,
@@ -86,6 +91,17 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
 
   const all = await readUniverse();
   const coverage = coverageOf(all);
+  // Mizaan 2.0 (#26): instruments without a current price are listed, greyed,
+  // with the reason — not silently left out.
+  const priced = new Set(all.map((r) => r.symbol));
+  const unpriced = flag("m2Ws1")
+    ? INSTRUMENTS.filter(
+        (i) =>
+          !priced.has(i.symbol) &&
+          (!assetClass || i.assetClass === assetClass) &&
+          (!exchange || i.exchange === exchange),
+      )
+    : [];
   // v3 Phase 2 (dataV3): sector, region, size, P/E and yield filters.
   const dataV3 = flag("dataV3");
   const screen = parseScreen((k) => (dataV3 ? one(sp[k]) : ""));
@@ -110,6 +126,16 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
   const page = Math.min(pages, Math.max(1, Number.parseInt(one(sp.page), 10) || 1));
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const sparks = await readTrends(rows.map((r) => r.symbol));
+  // Mizaan 2.0 (§8.6): 52-week position from stored daily bars (one query).
+  const ws5 = flag("m2Ws5");
+  const ranges = ws5
+    ? await candleRanges(rows.map((r) => r.symbol)).catch(() => new Map())
+    : new Map();
+  const pos52 = ws5
+    ? Object.fromEntries(
+        rows.map((r) => [r.symbol, position52w(r.priceUsd, ranges.get(r.symbol))]),
+      )
+    : undefined;
 
   // Build a link that keeps the current filters and overrides some parameters.
   const href = (over: Record<string, string>) => {
@@ -324,7 +350,10 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
             <p className="text-text-low text-[12px]">
               <span className="tnum text-text-mid">{coverage.priced}</span> of{" "}
               <span className="tnum text-text-mid">{coverage.total}</span> tracked
-              instruments have a current price; the rest are not listed.
+              instruments have a current price
+              {flag("m2Ws1")
+                ? "; the rest are listed below the table."
+                : "; the rest are not listed."}
             </p>
           </div>
 
@@ -333,6 +362,7 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
               rows={rows}
               currency={currency}
               sparks={sparks}
+              pos52={pos52}
               sort={sort}
               asc={asc}
               sortHref={(key) =>
@@ -353,6 +383,38 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
               }
             />
           </div>
+
+          {unpriced.length > 0 ? (
+            <details className="mt-6 text-[13px]">
+              <summary className="text-ink-2 cursor-pointer">
+                {unpriced.length} more{" "}
+                {unpriced.length === 1 ? "instrument" : "instruments"} without a current
+                price
+              </summary>
+              <ul className="text-ink-3 mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+                {unpriced.map((i) => (
+                  <li key={i.symbol} className="flex justify-between gap-3">
+                    <span>
+                      <span className="tnum">{i.symbol}</span> · {i.name} · {i.exchange}
+                    </span>
+                    <span className="text-ink-4">
+                      {[
+                        "QSE",
+                        "TADAWUL",
+                        "ADX",
+                        "DFM",
+                        "BOURSA",
+                        "MSX",
+                        "BHB",
+                      ].includes(i.exchange.toUpperCase())
+                        ? "GCC prices coming soon"
+                        : "Price coming soon"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
 
           {pages > 1 ? (
             <nav
@@ -388,6 +450,50 @@ export default async function ScreenerPage({ searchParams }: SearchParams) {
           ) : null}
 
           {stamp ? <p className="text-text-low mt-3 text-[11px]">{stamp}.</p> : null}
+          {ws5 ? (
+            // Mizaan 2.0 (§8.6, §10.3): CSV export is a Pro feature once plans are on.
+            flag("m2Ws7") ? (
+              <div className="mt-2">
+                <Paywall
+                  feature="screener.csv"
+                  label="CSV export"
+                  viewer={await currentViewer()}
+                >
+                  <p className="mt-2 text-[12px]">
+                    <a
+                      href={href({ page: "1" }).replace(
+                        "/markets/screener",
+                        "/markets/screener/export.csv",
+                      )}
+                      className="text-brand"
+                      download
+                    >
+                      Download this view as CSV
+                    </a>{" "}
+                    <span className="text-text-low">
+                      · every matching row, each price with its source and time
+                    </span>
+                  </p>
+                </Paywall>
+              </div>
+            ) : (
+              <p className="mt-2 text-[12px]">
+                <a
+                  href={href({ page: "1" }).replace(
+                    "/markets/screener",
+                    "/markets/screener/export.csv",
+                  )}
+                  className="text-brand"
+                  download
+                >
+                  Download this view as CSV
+                </a>{" "}
+                <span className="text-text-low">
+                  · every matching row, each price with its source and time
+                </span>
+              </p>
+            )
+          ) : null}
           <p className="text-text-low mt-1 text-[11px]">
             Change is versus the prior close (24 hours for crypto). The 30-day trend is
             drawn only where daily closes are stored. A Shariah-compliance screen will

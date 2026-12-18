@@ -153,6 +153,51 @@ describe("Groq daily limit is per model (2026-11-28)", () => {
   });
 });
 
+describe("a requests-per-day (RPD) limit also skips the model (2026-12-17)", () => {
+  it("moves to the next model at once instead of waiting and retrying", async () => {
+    const { vi } = await import("vitest");
+    process.env.GROQ_API_KEY = "test";
+    const groq = await import("./groq");
+    groq.__setGroqPacing(0);
+    groq.__setGroqDailyLimitUntil(0);
+    groq.__setGroqLiveModels(null);
+    // Both gpt-oss models are out for the day, whichever is tried first.
+    const spent = new Set(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: { body: string }) => {
+        const model = JSON.parse(init.body).model as string;
+        asked.push(model);
+        if (spent.has(model)) {
+          return new Response(
+            `{"error":{"message":"Rate limit reached for model \`${model}\` in organization \`org_x\` service tier \`on_demand\` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s."}}`,
+            { status: 429, headers: { "retry-after": "864" } },
+          );
+        }
+        return Response.json({
+          choices: [{ message: { content: "Apple reported results, Reuters said." } }],
+        });
+      }),
+    );
+    const started = Date.now();
+    const brief = await groq.generateBrief(`rpd-${Date.now()}`, {
+      title: "Apple reports results",
+      section: "markets",
+      sources: ["Reuters"],
+    });
+    // No 30-second wait-and-retry: each spent model is asked once, then skipped.
+    expect(Date.now() - started).toBeLessThan(5_000);
+    for (const m of spent)
+      expect(asked.filter((a) => a === m).length).toBeLessThanOrEqual(1);
+    expect(brief?.model && spent.has(brief.model)).toBe(false);
+    for (const m of spent) expect(groq.groqDailyLimitReached(Date.now(), m)).toBe(true);
+    vi.unstubAllGlobals();
+    groq.__setGroqDailyLimitUntil(0);
+    delete process.env.GROQ_API_KEY;
+  });
+});
+
 describe("forecast sentences are dropped, not published (2026-11-28)", () => {
   it("removes only the sentences with forecast wording, keeping headline and dek", async () => {
     const { dropSentencesWith, speculativePhrases } = await import("./groq");
