@@ -312,3 +312,39 @@ describe("RBI and SEC notices stay out of Top stories (owner, 2026-12-17)", () =
     }
   });
 });
+
+describe("routine notices on the homepage (owner, 2026-12-18)", () => {
+  const routine = [
+    s({
+      title: "Fed takes action against former Heritage State Bank employee",
+      importanceScore: 9,
+    }),
+    s({
+      title: "SEC publishes updated US capital markets statistics",
+      importanceScore: 9,
+    }),
+    s({
+      title: "Treasury Bills auction results announced",
+      region: "QA",
+      importanceScore: 9,
+    }),
+  ];
+  const news = [
+    ...Array.from({ length: 8 }, () => s({})),
+    ...Array.from({ length: 4 }, () => s({ region: "QA" })),
+    s({ region: "AE" }),
+  ];
+  const home = buildHomeV2([...routine, ...news], { now: NOW });
+  const ids = new Set(routine.map((c) => c.slug));
+
+  it("keeps them out of Top stories, the lead and the GCC and Global desks", () => {
+    const shown = [
+      home.lead,
+      ...home.top,
+      ...home.regions.flatMap((r) => [...r.stories, ...(r.fill ?? [])]),
+      ...home.sectors.flatMap((r) => r.stories),
+    ].filter(Boolean) as WireCluster[];
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.some((c) => ids.has(c.slug))).toBe(false);
+  });
+});

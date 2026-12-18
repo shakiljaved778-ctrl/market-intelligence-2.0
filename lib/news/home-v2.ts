@@ -250,12 +250,16 @@ export function buildHomeV2(
   }
 
   const day = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now);
+  // Owner, 2026-12-18: routine notices stay out of the homepage desks (the
+  // region rails of the GCC desk and the region and sector rails of the
+  // Global desk) too. They keep their sections and pages.
+  const deskOk = (c: WireCluster) => fresh(c) && !isRoutine(c);
   const regions = railsFirst(REGION_RAILS, opts.regionPref ?? "global")
     .map((rail) => ({
       rail,
       stories: take(
         day
-          .filter((c) => fresh(c) && mixable(c) && geoTags(c).primary === rail.bucket)
+          .filter((c) => deskOk(c) && mixable(c) && geoTags(c).primary === rail.bucket)
           .slice(0, RAIL_SIZE),
       ),
       fill: [] as WireCluster[],
@@ -270,14 +274,14 @@ export function buildHomeV2(
       if (need <= 0 || !near) continue;
       r.fill = take(
         day
-          .filter((c) => fresh(c) && mixable(c) && near.includes(geoTags(c).primary))
+          .filter((c) => deskOk(c) && mixable(c) && near.includes(geoTags(c).primary))
           .slice(0, need),
       );
     }
 
   const sectors = SECTOR_RAILS.map((rail) => ({
     rail,
-    stories: take(day.filter((c) => fresh(c) && rail.match(c)).slice(0, RAIL_SIZE)),
+    stories: take(day.filter((c) => deskOk(c) && rail.match(c)).slice(0, RAIL_SIZE)),
   })).filter((r) => r.stories.length > 0);
 
   const sectionWindow = (id: string) => (c: WireCluster) => {
