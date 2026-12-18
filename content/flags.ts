@@ -38,9 +38,9 @@ export const REPO_SWITCHES: Partial<Record<FlagName, boolean>> = {
   financialLead: true,
   // Front page enhancement (Dec 2026): all OFF until the owner approves each
   // phase's gate (feat/front-page-enhancement).
-  m3Brand: false,
+  m3Brand: true, // owner, 18 Dec 2026
   m3Charts: false,
-  m3Desks: false,
+  m3Desks: true, // owner, 18 Dec 2026
   m3Video: false,
   m3Funds: false,
   m3Sharia: false,
