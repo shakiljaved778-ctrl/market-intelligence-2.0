@@ -6,6 +6,7 @@ import {
   shortCompanyName,
   sentenceCaseHeadline,
   subheadline,
+  whyItMattersOf,
 } from "./subheadline";
 
 const TITLE = "Brent climbs as supply fears return";
@@ -130,5 +131,17 @@ describe("brief labels", () => {
         "Why it matters: The statement sets out the framework the euro area's central bank will use for monetary policy in the coming months.",
     });
     expect(s?.text).toMatch(/^The statement sets out/);
+  });
+});
+
+describe("whyItMattersOf", () => {
+  it("takes the brief's own closing line", () => {
+    expect(
+      whyItMattersOf({
+        briefMd:
+          "Oil rose for a third day.\n\n**Why it matters:** Higher crude prices lift Gulf budget revenues and petrochemical margins.",
+      }),
+    ).toBe("Higher crude prices lift Gulf budget revenues and petrochemical margins.");
+    expect(whyItMattersOf({ briefMd: "No closing line here." })).toBeNull();
   });
 });

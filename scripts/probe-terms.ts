@@ -8,17 +8,28 @@ export {};
 
 const UA = "MizaanBot (+https://www.mizaan.tech/about)";
 
-// The pages read on 2026-12-17 (run 50132452720) are recorded in
-// content/source-candidates.yaml. This list is the current round: CNBC and NPR,
-// whose terms the first round could not read.
+// Earlier rounds (2026-12-17, runs 50132452720 and the CNBC/NPR round) are
+// recorded in content/source-candidates.yaml. This list is the current round.
 const TERMS_PAGES: { id: string; url: string; keepScripts?: boolean }[] = [
-  // CNBC's RSS page is drawn by JavaScript: keep its script data.
-  { id: "cnbc-rss", url: "https://www.cnbc.com/rss-feeds/", keepScripts: true },
-  { id: "cnbc-terms", url: "https://www.cnbc.com/nbcuniversal-terms-of-service/" },
-  { id: "nbcu-terms", url: "https://www.nbcuniversal.com/terms" },
-  { id: "npr-terms", url: "https://www.npr.org/about-npr/179876898/terms-of-use" },
-  { id: "npr-rss", url: "https://www.npr.org/rss/" },
-  { id: "npr-legal", url: "https://legacy.npr.org/about-npr/179876898/terms-of-use" },
+  // Front page enhancement 6.3 (2026-12-18): terms of the AI and chip
+  // newsrooms and regulators probed for the Tech & AI block.
+  { id: "openai-terms", url: "https://openai.com/policies/row-terms-of-use/" },
+  { id: "anthropic-terms", url: "https://www.anthropic.com/legal/website-terms" },
+  { id: "google-terms", url: "https://policies.google.com/terms" },
+  { id: "microsoft-terms", url: "https://www.microsoft.com/en-us/legal/terms-of-use" },
+  {
+    id: "nvidia-terms",
+    url: "https://www.nvidia.com/en-us/about-nvidia/terms-of-service/",
+  },
+  {
+    id: "intel-terms",
+    url: "https://www.intel.com/content/www/us/en/legal/terms-of-use.html",
+  },
+  { id: "amd-terms", url: "https://www.amd.com/en/legal/copyright.html" },
+  { id: "tsmc-terms", url: "https://www.tsmc.com/english/terms-of-use" },
+  { id: "asml-terms", url: "https://www.asml.com/en/legal/terms-of-use" },
+  { id: "ftc-copyright", url: "https://www.ftc.gov/site-information/privacy-policy" },
+  { id: "eu-reuse", url: "https://commission.europa.eu/legal-notice_en" },
 ];
 
 const KEY =

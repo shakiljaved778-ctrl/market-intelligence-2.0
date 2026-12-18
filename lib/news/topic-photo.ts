@@ -1,5 +1,6 @@
 import { isGccRegion, type Region } from "@/lib/curation/region";
 import { isFinancialSection } from "@/lib/curation/section";
+import { flag } from "@/lib/flags";
 import type { FillerPhoto } from "@/lib/news/filler";
 import type { ImageKind } from "@/lib/news/image-resolver";
 
@@ -262,6 +263,65 @@ export const PHOTO_TOPICS: readonly PhotoTopic[] = [
   },
 ];
 
+/**
+ * Front page enhancement 6.5 (m3Desks): more subject pools, checked before the
+ * topics above — data centres, AI, Islamic finance, funds, shipping and
+ * commercial property. Banks, aviation, chips and housing already exist.
+ */
+export const M3_PHOTO_TOPICS: readonly PhotoTopic[] = [
+  {
+    id: "datacentres",
+    label: "data centres",
+    patterns: [/\b(data cent(er|re)s?|hyperscal\w+|server farms?|ai power demand)\b/i],
+    queries: ["data center servers", "server room racks"],
+  },
+  {
+    id: "ai",
+    label: "artificial intelligence",
+    patterns: [
+      /\b(openai|anthropic|chatgpt|generative ai|genai|artificial intelligence|ai (models?|start-?ups?|labs?|chatbots?))\b/i,
+    ],
+    queries: ["computer chip close up", "circuit board macro"],
+  },
+  {
+    id: "islamicfinance",
+    label: "Islamic finance",
+    patterns: [
+      /\b(sukuk|islamic (finance|banks?|banking)|sharia\w*|shariah|takaful)\b/i,
+    ],
+    queries: ["islamic geometric pattern", "islamic architecture pattern"],
+  },
+  {
+    id: "funds",
+    label: "funds",
+    patterns: [
+      /\b(etfs?|exchange-traded funds?|mutual funds?|asset managers?|fund managers?|hedge funds?|blackrock|vanguard)\b/i,
+    ],
+    queries: ["new york financial district street", "financial district skyscrapers"],
+  },
+  {
+    id: "shipping",
+    label: "shipping",
+    patterns: [
+      /\b(shipping|freight|ports?|vessels?|maersk|container ships?|tankers?)\b/i,
+    ],
+    queries: ["container ship port", "cargo ship at sea"],
+  },
+  {
+    id: "property",
+    label: "commercial property",
+    patterns: [
+      /\b(commercial property|office (market|space|towers?)|reits?|property developers?)\b/i,
+    ],
+    queries: ["office buildings city", "modern office tower"],
+  },
+];
+
+/** The topics in force: the m3Desks pools first when that setting is on. */
+export function activePhotoTopics(): readonly PhotoTopic[] {
+  return flag("m3Desks") ? [...M3_PHOTO_TOPICS, ...PHOTO_TOPICS] : PHOTO_TOPICS;
+}
+
 export const topicPoolKey = (id: string) => `topic-${id}`;
 
 /** Photos kept per topic pool (one Pexels search returns up to 15). */
@@ -272,7 +332,7 @@ export const TOPIC_POOLS_PER_RUN = 10;
 
 /** PURE: the first topic the headline names, or null. */
 export function photoTopicFor(headline: string): PhotoTopic | null {
-  for (const t of PHOTO_TOPICS) {
+  for (const t of activePhotoTopics()) {
     if (t.patterns.some((re) => re.test(headline))) return t;
   }
   return null;
@@ -280,7 +340,9 @@ export function photoTopicFor(headline: string): PhotoTopic | null {
 
 /** Pool id → its Pexels searches, for the cluster job. */
 export function topicPoolQueries(): Record<string, string[]> {
-  return Object.fromEntries(PHOTO_TOPICS.map((t) => [topicPoolKey(t.id), t.queries]));
+  return Object.fromEntries(
+    activePhotoTopics().map((t) => [topicPoolKey(t.id), t.queries]),
+  );
 }
 
 interface TopicPhotoable {
@@ -301,7 +363,9 @@ interface TopicPhotoable {
  * the story itself, so it stays).
  */
 export function wantsTopicPhoto(item: TopicPhotoable): boolean {
-  if (!isFinancialSection(item.section)) return false;
+  // Front page enhancement 6.5: Tech & AI stories get subject photos too.
+  const tech = item.section === "technology" && flag("m3Desks");
+  if (!isFinancialSection(item.section) && !tech) return false;
   if (isGccRegion(item.region)) return false;
   if (item.imageKind === "chart") return false;
   return item.imageKind === "art" || item.imageKind === "stock" || !item.imageUrl;
@@ -347,4 +411,54 @@ export function assignTopicPhotos<T extends TopicPhotoable>(
       imageAlt: `Illustrative photo (${topic.label}): ${item.title}`,
     };
   });
+}
+
+/**
+ * Front page enhancement 6.5 (m3Desks): no generic photo on a finance story.
+ * A stored generic photo (`kind: "stock"`, from broad searches that return
+ * office meetings, handshakes and trading screens) that no topic replaced is
+ * dropped for the drawn section cover, and a photo already used by a
+ * higher-ranked story is not repeated. "No image is better than a wrong
+ * image." PURE; list order is rank order.
+ */
+export function dropGenericPhotos<T extends TopicPhotoable>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.map((item) => {
+    const url = item.imageUrl;
+    const generic =
+      item.imageKind === "stock" &&
+      (isFinancialSection(item.section) || item.section === "technology") &&
+      !isGccRegion(item.region);
+    const repeat = !!url && seen.has(url) && item.imageKind !== "chart";
+    if (url) seen.add(url);
+    if (!generic && !repeat) return item;
+    return {
+      ...item,
+      imageUrl: null,
+      imageCredit: null,
+      imageKind: "art" as const,
+      imageAlt: undefined,
+    };
+  });
+}
+
+/**
+ * Front page enhancement 6.5: the lead photo at least 1600px wide. Pexels
+ * serves any size from the same photo by query string; other hosts are left
+ * as they are. PURE.
+ */
+export function leadPhotoUrl(url: string | null): string | null {
+  if (!url) return url;
+  try {
+    const u = new URL(url);
+    if (u.hostname !== "images.pexels.com") return url;
+    u.searchParams.set("auto", "compress");
+    u.searchParams.set("cs", "tinysrgb");
+    u.searchParams.set("fit", "crop");
+    u.searchParams.set("w", "1920");
+    u.searchParams.set("h", "1080");
+    return u.toString();
+  } catch {
+    return url;
+  }
 }

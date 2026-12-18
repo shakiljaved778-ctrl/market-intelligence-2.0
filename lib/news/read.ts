@@ -29,6 +29,7 @@ import { confirmedTickers } from "@/lib/news/ticker-guard";
 import { mergeSameEvents } from "@/lib/news/merge-events";
 import {
   assignTopicPhotos,
+  dropGenericPhotos,
   photoTopicFor,
   topicPoolKey,
   wantsTopicPhoto,
@@ -55,6 +56,7 @@ import {
   isShouting,
   sentenceCaseHeadline,
   shortCompanyName,
+  whyItMattersOf,
   subheadline,
   type Subheadline,
   type SubheadMove,
@@ -117,6 +119,11 @@ export interface WireCluster extends SluggedCluster {
    * null when none qualifies (no filler).
    */
   subheadline?: Subheadline | null;
+  /**
+   * Front page enhancement 6.2 (m3Desks): the stored brief's own "Why it
+   * matters" line, for Editor's Picks. Absent with the flag off.
+   */
+  whyItMatters?: string | null;
 }
 
 export interface ClusterMember {
@@ -645,6 +652,12 @@ async function withSubheadlines(list: LoadedCluster[]): Promise<LoadedCluster[]>
       eventTime: c.eventTime,
       dek: c.dek,
     });
+    if (flag("m3Desks"))
+      c.whyItMatters = whyItMattersOf({
+        briefMd: l.body?.md ?? null,
+        sourceTexts,
+        eventTime: c.eventTime,
+      });
     if (!c.subheadline) {
       const named = confirmedTickers(c.sourceTitle ?? c.title, c.tickers);
       if (named[0]) pending.push({ l, symbol: named[0] });
@@ -674,9 +687,15 @@ async function withSubheadlines(list: LoadedCluster[]): Promise<LoadedCluster[]>
   return list;
 }
 
-/** withSubheadlines only when m3Brand is on (the site is unchanged with it off). */
+/** withSubheadlines only when m3Brand or m3Desks is on (unchanged with both off). */
 async function withM3(list: LoadedCluster[]): Promise<LoadedCluster[]> {
-  return flag("m3Brand") ? withSubheadlines(list) : list;
+  let out = list;
+  // Front page enhancement 6.5 (m3Desks): no generic or repeated photo.
+  if (flag("m3Desks")) {
+    const clean = dropGenericPhotos(out.map((l) => l.cluster));
+    out = out.map((l, i) => ({ ...l, cluster: clean[i]! }));
+  }
+  return flag("m3Brand") || flag("m3Desks") ? withSubheadlines(out) : out;
 }
 
 /**

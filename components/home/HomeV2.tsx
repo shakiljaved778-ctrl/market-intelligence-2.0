@@ -38,7 +38,21 @@ import { readLatestOriginal } from "@/lib/news/originals";
 import type { WireCluster } from "@/lib/news/read";
 import { MarketBoard, MarketWrapCard } from "@/components/market/MarketBoard";
 import { readMarketBoard } from "@/lib/market/market-board-read";
-import { summarise } from "@/lib/market/market-board";
+import { summarise, type BarSet } from "@/lib/market/market-board";
+import {
+  CHIP_SHARES,
+  editorsPicks,
+  isRoutine,
+  liveWireAllowed,
+  namedMoverStories,
+  techDesk,
+} from "@/lib/news/desks";
+import { editorsPins } from "@/lib/news/editors-picks";
+import { materiality } from "@/lib/news/materiality";
+import { videoSlots } from "@/lib/videos/slots";
+import { readVideos, type VideoItem } from "@/lib/videos/read";
+import { EditorsPicksBlock, TechDesk, VideoSlot } from "@/components/home/DeskBlocks";
+import { rowItemOfStamp, rowStamp } from "@/lib/market/row-stamp";
 import {
   KIND_LABELS,
   storiesForMovers,
@@ -215,7 +229,7 @@ export async function HomeV2({
   // v3 Phase 6 B2 (homeV3): the reader's region re-weights the mix and puts
   // its rail first; "global" (also the flag-off value) is the standard mix.
   const region = await getRegionPref();
-  const home = buildHomeV2(clusters, {
+  const built = buildHomeV2(clusters, {
     now: t,
     featured: pick,
     movers: moves,
@@ -223,12 +237,62 @@ export async function HomeV2({
     regionPref: region,
     sourceKinds: sourceTiers(),
   });
+  // Front page enhancement, Phase 3 (m3Desks): Editor's Picks and the Tech &
+  // AI desk take the most important stories not already in Top stories or
+  // Wall Street; a story appears once on the page, so the rails below drop
+  // them; routine notices leave Trending and Wall Street.
+  let home = built;
+  let picks: ReturnType<typeof editorsPicks> = [];
+  let tech: WireCluster[] = [];
+  if (flag("m3Desks")) {
+    const wallStreet = built.wallStreet.filter((p) => !isRoutine(p.cluster));
+    const used = new Set<string>([
+      ...(built.lead ? [built.lead.slug] : []),
+      ...built.top.map((c) => c.slug),
+      ...wallStreet.map((p) => p.cluster.slug),
+    ]);
+    picks = editorsPicks(clusters, {
+      now: t,
+      used,
+      score: (c) => materiality(c, { now: t, moves }).score,
+      pins: editorsPins(),
+    });
+    for (const p of picks) used.add(p.cluster.slug);
+    tech = techDesk(clusters, { now: t, used });
+    const taken = new Set([
+      ...picks.map((p) => p.cluster.slug),
+      ...tech.map((c) => c.slug),
+    ]);
+    const keep = (c: WireCluster) => !taken.has(c.slug);
+    const rail = <R,>(r: {
+      rail: R;
+      stories: WireCluster[];
+      fill?: WireCluster[];
+    }) => ({
+      ...r,
+      stories: r.stories.filter(keep),
+      fill: r.fill?.filter(keep),
+    });
+    home = {
+      ...built,
+      wallStreet,
+      trending: built.trending.filter((c) => keep(c) && !isRoutine(c)),
+      regions: built.regions.map(rail).filter((r) => r.stories.length > 0),
+      sectors: built.sectors.map(rail).filter((r) => r.stories.length > 0),
+      deals: built.deals.map(rail).filter((r) => r.stories.length > 0),
+      sports: built.sports.filter(keep),
+    };
+  }
   const moverRows = wallStreetMovers(quotes, t);
-  const moverStories = storiesForMovers(
+  const allMoverStories = storiesForMovers(
     moverRows.map((r) => r.symbol),
     clusters,
     t,
   );
+  // Front page enhancement 6.4 (m3Desks): a mover links to a story only when
+  // the story's headline or summary names that company.
+  const desks = flag("m3Desks");
+  const moverStories = desks ? namedMoverStories(allMoverStories) : allMoverStories;
   // The Mizaan Original leads (owner decision, 2026-12-01); without a current
   // one, the most important Wall Street story takes the lead card.
   const wsLead = original ? null : (home.wallStreet[0]?.cluster ?? null);
@@ -239,7 +303,9 @@ export async function HomeV2({
   // below it, so a story appears once above the fold.
   const aboveFold = new Set(home.wallStreet.map((p) => p.cluster.slug));
   const live = liveTicker(
-    clusters,
+    // Front page enhancement 6.1 (m3Desks): finance, economy, deals, energy,
+    // crypto and technology only.
+    desks ? clusters.filter(liveWireAllowed) : clusters,
     liveEditorialIds(t),
     t,
     MIX_CONFIG,
@@ -325,6 +391,43 @@ export async function HomeV2({
       chart={spy ? summarise(spy.closes, "1M") : null}
     />
   ) : null;
+  // Phase 3 blocks (m3Desks / m3Video).
+  const desksOn = flag("m3Desks");
+  const picksBlock = desksOn ? <EditorsPicksBlock picks={picks} /> : null;
+  let chips: BarSet = { items: [], date: null, older: new Set() };
+  let chipsWhen: string | null = null;
+  if (desksOn) {
+    const rows = universe.filter((r) => CHIP_SHARES.includes(r.symbol));
+    const day = (r: (typeof rows)[number]) => (r.priced.asOf ?? "").slice(0, 10);
+    const latest = rows.map(day).sort().at(-1) ?? "";
+    const current = rows.filter((r) => latest && day(r) === latest);
+    chips = {
+      items: current
+        .map((r) => ({
+          symbol: r.symbol,
+          label: r.name
+            .replace(
+              /,?\s+(Inc\.?|Corp(oration)?\.?|N\.V\.|Holdings?|Ltd\.?|Co\.?)$/,
+              "",
+            )
+            .replace(/,?\s+(Inc\.?|Corp(oration)?\.?|Ltd\.?)$/, ""),
+          changePct: r.changePct,
+          date: latest,
+        }))
+        .sort((a, b) => b.changePct - a.changePct),
+      date: latest || null,
+      older: new Set(),
+    };
+    chipsWhen = rowStamp(current.map((r) => rowItemOfStamp(r.symbol, r.priced))).row;
+  }
+  const techBlock = desksOn ? (
+    <TechDesk stories={tech} chips={chips} when={chipsWhen} />
+  ) : null;
+  const videos: VideoItem[] = flag("m3Video")
+    ? videoSlots(await readVideos(24).catch(() => []), t)
+    : [];
+  const videoBlock = (i: number) =>
+    videos[i] ? <VideoSlot video={videos[i]!} index={i + 1} /> : null;
   const topBlock = (
     <>
       {/* 3. Lead + top stories (content mix) */}
@@ -530,7 +633,95 @@ export async function HomeV2({
       ) : null}
     </>
   );
-  const calendarBlock = (
+  // Front page enhancement 6.4 (m3Desks): a Calendar group with no stored
+  // dates is hidden, and the block never says "coming soon".
+  const upcomingReleases = (releases?.releases ?? []).filter((r) => {
+    const at = Date.parse(r.at);
+    return at >= t - 3_600_000 && at <= t + 7 * 86_400_000;
+  }).length;
+  const deskCalendarBlock =
+    upcomingReleases + earnings.length + ipos.length + home.trending.length > 0 ? (
+      <div className="border-hairline mb-10 grid grid-cols-1 gap-8 border-t pt-8 lg:grid-cols-12">
+        {upcomingReleases + earnings.length + ipos.length > 0 ? (
+          <section aria-labelledby="calendar-heading" className="lg:col-span-6">
+            <SectionHead
+              id="calendar-heading"
+              title="Calendar"
+              href="/briefing/outlook"
+              link="Week ahead"
+            />
+            {upcomingReleases > 0 ? (
+              <div className="mb-4">
+                <p className="t-micro text-ink-3 mb-2">
+                  Economic releases · next 7 days
+                </p>
+                <ReleaseList stored={releases ?? null} now={t} limit={6} />
+              </div>
+            ) : null}
+            {earnings.length + ipos.length > 0 ? (
+              <>
+                <ul className="text-ink-2 space-y-1.5 text-[13px]">
+                  {earnings.map((e) => (
+                    <li key={`${e.symbol}-${e.date}`}>
+                      <span className="tnum text-ink-3">{dateLabel(e.date)}</span> ·
+                      Earnings ·{" "}
+                      <Link href={`/quote/${e.symbol}`} className="hover:text-brand">
+                        {e.symbol} {instrumentBySymbol(e.symbol)?.name ?? ""}
+                      </Link>
+                    </li>
+                  ))}
+                  {ipos.map((i) => (
+                    <li key={`${i.symbol ?? i.name}-${i.date}`}>
+                      <span className="tnum text-ink-3">{dateLabel(i.date)}</span> · IPO
+                      · {i.name ?? i.symbol}
+                      {i.exchange ? ` (${i.exchange})` : ""}
+                    </li>
+                  ))}
+                </ul>
+                {calendar ? (
+                  <p className="text-ink-4 mt-3 text-[11px]">
+                    US listings · fetched {formatAsOf(calendar.fetchedAt)}.{" "}
+                    <Link href="/data-sources" className="hover:text-ink underline">
+                      Sources and delays
+                    </Link>
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+          </section>
+        ) : null}
+        {home.trending.length > 0 ? (
+          <section aria-labelledby="trending-heading" className="lg:col-span-6">
+            <SectionHead id="trending-heading" title="Trending" />
+            <ol className="space-y-2">
+              {home.trending.map((c, i) => (
+                <li key={c.slug} className="flex gap-3">
+                  <span className="tnum text-ink-3 w-5 shrink-0 text-[13px]">
+                    {i + 1}
+                  </span>
+                  <Link
+                    href={`/news/${c.slug}`}
+                    className="text-ink hover:text-brand text-[14px] leading-snug font-semibold"
+                  >
+                    {c.title}
+                    <span className="text-ink-3 ml-2 text-[12px] font-normal">
+                      {c.sourceCount} {c.sourceCount === 1 ? "source" : "sources"} ·{" "}
+                      {storyAgeLabel(c.section, c.eventTime)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <p className="text-ink-4 mt-3 text-[11px]">
+              Most widely covered in the last 24 hours.
+            </p>
+          </section>
+        ) : null}
+      </div>
+    ) : null;
+  const calendarBlock = desksOn ? (
+    deskCalendarBlock
+  ) : (
     <>
       {/* 10. Calendars (stored data only) and 11. Trending */}
       <div className="border-hairline mb-10 grid grid-cols-1 gap-8 border-t pt-8 lg:grid-cols-12">
@@ -746,18 +937,43 @@ export async function HomeV2({
         {marketWrapBlock}
         {topBlock}
         {marketBoardBlock}
-        {watchBlock}
-        {marketsNowBlock}
-        {m2WallStreet}
-        {moversBlock}
-        {m2Edge}
-        {videosBlock}
-        {m2GccDesk}
-        {m2GlobalDesk}
-        {dealsBlock}
-        {calendarBlock}
-        {sportsBlock}
-        {newsletterBlock}
+        {desksOn ? (
+          // Front page enhancement 6.1 (m3Desks): the brief's page order.
+          <>
+            {watchBlock}
+            {marketsNowBlock}
+            {picksBlock}
+            {videoBlock(0)}
+            {m2WallStreet}
+            {moversBlock}
+            {techBlock}
+            {m2Edge}
+            {videoBlock(1)}
+            {m2GccDesk}
+            {m2GlobalDesk}
+            {videoBlock(2)}
+            {dealsBlock}
+            {calendarBlock}
+            {sportsBlock}
+            {newsletterBlock}
+          </>
+        ) : null}
+        {desksOn ? null : (
+          <>
+            {watchBlock}
+            {marketsNowBlock}
+            {m2WallStreet}
+            {moversBlock}
+            {m2Edge}
+            {videosBlock}
+            {m2GccDesk}
+            {m2GlobalDesk}
+            {dealsBlock}
+            {calendarBlock}
+            {sportsBlock}
+            {newsletterBlock}
+          </>
+        )}
       </div>
     );
 

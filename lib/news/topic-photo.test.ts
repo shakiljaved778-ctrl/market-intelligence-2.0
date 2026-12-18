@@ -171,3 +171,35 @@ describe("assignTopicPhotos", () => {
     expect(out[2]!.imageUrl).toBeNull();
   });
 });
+
+describe("front page enhancement 6.5 (m3Desks)", () => {
+  it("drops a generic photo on a finance story and any repeated photo", async () => {
+    const { dropGenericPhotos } = await import("./topic-photo");
+    const base = {
+      title: "Story",
+      section: "markets",
+      region: "GLOBAL" as const,
+      imageCredit: { credit: "x", creditUrl: "y" },
+    };
+    const out = dropGenericPhotos([
+      { ...base, imageUrl: "https://p/meeting.jpg", imageKind: "stock" as const },
+      { ...base, imageUrl: "https://p/refinery.jpg", imageKind: "photo" as const },
+      { ...base, imageUrl: "https://p/refinery.jpg", imageKind: "photo" as const },
+      {
+        ...base,
+        region: "QA" as const,
+        imageUrl: "https://p/doha.jpg",
+        imageKind: "stock" as const,
+      },
+      { ...base, imageUrl: "https://p/chart.png", imageKind: "chart" as const },
+    ]);
+    expect(out.map((i) => i.imageKind)).toEqual([
+      "art",
+      "photo",
+      "art",
+      "stock",
+      "chart",
+    ]);
+    expect(out[0]!.imageUrl).toBeNull();
+  });
+});

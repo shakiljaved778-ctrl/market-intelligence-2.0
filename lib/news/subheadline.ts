@@ -298,3 +298,32 @@ export function sentenceCaseHeadline(
     })
     .join("");
 }
+
+/**
+ * The stored brief's own "Why it matters" line (front page enhancement 6.2),
+ * after the current validator; null when the brief has none. Nothing new is
+ * written: it is a sentence the grounded brief already contains.
+ */
+export function whyItMattersOf(input: {
+  briefMd: string | null | undefined;
+  sourceTexts?: readonly string[];
+  eventTime?: string | null;
+}): string | null {
+  if (!input.briefMd) return null;
+  const { md } = validateAiText({
+    md: input.briefMd,
+    sourceTexts: input.sourceTexts ?? [],
+    eventTime: input.eventTime ?? null,
+  });
+  for (const line of md.split("\n")) {
+    const m = /^\s*\*{0,2}why it matters:?\*{0,2}:?\s*(.+)$/i.exec(line);
+    if (m) {
+      const t = plain(m[1]!)
+        .replace(/^[—–-]\s*/, "")
+        .trim();
+      const w = words(t);
+      if (w.length >= 6) return w.length > 30 ? `${w.slice(0, 30).join(" ")}…` : t;
+    }
+  }
+  return null;
+}

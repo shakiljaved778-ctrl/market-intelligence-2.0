@@ -279,18 +279,24 @@ function NysePanel({ n }: { n: NonNullable<MarketBoardData["nyse"]> }) {
 }
 
 /** Horizontal bars from a zero line, best to worst. */
-function Bars({
+export function Bars({
   id,
   title,
   set,
   href,
   hrefLabel,
+  footnote = "fund price moves, via the US-listed fund named.",
+  when,
 }: {
   id: string;
   title: string;
   set: BarSet;
   href: string;
   hrefLabel: string;
+  /** What the bars measure, after the session date. */
+  footnote?: string;
+  /** The time line ("Close, 17 Dec 2026" by default). */
+  when?: string | null;
 }) {
   if (set.items.length < 3 || !set.date) return null;
   const max = Math.max(...set.items.map((i) => Math.abs(i.changePct)), 0.01);
@@ -349,8 +355,7 @@ function Bars({
         })}
       </ul>
       <p className="text-ink-3 mt-2 text-[11px]">
-        Close, {sessionLabel(set.date)} · fund price moves, via the US-listed fund
-        named.{" "}
+        {when ?? `Close, ${sessionLabel(set.date)}`} · {footnote}{" "}
         <Link href={href} className="hover:text-ink underline">
           {hrefLabel}
         </Link>
