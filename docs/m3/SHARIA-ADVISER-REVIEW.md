@@ -4,6 +4,10 @@ Front page enhancement, Phase 5 (`m3Sharia`), 18 December 2026. Nothing below
 is shown to readers until the owner and a qualified Sharia adviser have
 approved it, except the fund facts already taken from the issuers' own pages.
 
+**Owner default (18 Dec 2026):** no adviser is available yet. Until one is,
+the block runs with the label and permanent line below as written, the lens
+notes hidden, no fees, and company screening off.
+
 ## 1. The permanent line (shown with the block)
 
 > Information only. Not a fatwa, a certification or investment advice.

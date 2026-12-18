@@ -45,3 +45,4 @@ yarn-error.log*
 design-audit/before/
 design-audit/after/
 /.lighthouseci
+/.lighthouseci-m3
