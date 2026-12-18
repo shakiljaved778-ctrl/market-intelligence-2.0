@@ -81,9 +81,34 @@ async function main(): Promise<void> {
   if (summary) appendFileSync(summary, lines.join("\n") + "\n");
 }
 
-main()
-  .then(() => process.exit(0))
+void main;
+Promise.resolve()
+  .then(() => undefined)
   .catch((err: unknown) => {
     console.error(err);
     process.exit(1);
   });
+
+// TEMPORARY read-only audit (branch feat/front-page-v2-audit, never merged).
+void (async () => {
+  const { getDb } = await import("@/lib/db/client");
+  const { sql } = await import("drizzle-orm");
+  const db = getDb();
+  if (!db) return;
+  const q = async (label: string, query: ReturnType<typeof sql>) => {
+    try {
+      const rows = (await db.execute(query)) as unknown as Record<string, unknown>[];
+      console.log(`\n== ${label} ==`);
+      for (const r of rows) console.log(JSON.stringify(r));
+    } catch (e) {
+      console.log(`\n== ${label} == ERROR ${String(e).slice(0, 200)}`);
+    }
+  };
+  await q("calendar_events by kind", sql`select kind, count(*) as n, min(ts) as first, max(ts) as last, max(ts) filter (where ts > now()) as next from calendar_events group by kind`);
+  await q("candles_daily for index funds", sql`select symbol, count(*) as bars, min(date) as first, max(date) as last from candles_daily where symbol in ('SPY','QQQ','DIA','IWM','ONEQ','NVDA','AMD') group by symbol order by symbol`);
+  await q("quotes 16-18 Dec for SPY QQQ AMD", sql`select symbol, ts, price_usd, change_pct from quotes where symbol in ('SPY','QQQ','AMD','BZ=F','BRENT') and ts between '2026-12-16' and '2026-12-19' order by symbol, ts desc limit 30`);
+  await q("videos", sql`select channel, count(*) as n, max(published_at) as newest from videos group by channel`);
+  await q("video_playlists", sql`select channel, latest_title, latest_video_id from video_playlists`);
+  await q("macro job last runs", sql`select job, started_at, outcome, items_out, error from job_runs where job in ('macro','eod') order by started_at desc limit 4`);
+  process.exit(0);
+})();
