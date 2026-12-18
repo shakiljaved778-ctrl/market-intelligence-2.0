@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planHistoryRefresh } from "./tasks";
-import { historySymbols } from "./tracked";
+import { equityHistorySymbols, historySymbols } from "./tracked";
 
 const NOW = new Date("2026-11-19T22:00:00Z");
 
@@ -31,8 +31,22 @@ describe("price history refresh plan", () => {
     expect(plan.recent).toEqual(["ANT"]);
   });
 
-  it("covers every tracked equity, core symbols first, no crypto", () => {
+  it("puts the index, sector and country funds first (front page enhancement)", () => {
     const syms = historySymbols();
+    expect(syms.slice(0, 5)).toEqual(["SPY", "QQQ", "ONEQ", "DIA", "IWM"]);
+    for (const f of ["XLK", "XLRE", "QAT", "KSA", "UAE", "EWY"])
+      expect(syms).toContain(f);
+    expect(new Set(syms).size).toBe(syms.length);
+  });
+
+  it("never adds a fund to the stock universe", async () => {
+    const { instrumentBySymbol } = await import("@/content/instruments");
+    const { fundHistorySymbols } = await import("@/content/funds");
+    for (const f of fundHistorySymbols()) expect(instrumentBySymbol(f)).toBeNull();
+  });
+
+  it("covers every tracked equity, core symbols first, no crypto", () => {
+    const syms = equityHistorySymbols();
     expect(syms[0]).toBe("AAPL");
     expect(syms).toContain("ANT");
     expect(syms).not.toContain("BTC");
