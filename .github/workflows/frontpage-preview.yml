@@ -63,3 +63,9 @@ jobs:
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
           NEXT_PUBLIC_FLAG_M3_BRAND: "1"
         run: pnpm tsx scripts/subheadline-coverage.ts
+      - name: Homepage blocks (read-only; front page enhancement, Phase 3)
+        if: ${{ inputs.coverage_only && hashFiles('scripts/m3-blocks-preview.ts') != '' }}
+        env:
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          NEXT_PUBLIC_FLAG_M3_DESKS: "1"
+        run: pnpm tsx scripts/m3-blocks-preview.ts
