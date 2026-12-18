@@ -73,7 +73,54 @@ async function probeTerms(): Promise<void> {
   }
 }
 
-probeTerms().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+/**
+ * Front page enhancement 8.1 (m3Sharia, 2026-12-18): the issuers' own pages
+ * for the Sharia-compliant funds — index, fee, who certifies the fund and
+ * whether it still trades — printed for review before anything is shown.
+ */
+const ISSUER_PAGES: { id: string; url: string }[] = [
+  { id: "SPUS", url: "https://www.sp-funds.com/spus/" },
+  { id: "SPWO", url: "https://www.sp-funds.com/spwo/" },
+  { id: "SPSK", url: "https://www.sp-funds.com/spsk/" },
+  { id: "SPRE", url: "https://www.sp-funds.com/spre/" },
+  { id: "SPTE", url: "https://www.sp-funds.com/spte/" },
+  { id: "HLAL", url: "https://funds.wahed.com/hlal/" },
+  { id: "UMMA", url: "https://funds.wahed.com/umma/" },
+  { id: "HLAL-alt", url: "https://www.wahedinvest.com/etf/hlal/" },
+  { id: "MNZL", url: "https://www.manzilfunds.com/" },
+  { id: "MNZL-etc", url: "https://www.etcfunds.com/funds/mnzl" },
+];
+const FACT =
+  /\b(expense ratio|gross|net expense|management fee|index|benchmark|shari'?a|shariah|shari'ah|advis[oe]r|supervisory|board|certif\w*|fatwa|inception|liquidat\w*|closure|ticker|cusip|net assets|aum)\b/i;
+
+async function probeIssuers(): Promise<void> {
+  console.log("\n# Sharia fund issuer pages (front page enhancement 8.1)\n");
+  for (const p of ISSUER_PAGES) {
+    console.log(`## ${p.id} — ${p.url}`);
+    try {
+      const res = await fetch(p.url, {
+        headers: { "user-agent": UA, accept: "text/html,*/*" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(30_000),
+      });
+      console.log(`HTTP ${res.status} · final ${res.url}`);
+      if (res.ok) {
+        const sentences = text(await res.text())
+          .split(/(?<=[.!?])\s+|\s{2,}/)
+          .filter((s) => s.length > 12 && s.length < 400 && FACT.test(s));
+        for (const s of [...new Set(sentences)].slice(0, 45))
+          console.log(`  > ${s.trim()}`);
+      }
+    } catch (err) {
+      console.log(`fetch failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    console.log("");
+  }
+}
+
+probeTerms()
+  .then(probeIssuers)
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

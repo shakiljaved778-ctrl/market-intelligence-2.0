@@ -7,6 +7,7 @@
  * date, once the owner has had them checked. Information only.
  */
 import { SECTOR_FUNDS } from "@/content/funds";
+import { SHARIA_FUNDS } from "@/content/sharia-funds";
 
 export interface DeskFund {
   symbol: string;
@@ -112,6 +113,15 @@ export const ETF_TABS: readonly DeskTab[] = [
       { symbol: "APO", holds: "Apollo Global Management (share, not a fund)" },
       { symbol: "CG", holds: "The Carlyle Group (share, not a fund)" },
     ],
+  },
+  {
+    // Shown only with m3Sharia on (lib/market/funds-read.ts).
+    id: "sharia",
+    label: "Sharia",
+    funds: SHARIA_FUNDS.map((f) => ({
+      symbol: f.symbol,
+      holds: `${f.assetType} · described as Sharia-compliant by its issuer`,
+    })),
   },
 ];
 

@@ -9,6 +9,7 @@ import { readSeries } from "@/lib/economy/read";
 import { closesFor } from "@/lib/market/market-board-read";
 import { lastMove, summarise, type DailyClose } from "@/lib/market/market-board";
 import { readCot, type StoredCot } from "@/lib/providers/cftc";
+import { flag } from "@/lib/flags";
 
 export interface FundRow {
   symbol: string;
@@ -59,13 +60,15 @@ export function fundRow(
 
 export const readFundsDesk = cache(async (): Promise<FundsDesk> => {
   const { map, demo } = await closesFor(etfDeskSymbols());
-  const tabs = ETF_TABS.map((t) => ({
-    id: t.id,
-    label: t.label,
-    rows: t.funds
-      .map((f) => fundRow(f.symbol, f.holds, map.get(f.symbol) ?? []))
-      .filter((r): r is FundRow => r !== null),
-  })).filter((t) => t.rows.length > 0);
+  const tabs = ETF_TABS.filter((t) => t.id !== "sharia" || flag("m3Sharia"))
+    .map((t) => ({
+      id: t.id,
+      label: t.label,
+      rows: t.funds
+        .map((f) => fundRow(f.symbol, f.holds, map.get(f.symbol) ?? []))
+        .filter((r): r is FundRow => r !== null),
+    }))
+    .filter((t) => t.rows.length > 0);
   return { tabs, demo };
 });
 

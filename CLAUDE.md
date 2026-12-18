@@ -449,6 +449,21 @@ better than a wrong image"; this replaces the 2026-12-16 "keep the stored
 photo" choice while the switch is on). Video places: real title, channel,
 date and thumbnail, last 14 days, one per channel; none → no place.
 
+**Funds and Sharia (Phases 4–5, `m3Funds` / `m3Sharia`).** Fund prices and
+returns come only from stored daily closes (price return, dividends excluded),
+priced once a day by the EOD history job; funds never join the stock universe.
+Fees and assets appear only from a reviewed facts file with the issuer's link
+and an "as of" date. The CFTC Commitments of Traders report is read by
+`lib/providers/cftc.ts` (weekly, KV); its date is shown as the CFTC states it,
+never with an assumed weekday. Sharia funds are labelled "Described as
+Sharia-compliant by its issuer", with only facts read on the issuer's page
+(`content/sharia-funds.ts`, linked and dated); the block always carries
+"Information only. Not a fatwa, a certification or investment advice."
+Sharia lens notes (`content/sharia-lens.ts`) are hand-written and stay
+`published: false` until the owner and a qualified adviser approve them;
+company screening (`content/shariah-standard.ts`) stays off
+(`docs/m3/SHARIA-ADVISER-REVIEW.md`).
+
 **Always:** never an invented number, quote, video, fund or date; a homepage
 block with no data disappears (never "coming soon"); information only, no buy,
 sell or hold language.
