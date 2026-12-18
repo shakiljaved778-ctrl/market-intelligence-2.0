@@ -61,10 +61,10 @@ export function hasSubstance(c: WireCluster): boolean {
 }
 
 const ROUTINE =
-  /\b(auction results?|full auction|underwriting auction|auction for .{0,40}government securities|cut-?off (yield|price)|money market operations?|repo (operation|auction)|reverse repo|liquidity (operation|adjustment)|variable rate (repo|reverse repo)|t-?bills? auction|treasury bills? auction|letters? from|exchange .{0,30}letters|speech by|remarks by|minutes of|weekly (bulletin|report)|press release no|notification|circular|directions? (under|to)|dates for \d{4}|meeting (dates|schedule|calendar)|calendar for \d{4}|cease and desist|settled charges|penalty of)\b/i;
+  /\b(auction results?|full auction|underwriting auction|auction for .{0,40}government securities|cut-?off (yield|price)|money market operations?|repo (operation|auction)|reverse repo|liquidity (operation|adjustment)|variable rate (repo|reverse repo)|t-?bills? auction|treasury bills? auction|letters? from|exchange .{0,30}letters|speech by|remarks by|minutes of|weekly (bulletin|report)|press release no|notification|circular|directions? (under|to)|dates for \d{4}|meeting (dates|schedule|calendar)|calendar for \d{4}|cease and desist|settled charges|penalty of|(updated|weekly|monthly|quarterly) .{0,40}statistics|statistical (release|bulletin))\b/i;
 /** An enforcement action; routine unless it states a sum of $10 million or more. */
 const ENFORCEMENT =
-  /\b(charges?|charged|settles?|settlement|fined?|penalt(y|ies)|sanctions? .{0,20}(firm|adviser|broker)|bars?|suspends?)\b.{0,60}\b(violations?|fraud|misconduct|reporting|disclosure|adviser|broker)\b|\b(sec|finra|fca|cftc) (charges|fines|bars|settles)\b/i;
+  /\b(charges?|charged|settles?|settlement|fined?|penalt(y|ies)|sanctions? .{0,20}(firm|adviser|broker)|bars?|suspends?)\b.{0,60}\b(violations?|fraud|misconduct|reporting|disclosure|adviser|broker)\b|\b(sec|finra|fca|cftc) (charges|fines|bars|settles)\b|\b(takes?|announces?|issues?) (an? )?(enforcement )?actions? against\b|\b(termination of )?enforcement actions?\b|\bprohibition orders?\b/i;
 const SMALL_PLACEMENT = /\bprivate placement\b/i;
 
 function statedUsdMillions(t: string): number | null {

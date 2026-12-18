@@ -66,6 +66,30 @@ describe("story quality (6.4)", () => {
   });
 
   it("marks routine notices", () => {
+    // Live Top stories, 18 Dec 2026 (owner: keep routine notices out).
+    expect(
+      isRoutine(
+        s({ title: "Fed takes action against former Heritage State Bank employee" }),
+      ),
+    ).toBe(true);
+    expect(
+      isRoutine(s({ title: "SEC publishes updated US capital markets statistics" })),
+    ).toBe(true);
+    expect(
+      isRoutine(
+        s({
+          title:
+            "Fed announces enforcement action with $50 million penalty against Acme Bank",
+        }),
+      ),
+    ).toBe(false);
+    for (const title of [
+      "France's Public Debt Rises to 119.6% of GDP in Q3 of 2026",
+      "Oil Prices Rise More Than 4 Percent at Settlement",
+      "US inflation slows to 2.4% in November",
+      "Fed holds rates steady and signals two cuts in 2027",
+    ])
+      expect(isRoutine(s({ title }))).toBe(false);
     expect(isRoutine(s({ title: "Treasury Bills auction results announced" }))).toBe(
       true,
     );
