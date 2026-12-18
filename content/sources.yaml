@@ -147,6 +147,20 @@ sources:
     default_section: economy
     allowed_sections: [economy, markets, crypto]
 
+  - id: ftc-press
+    name: U.S. FTC — Press Releases
+    homepage: https://www.ftc.gov
+    feed_url: https://www.ftc.gov/feeds/press-release.xml
+    kind: rss
+    region: US
+    tier: regulator
+    trust_score: 98
+    license_note: U.S. government work, public domain. Attribution + link retained. Owner-approved 2026-12-18 (front page enhancement 6.3, Tech & AI regulators); feed and robots verified by the source probe.
+    active: true
+    max_items_per_run: 5
+    default_section: economy
+    allowed_sections: [economy, markets, technology, ibanking, privateequity]
+
   - id: cftc-press
     name: U.S. CFTC — Press Releases
     homepage: https://www.cftc.gov

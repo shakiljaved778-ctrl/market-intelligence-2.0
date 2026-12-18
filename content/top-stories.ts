@@ -13,6 +13,10 @@ export const TOP_STORIES_EXCLUDED_SOURCES: readonly string[] = [
   "rbi-press", // Reserve Bank of India press releases and notices
   "sec-press", // SEC press releases
   "sec-statements", // SEC statements and speeches
+  // FTC press releases (default chosen 2026-12-18 when the feed was added):
+  // mostly routine consumer-protection and enforcement notices, like SEC
+  // press releases. A merger challenge another source also reports counts.
+  "ftc-press",
   // Central-bank speech feeds (owner decision, 2026-12-17): speeches only.
   "fed-speeches", // U.S. Federal Reserve speeches
   "boe-speeches", // Bank of England speeches
