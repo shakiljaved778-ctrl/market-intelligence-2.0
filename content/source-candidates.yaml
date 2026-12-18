@@ -853,6 +853,7 @@ candidates:
   #   amd-press         unreachable; tsmc-news, asml-news, micron-news HTTP 403
   #                     (we do not work around a block).
   #   ftc-press, nist-news  RSS works; US government works (public domain).
+  #                     ftc-press ADDED 2026-12-18 (owner: "either FTC or NIST").
   #   eu-presscorner    RSS works; Commission reuse policy allows reuse with
   #                     attribution (legal page rate-limited the probe: re-read).
   # Already ingested: 8-K filings of NVDA, AMD, AVGO, MU, INTC, QCOM through
