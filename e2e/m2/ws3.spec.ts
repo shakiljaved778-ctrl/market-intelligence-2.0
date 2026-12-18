@@ -38,7 +38,9 @@ test("market strip: thirteen markets, each value with state and provider (§6.7,
   // left out, never shown as a number.
   for (const label of ["Bitcoin", "USD/QAR"]) await expect(strip).toContainText(label);
   // Every value shown carries its state line; a peg names its central bank.
-  for (const cell of await strip.getByRole("link").all()) {
+  // Price cells only: with m3Brand the row also ends in a "Sources and
+  // delays" link.
+  for (const cell of await strip.locator('a[href="/markets"]').all()) {
     await expect(cell.locator("span.tnum").first()).not.toHaveText("—");
     await expect(cell).toContainText(
       /Live|Delayed|Prior close|Close|Daily fixing|Official peg|Demo data/,

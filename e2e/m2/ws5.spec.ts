@@ -19,10 +19,14 @@ test("homepage calendar: economic releases with a reader-facing empty state (§8
 }) => {
   await page.goto("/");
   const cal = page.locator("section[aria-labelledby='calendar-heading']");
-  await expect(cal).toContainText("Economic releases · next 7 days");
-  // Sample mode stores no release dates, so the empty state shows.
+  // With m3Desks an empty calendar group is hidden (no "coming soon"), and a
+  // calendar with nothing stored disappears.
+  if ((await cal.count()) === 0) return;
+  await expect(cal).not.toContainText(/data job|does not have yet/);
+  // Sample mode stores no release dates: the releases group shows its empty
+  // state (m3Desks off) or is hidden, leaving earnings and IPO dates.
   await expect(cal).toContainText(
-    /Official release dates coming soon|Rate decision|BLS|BEA/,
+    /Official release dates coming soon|Rate decision|BLS|BEA|Earnings|IPO/,
   );
 });
 

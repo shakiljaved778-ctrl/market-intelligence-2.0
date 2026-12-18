@@ -13,7 +13,7 @@ describe("repo switch file", () => {
       if (on) expect(flag(name as keyof typeof REPO_SWITCHES), name).toBe(true);
   });
 
-  it("keeps the owner's rollout: WS1–6, WS8 and counts on; plans, payments, accounts, Pro, Ask, front page v2 off", () => {
+  it("keeps the owner's rollout: WS1–6, WS8, counts, m3Brand and m3Desks on; plans, payments, accounts, Pro, Ask, front page v2 off", () => {
     vi.stubEnv("NEXT_PUBLIC_FLAGS_IGNORE_REPO", "");
     for (const v of ["WS7", "PAYMENTS", "ACCOUNTS", "PRO", "ASK"])
       vi.stubEnv(`NEXT_PUBLIC_FLAG_M2_${v}`, "");
@@ -29,6 +29,8 @@ describe("repo switch file", () => {
       "m2Analytics",
       "frontPageBriefs",
       "financialLead",
+      "m3Brand",
+      "m3Desks",
     ]);
   });
 
