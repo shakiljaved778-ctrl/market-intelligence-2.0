@@ -2,8 +2,9 @@
  * Front page enhancement 7.1 (m3Funds): the ETF desk's tabs. Each entry is a
  * US-listed fund (or, under "Private markets", a listed asset manager's
  * share), with what it holds in plain words. Prices and returns are computed
- * from stored daily closes; fees and assets live in content/etf-facts.ts and
- * are shown only once reviewed against the issuer's page. Information only.
+ * from stored daily closes. Fees and assets are not shown: they would come
+ * from one reviewed facts file, each with the issuer's link and an "as of"
+ * date, once the owner has had them checked. Information only.
  */
 import { SECTOR_FUNDS } from "@/content/funds";
 
