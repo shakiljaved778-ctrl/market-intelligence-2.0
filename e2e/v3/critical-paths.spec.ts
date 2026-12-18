@@ -150,3 +150,15 @@ test("watchlist: a watched symbol shows on My Mizaan with its stored price", asy
   }
   await healthy(page, errors);
 });
+
+test("metadata is in <head>, before the page streams (seoV3)", async ({ page }) => {
+  const slug = await firstStorySlug(page);
+  for (const path of ["/", "/news", "/quote/AAPL", "/methodology", slug]) {
+    const html = await (await page.request.get(path)).text();
+    const body = html.indexOf("<body");
+    const desc = html.indexOf('name="description"');
+    expect(desc, `${path}: meta description in <head>`).toBeGreaterThan(-1);
+    expect(desc, `${path}: meta description in <head>`).toBeLessThan(body);
+    expect(html.indexOf("<title"), `${path}: <title> in <head>`).toBeLessThan(body);
+  }
+});
