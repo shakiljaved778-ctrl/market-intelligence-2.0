@@ -92,16 +92,16 @@ export function FundsTable({ rows }: { rows: FundRow[] }) {
               <td className="tnum text-ink py-2 pr-3 text-right font-mono">
                 {price(r.close)}
               </td>
-              <td className="py-2 pr-3 text-right">
+              <td className="py-2 pr-3 text-right whitespace-nowrap">
                 <Cell v={r.dayPct} />
               </td>
-              <td className="py-2 pr-3 text-right">
+              <td className="py-2 pr-3 text-right whitespace-nowrap">
                 <Cell v={r.m1Pct} />
               </td>
-              <td className="py-2 pr-3 text-right">
+              <td className="py-2 pr-3 text-right whitespace-nowrap">
                 <Cell v={r.ytdPct} />
               </td>
-              <td className="py-2 text-right">
+              <td className="py-2 text-right whitespace-nowrap">
                 <Spark values={r.spark} label={r.symbol} />
               </td>
             </tr>

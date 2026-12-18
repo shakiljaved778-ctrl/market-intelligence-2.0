@@ -9,6 +9,8 @@
  * the fund ticker. The Gulf country funds are named by country (owner
  * decision 2026-12-18), never as QSE, TASI or ADX.
  */
+import { SHARIA_HISTORY_SYMBOLS } from "@/content/sharia-funds";
+
 export interface Fund {
   symbol: string;
   /** Reader-facing label: the market or sector the fund tracks. */
@@ -95,6 +97,8 @@ export function fundHistorySymbols(): string[] {
     ...new Set([
       ...[...INDEX_FUNDS, ...SECTOR_FUNDS, ...WORLD_FUNDS].map((f) => f.symbol),
       ...ETF_DESK_EXTRA,
+      // Front page enhancement 8.1 (m3Sharia): the Sharia-compliant funds.
+      ...SHARIA_HISTORY_SYMBOLS,
     ]),
   ];
 }

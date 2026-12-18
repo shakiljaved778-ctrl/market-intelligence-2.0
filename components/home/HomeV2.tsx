@@ -54,6 +54,9 @@ import { readVideos, type VideoItem } from "@/lib/videos/read";
 import { EditorsPicksBlock, TechDesk, VideoSlot } from "@/components/home/DeskBlocks";
 import { rowItemOfStamp, rowStamp } from "@/lib/market/row-stamp";
 import { FundsDeskBlock } from "@/components/market/FundsDesk";
+import { ShariaBlock } from "@/components/home/ShariaBlock";
+import { readSharia } from "@/lib/market/sharia-read";
+import { islamicFinanceStories } from "@/lib/news/sharia";
 import { readDerivatives, readFundsDesk } from "@/lib/market/funds-read";
 import {
   KIND_LABELS,
@@ -431,6 +434,20 @@ export async function HomeV2({
     <FundsDeskBlock
       desk={await readFundsDesk().catch(() => ({ tabs: [], demo: false }))}
       d={await readDerivatives().catch(() => ({ vol: [], term: null, cot: null }))}
+    />
+  ) : null;
+  // Front page enhancement 8 (m3Sharia): Sharia-compliant finance.
+  const shariaBlock = flag("m3Sharia") ? (
+    <ShariaBlock
+      data={await readSharia().catch(() => ({ rows: [], compare: null, demo: false }))}
+      news={islamicFinanceStories(clusters, t, {
+        exclude: new Set([
+          ...(home.lead ? [home.lead.slug] : []),
+          ...home.top.map((c) => c.slug),
+          ...picks.map((p) => p.cluster.slug),
+          ...tech.map((c) => c.slug),
+        ]),
+      })}
     />
   ) : null;
   const videos: VideoItem[] = flag("m3Video")
@@ -960,6 +977,7 @@ export async function HomeV2({
             {fundsBlock}
             {m2Edge}
             {videoBlock(1)}
+            {shariaBlock}
             {m2GccDesk}
             {m2GlobalDesk}
             {videoBlock(2)}
