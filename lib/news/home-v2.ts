@@ -20,6 +20,7 @@ import {
 } from "@/lib/news/mix";
 import type { WireCluster } from "@/lib/news/read";
 import { keptOutOfTopStories } from "@/content/top-stories";
+import { isRoutine } from "@/lib/news/desks";
 import {
   financialLeadPicks,
   type FinancialLeadPick,
@@ -152,7 +153,10 @@ export function buildHomeV2(
   // press releases or statements, and central-bank speeches, interviews and
   // transcripts never fill the Top stories block, the lead included. They
   // keep their places on the wire and in their sections.
-  const topOk = (c: WireCluster) => !keptOutOfTopStories(c);
+  // Routine notices (auctions, money-market operations, statistical
+  // releases, enforcement actions under $10 million, private placements under
+  // $25 million; lib/news/desks.ts) are kept out too (owner, 2026-12-18).
+  const topOk = (c: WireCluster) => !keptOutOfTopStories(c) && !isRoutine(c);
 
   // Financial lead rule (owner, 2026-12-17; lib/ranking/financial-lead.ts):
   // the page opens with the most impactful global financial news — a global
