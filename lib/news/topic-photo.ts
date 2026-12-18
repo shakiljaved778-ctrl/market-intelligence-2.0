@@ -296,6 +296,10 @@ export const M3_PHOTO_TOPICS: readonly PhotoTopic[] = [
     label: "funds",
     patterns: [
       /\b(etfs?|exchange-traded funds?|mutual funds?|asset managers?|fund managers?|hedge funds?|blackrock|vanguard)\b/i,
+      // Private-equity and venture fund raises (owner, 18 Dec 2026: the lead
+      // "J.F. Lehman & Company Raises $4 Billion for Oversubscribed Fund VII"
+      // had no matching photo).
+      /\b(private equity|buyout (firm|fund)s?|venture (capital )?funds?|oversubscribed fund|(fund|vehicle) [ivx]{1,4}|(raises?|raised|closes?|closed)\b.{0,40}\$[\d.,]+ ?(billion|bn|million|m)\b.{0,40}\bfund)\b/i,
     ],
     queries: ["new york financial district street", "financial district skyscrapers"],
   },
