@@ -20,6 +20,7 @@ import { candleDateSpans } from "@/lib/db/queries/candles";
 import {
   BACKFILL_SYMBOLS,
   TRACKED_SYMBOLS,
+  equityHistorySymbols,
   historySymbols,
   quotesForRun,
 } from "./tracked";
@@ -477,7 +478,8 @@ export async function eodTask(): Promise<JobSummary> {
       const { refreshSecFacts, readSecFacts } = await import(
         "@/lib/providers/sec-xbrl"
       );
-      const symbols = historySymbols();
+      // Companies only: funds file no company facts with the SEC.
+      const symbols = equityHistorySymbols();
       const start = (await cacheGet<number>(SEC_CURSOR_KEY)) ?? 0;
       let tried = 0;
       let k = 0;
