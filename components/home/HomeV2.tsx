@@ -53,6 +53,8 @@ import { videoSlots } from "@/lib/videos/slots";
 import { readVideos, type VideoItem } from "@/lib/videos/read";
 import { EditorsPicksBlock, TechDesk, VideoSlot } from "@/components/home/DeskBlocks";
 import { rowItemOfStamp, rowStamp } from "@/lib/market/row-stamp";
+import { FundsDeskBlock } from "@/components/market/FundsDesk";
+import { readDerivatives, readFundsDesk } from "@/lib/market/funds-read";
 import {
   KIND_LABELS,
   storiesForMovers,
@@ -422,6 +424,14 @@ export async function HomeV2({
   }
   const techBlock = desksOn ? (
     <TechDesk stories={tech} chips={chips} when={chipsWhen} />
+  ) : null;
+  // Front page enhancement 7.1–7.2 (m3Funds): Funds and ETFs with the
+  // futures and options strip (stored closes, FRED and CFTC data only).
+  const fundsBlock = flag("m3Funds") ? (
+    <FundsDeskBlock
+      desk={await readFundsDesk().catch(() => ({ tabs: [], demo: false }))}
+      d={await readDerivatives().catch(() => ({ vol: [], term: null, cot: null }))}
+    />
   ) : null;
   const videos: VideoItem[] = flag("m3Video")
     ? videoSlots(await readVideos(24).catch(() => []), t)
@@ -947,6 +957,7 @@ export async function HomeV2({
             {m2WallStreet}
             {moversBlock}
             {techBlock}
+            {fundsBlock}
             {m2Edge}
             {videoBlock(1)}
             {m2GccDesk}

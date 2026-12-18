@@ -29,7 +29,7 @@ function Arrow({ v }: { v: number }) {
   return null;
 }
 
-function Move({ v, className = "" }: { v: number; className?: string }) {
+export function Move({ v, className = "" }: { v: number; className?: string }) {
   return (
     <span
       className={`tnum font-mono ${v > 0 ? "dir-gain" : v < 0 ? "dir-loss" : "text-ink-3"} ${className}`}
@@ -39,7 +39,7 @@ function Move({ v, className = "" }: { v: number; className?: string }) {
   );
 }
 
-const price = (v: number) =>
+export const price = (v: number) =>
   v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** One range of one fund as a line, with its axis range labelled. */

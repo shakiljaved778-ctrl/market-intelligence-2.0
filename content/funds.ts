@@ -55,10 +55,47 @@ export const WORLD_FUNDS: readonly Fund[] = [
   { symbol: "UAE", label: "UAE" },
 ];
 
-/** Every fund whose daily history is kept, index funds first, no repeats. */
+/**
+ * The ETF desk's other funds and the listed private-markets managers (front
+ * page enhancement 7.1). Kept in step with content/etf-desk.ts (a test checks
+ * it); listed here so this file stays the one registry of history-only
+ * symbols the EOD job reads.
+ */
+export const ETF_DESK_EXTRA: readonly string[] = [
+  "VOO",
+  "VTI",
+  "EFA",
+  "EEM",
+  "MDY",
+  "IJH",
+  "SMH",
+  "SOXX",
+  "BOTZ",
+  "AGG",
+  "TLT",
+  "IEF",
+  "LQD",
+  "HYG",
+  "GLD",
+  "SLV",
+  "USO",
+  "PSP",
+  "BX",
+  "KKR",
+  "APO",
+  "CG",
+];
+
+/**
+ * Every symbol whose daily history is kept, the board's funds first (they
+ * fill first), then the ETF desk's; no repeats.
+ */
 export function fundHistorySymbols(): string[] {
   return [
-    ...new Set([...INDEX_FUNDS, ...SECTOR_FUNDS, ...WORLD_FUNDS].map((f) => f.symbol)),
+    ...new Set([
+      ...[...INDEX_FUNDS, ...SECTOR_FUNDS, ...WORLD_FUNDS].map((f) => f.symbol),
+      ...ETF_DESK_EXTRA,
+    ]),
   ];
 }
 

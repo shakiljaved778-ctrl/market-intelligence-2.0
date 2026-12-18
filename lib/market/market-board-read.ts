@@ -42,7 +42,7 @@ export interface MarketBoardData {
 
 const HISTORY_DAYS = 400;
 
-async function closesFor(symbols: string[]): Promise<{
+export async function closesFor(symbols: string[]): Promise<{
   map: Map<string, DailyClose[]>;
   demo: boolean;
 }> {

@@ -52,4 +52,10 @@ describe("price history refresh plan", () => {
     expect(syms).not.toContain("BTC");
     expect(new Set(syms).size).toBe(syms.length);
   });
+
+  it("keeps every ETF desk symbol in the history job (front page enhancement 7.1)", async () => {
+    const { etfDeskSymbols } = await import("@/content/etf-desk");
+    const syms = new Set(historySymbols());
+    for (const f of etfDeskSymbols()) expect(syms.has(f), f).toBe(true);
+  });
 });
