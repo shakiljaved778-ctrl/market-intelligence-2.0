@@ -249,3 +249,27 @@ describe("production findings, 18 Dec (Phase 3 gate)", () => {
     ]);
   });
 });
+
+describe("Editor's Picks follow the Top stories exclusions", () => {
+  it("leaves out central-bank speeches", () => {
+    const speech = s({
+      title:
+        "Bowman, Cross Currents in the U.S. Economy and Outlook for Monetary Policy",
+      section: "economy",
+      sourceIds: ["fed-speeches"],
+      importanceScore: 99,
+    });
+    const decision = s({
+      title: "Fed cuts rates by 25 basis points",
+      section: "economy",
+    });
+    const picks = editorsPicks([speech, decision], {
+      now: NOW,
+      used: new Set(),
+      score: (c) => c.importanceScore,
+    });
+    expect(picks.map((p) => p.cluster.title)).toEqual([
+      "Fed cuts rates by 25 basis points",
+    ]);
+  });
+});

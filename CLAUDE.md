@@ -433,6 +433,22 @@ headline names, with its date); nothing — never filler
 stays headline and link only. A headline published in full capitals is shown in
 sentence case.
 
+**Homepage desks (Phase 3, `m3Desks` / `m3Video`).** Page order per the brief
+(6.1); a story appears once on the page. Editor's Picks: four stories not in
+Top stories, one each from macro, deals and IPOs, the Gulf and technology,
+by the materiality score; pins in `content/editors-picks.yaml` always expire
+(not `featured.yaml`, which takes the lead); the Top stories exclusions
+(notice-only regulators, central-bank speeches) apply. Routine notices
+(auctions, money-market operations, meeting dates, letters, enforcement
+actions under $10 million, private placements under $25 million) stay out of
+Trending, Wall Street and Picks (`lib/news/desks.ts`). A mover links to a
+story only when the story names the company. With `m3Desks` on, a generic
+stored photo on a finance or tech story outside the Gulf gives way to the drawn
+cover, and a photo is never repeated (owner brief 2026-12-18: "no image is
+better than a wrong image"; this replaces the 2026-12-16 "keep the stored
+photo" choice while the switch is on). Video places: real title, channel,
+date and thumbnail, last 14 days, one per channel; none → no place.
+
 **Always:** never an invented number, quote, video, fund or date; a homepage
 block with no data disappears (never "coming soon"); information only, no buy,
 sell or hold language.

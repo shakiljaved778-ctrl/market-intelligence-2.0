@@ -11,6 +11,7 @@
  *  - Editor's Picks (four, one per desk where possible) and Tech & AI.
  */
 import { instrumentBySymbol } from "@/content/instruments";
+import { keptOutOfTopStories } from "@/content/top-stories";
 import { isGccRegion } from "@/lib/curation/region";
 import type { WireCluster } from "@/lib/news/read";
 import { shortCompanyName } from "@/lib/news/subheadline";
@@ -171,6 +172,9 @@ export function editorsPicks(
       !opts.used.has(c.slug) &&
       Date.parse(c.eventTime) >= since &&
       !isRoutine(c) &&
+      // The owner's Top stories rules (2026-12-17) apply here too: no
+      // notice-only regulator items and no central-bank speeches.
+      !keptOutOfTopStories(c) &&
       c.section !== "sports" &&
       c.section !== "eureka" &&
       (c.section === "technology" || hasSubstance(c)),
