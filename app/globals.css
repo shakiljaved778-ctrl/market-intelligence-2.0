@@ -1327,3 +1327,55 @@ body {
 html[data-noads="1"] [data-ad-slot] {
   display: none;
 }
+
+/* Front page enhancement, Phase 2 (m3Charts): range switch for the market
+   board — radio buttons and CSS, no script. Without :has() support the
+   default range (6M) stays visible. */
+.m3-range [data-range]:not([data-default]) {
+  display: none;
+}
+.m3-range:has(input:checked:not([value="6M"])) [data-default] {
+  display: none;
+}
+.m3-range:has(input[value="1M"]:checked) [data-range="1M"],
+.m3-range:has(input[value="6M"]:checked) [data-range="6M"],
+.m3-range:has(input[value="YTD"]:checked) [data-range="YTD"],
+.m3-range:has(input[value="1Y"]:checked) [data-range="1Y"] {
+  display: block;
+}
+.m3-range-btn span {
+  display: inline-block;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.m3-range-btn input:checked + span {
+  color: var(--ink);
+  border-color: var(--ink-3);
+  background: var(--surface-2);
+}
+.m3-range-btn input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.m3-svg-text {
+  font-size: 12px;
+  fill: var(--ink-2);
+}
+/* Nasdaq panel: the Nasdaq 100 fund by default, the Composite fund on choice. */
+.m3-pick [data-fund="ONEQ"] {
+  display: none;
+}
+.m3-pick:has(input[name="pick-nasdaq"][value="ONEQ"]:checked) [data-fund="ONEQ"] {
+  display: block;
+}
+.m3-pick:has(input[name="pick-nasdaq"][value="ONEQ"]:checked) [data-fund="QQQ"] {
+  display: none;
+}
+/* The homepage market board replaces the second market row there only. */
+body:has([data-m3-board]) [data-index-board] {
+  display: none;
+}

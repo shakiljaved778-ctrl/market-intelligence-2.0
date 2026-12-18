@@ -121,3 +121,37 @@ export async function candleRanges(
   }
   return out;
 }
+
+/**
+ * Front page enhancement (m3Charts): stored daily closes per symbol since a
+ * date, oldest first — one query for the whole homepage market board.
+ */
+export async function dbDailyCloses(
+  symbols: string[],
+  sinceDay: string,
+): Promise<Map<string, { date: string; c: number }[]>> {
+  const out = new Map<string, { date: string; c: number }[]>();
+  const db = getDb();
+  if (!db || symbols.length === 0) return out;
+  const rows = await db
+    .select({ symbol: candlesDaily.symbol, date: candlesDaily.date, c: candlesDaily.c })
+    .from(candlesDaily)
+    .where(
+      and(
+        inArray(
+          candlesDaily.symbol,
+          symbols.map((s) => s.toUpperCase()),
+        ),
+        gte(candlesDaily.date, sinceDay),
+      ),
+    )
+    .orderBy(candlesDaily.symbol, candlesDaily.date);
+  for (const r of rows) {
+    const c = Number(r.c);
+    if (!Number.isFinite(c)) continue;
+    const list = out.get(r.symbol) ?? [];
+    list.push({ date: String(r.date).slice(0, 10), c });
+    out.set(r.symbol, list);
+  }
+  return out;
+}

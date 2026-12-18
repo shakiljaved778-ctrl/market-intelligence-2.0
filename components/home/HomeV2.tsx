@@ -36,6 +36,9 @@ import { WatchlistRail } from "@/components/my/WatchlistRail";
 import { BUCKET_LABELS, MIX_CONFIG } from "@/lib/news/mix";
 import { readLatestOriginal } from "@/lib/news/originals";
 import type { WireCluster } from "@/lib/news/read";
+import { MarketBoard, MarketWrapCard } from "@/components/market/MarketBoard";
+import { readMarketBoard } from "@/lib/market/market-board-read";
+import { summarise } from "@/lib/market/market-board";
 import {
   KIND_LABELS,
   storiesForMovers,
@@ -310,6 +313,18 @@ export async function HomeV2({
       <WallStreetMovers rows={moverRows} stories={moverStories} />
     </>
   );
+  // Front page enhancement, Phase 2 (m3Charts): the market board after Top
+  // stories, and the Market wrap card above them on a big market day.
+  const board = flag("m3Charts") ? await readMarketBoard().catch(() => null) : null;
+  const marketBoardBlock = board ? <MarketBoard data={board} /> : null;
+  const spy = board?.panels.find((p) => p.symbol === "SPY");
+  const marketWrapBlock = board?.wrap ? (
+    <MarketWrapCard
+      wrap={board.wrap}
+      demo={board.demo}
+      chart={spy ? summarise(spy.closes, "1M") : null}
+    />
+  ) : null;
   const topBlock = (
     <>
       {/* 3. Lead + top stories (content mix) */}
@@ -728,7 +743,9 @@ export async function HomeV2({
       <div className="pt-8">
         {headerBlock}
         {breakingBlock}
+        {marketWrapBlock}
         {topBlock}
+        {marketBoardBlock}
         {watchBlock}
         {marketsNowBlock}
         {m2WallStreet}

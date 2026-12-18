@@ -10,6 +10,9 @@ import { historySymbols } from "@/lib/jobs/tracked";
 import { planHistoryRefresh } from "@/lib/jobs/tasks";
 import { getQuotes } from "@/lib/market/service";
 import { INSTRUMENTS } from "@/content/instruments";
+import { fundHistorySymbols } from "@/content/funds";
+import { dbDailyCloses } from "@/lib/db/queries/candles";
+import { MIN_CLOSES_FOR_BOARD } from "@/lib/market/market-board";
 
 async function main(): Promise<void> {
   const symbols = historySymbols();
@@ -54,6 +57,25 @@ async function main(): Promise<void> {
     `instruments: ${all.length}; with a stored quote: ${all.length - missing.length}`,
   );
   console.log(`without a quote: ${missing.join(", ")}`);
+
+  // Front page enhancement (m3Charts): the switch goes on only when every
+  // board fund has at least MIN_CLOSES_FOR_BOARD stored closes in 400 days.
+  console.log(
+    `\n== Fund closes, last 400 days (board needs ${MIN_CLOSES_FOR_BOARD}) ==`,
+  );
+  const funds = fundHistorySymbols();
+  const since = new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10);
+  const closes = await dbDailyCloses(funds, since);
+  let ready = 0;
+  for (const f of funds) {
+    const list = closes.get(f) ?? [];
+    const ok = list.length >= MIN_CLOSES_FOR_BOARD;
+    if (ok) ready++;
+    console.log(
+      `${f.padEnd(5)} ${String(list.length).padStart(4)} closes  ${list[0]?.date ?? "—"} → ${list.at(-1)?.date ?? "—"}  ${ok ? "ready" : "waiting"}`,
+    );
+  }
+  console.log(`funds ready: ${ready}/${funds.length}`);
 }
 
 main().then(
