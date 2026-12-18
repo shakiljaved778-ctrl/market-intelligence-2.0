@@ -3,6 +3,7 @@ import {
   fitSubheadline,
   isShouting,
   moveLine,
+  shortCompanyName,
   sentenceCaseHeadline,
   subheadline,
 } from "./subheadline";
@@ -109,5 +110,25 @@ describe("sentenceCaseHeadline", () => {
     expect(sentenceCaseHeadline("QNB REPORTS Q3 PROFIT OF QR4.2BN")).toBe(
       "QNB reports Q3 profit of QR4.2BN",
     );
+  });
+});
+
+describe("shortCompanyName", () => {
+  it("drops legal suffixes, including '& Co.'", () => {
+    expect(shortCompanyName("JPMorgan Chase & Co.")).toBe("JPMorgan Chase");
+    expect(shortCompanyName("Apple Inc.")).toBe("Apple");
+    expect(shortCompanyName("Microsoft Corp.")).toBe("Microsoft");
+    expect(shortCompanyName("Alphabet Inc. Class A")).toBe("Alphabet");
+  });
+});
+
+describe("brief labels", () => {
+  it("drops a leading label from the brief's first sentence", () => {
+    const s = subheadline({
+      title: "ECB monetary policy statement",
+      briefMd:
+        "Why it matters: The statement sets out the framework the euro area's central bank will use for monetary policy in the coming months.",
+    });
+    expect(s?.text).toMatch(/^The statement sets out/);
   });
 });

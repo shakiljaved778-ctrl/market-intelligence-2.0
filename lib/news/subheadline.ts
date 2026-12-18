@@ -119,7 +119,11 @@ function fromBrief(input: SubheadInput): string | null {
     .map((p) => p.trim())
     .find((p) => p !== "" && !p.startsWith("#") && !/^\s*(?:[-*]|\d+\.)\s/.test(p));
   if (!para) return null;
-  const first = sentences(plain(para))[0];
+  // A brief that opens with a label ("Why it matters: …") loses the label.
+  const first = sentences(plain(para))[0]?.replace(
+    /^[A-Z][A-Za-z' ]{2,30}:\s+(?=[A-Z])/,
+    "",
+  );
   return first ? acceptable(fitSubheadline(first), input) : null;
 }
 
@@ -140,6 +144,21 @@ function shortDay(iso: string): string | null {
     month: "short",
     timeZone: "UTC",
   });
+}
+
+/** A short company name for a computed line ("Apple Inc." → "Apple",
+ *  "JPMorgan Chase & Co." → "JPMorgan Chase"). */
+export function shortCompanyName(name: string): string {
+  let n = name.trim();
+  for (let i = 0; i < 3; i++)
+    n = n
+      .replace(
+        /,?\s+(&\s*Co\.?|Inc\.?|Incorporated|Corp(oration)?\.?|Co\.?|Company|Ltd\.?|Limited|plc|PLC|N\.V\.|S\.A\.|AG|SE|Holdings?|Group|Class [A-C])$/,
+        "",
+      )
+      .replace(/\s*&$/, "")
+      .trim();
+  return n || name;
 }
 
 /** Option 3: a computed line from the stored move of a named share. */

@@ -54,6 +54,7 @@ import { getQuotes } from "@/lib/market/service";
 import {
   isShouting,
   sentenceCaseHeadline,
+  shortCompanyName,
   subheadline,
   type Subheadline,
   type SubheadMove,
@@ -618,17 +619,6 @@ function presented(l: LoadedCluster): LoadedCluster {
   return { ...l, cluster: { ...c, sourceTitle: source, title, dek, aiAssisted } };
 }
 
-/** A short company name for a computed line ("Apple Inc." → "Apple"). */
-function shortCompany(name: string): string {
-  return name
-    .replace(
-      /,?\s+(Inc\.?|Corp(oration)?\.?|Co\.?|Ltd\.?|plc|PLC|N\.V\.|S\.A\.|AG|SE|Holdings?|Group|Class [A-C])$/g,
-      "",
-    )
-    .replace(/,?\s+(Inc\.?|Corp(oration)?\.?|Ltd\.?|plc)$/g, "")
-    .trim();
-}
-
 /**
  * Front page enhancement 4.3 (m3Brand): sub-headlines and the all-caps fix,
  * computed once per wire. The stored move of a share the headline names is
@@ -668,7 +658,7 @@ async function withSubheadlines(list: LoadedCluster[]): Promise<LoadedCluster[]>
       const inst = instrumentBySymbol(symbol);
       if (!p?.value || !p.asOf || !inst || inst.assetClass !== "equity") continue;
       const move: SubheadMove = {
-        name: shortCompany(inst.name),
+        name: shortCompanyName(inst.name),
         symbol: inst.symbol,
         changePct: p.value.changePct,
         price: p.value.nativePrice ?? p.value.priceUsd,
