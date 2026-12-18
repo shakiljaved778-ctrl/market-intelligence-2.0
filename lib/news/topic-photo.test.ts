@@ -202,4 +202,29 @@ describe("front page enhancement 6.5 (m3Desks)", () => {
     ]);
     expect(out[0]!.imageUrl).toBeNull();
   });
+
+  it("gives private-equity and venture fund raises the funds photos", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_M3_DESKS", "1");
+    try {
+      for (const h of [
+        "J.F. Lehman & Company Raises $4 Billion for Oversubscribed Fund VII",
+        "Blackstone closes $20 billion private equity fund",
+        "Sequoia raises $2 billion for new venture fund",
+      ])
+        expect(topic(h)).toBe("funds");
+      // A startup's own funding round, an IPO or a market move is not one.
+      expect(topic("Brent closes up 2% as hedge-fund buying returns")).not.toBe(
+        "funds",
+      );
+      expect(topic("Chip designer's oversubscribed IPO raises $1 billion")).not.toBe(
+        "funds",
+      );
+      expect(topic("Mottu raises $125 million in Series C funding round")).not.toBe(
+        "funds",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
