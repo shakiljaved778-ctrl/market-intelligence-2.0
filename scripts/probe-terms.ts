@@ -11,18 +11,15 @@ const UA = "MizaanBot (+https://www.mizaan.tech/about)";
 // Earlier rounds (2026-12-17, runs 50132452720 and the CNBC/NPR round) are
 // recorded in content/source-candidates.yaml. This list is the current round.
 const TERMS_PAGES: { id: string; url: string; keepScripts?: boolean }[] = [
-  // Fund price history (owner, 2026-12-20): may Polygon's free plan be shown
-  // on a public, commercial site? Polygon.io may now be "Massive".
-  { id: "polygon-terms", url: "https://polygon.io/terms", keepScripts: true },
-  { id: "polygon-pricing", url: "https://polygon.io/pricing", keepScripts: true },
-  { id: "polygon-legal", url: "https://polygon.io/legal", keepScripts: true },
-  { id: "massive-terms", url: "https://massive.com/terms", keepScripts: true },
-  { id: "massive-pricing", url: "https://massive.com/pricing", keepScripts: true },
+  // Fund price history (owner, 2026-12-20): Massive (was Polygon) business
+  // pricing — its free and individual plans are personal, non-commercial only.
+  { id: "massive-business", url: "https://massive.com/business", keepScripts: true },
   {
-    id: "massive-legal",
-    url: "https://massive.com/legal/market-data-terms-of-service",
+    id: "massive-business-pricing",
+    url: "https://massive.com/business/pricing",
     keepScripts: true,
   },
+  { id: "massive-pricing-business", url: "https://massive.com/pricing?type=business", keepScripts: true },
 ];
 
 const KEY =
