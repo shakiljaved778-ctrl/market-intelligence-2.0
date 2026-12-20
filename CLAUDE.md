@@ -229,11 +229,12 @@ Story headlines are bold sans (Inter, `font-sans font-bold`) — owner decision,
 - **Global first, every day (owner decision, 2026-12-20).** Top stories always
   opens with at least two global stories (`minGlobalAtTop`), the lead included.
   When the categories above leave places empty, the most important global
-  financial stories by the materiality score fill them (`globalTopFill`, same
-  global test: international pool, not India-centric, no opinion). Weekends:
+  financial stories by the importance score shown on the cards fill them
+  (`globalTopFill`, same global test: international pool, not India-centric,
+  no opinion). Weekends:
   the window reaches back to 72 h (`weekendMaxAgeHours`), since global wires
   stop on Friday while Gulf markets trade on Sunday. The remaining Top stories
-  are ordered by importance; Gulf stories follow the global ones.
+  are ordered by that importance score; Gulf stories follow the global ones.
 - **No routine regulator notices in Top stories** (owner decision, 2026-12-17):
   a story whose only sources are RBI notices or SEC press releases/statements
   (`rbi-press`, `sec-press`, `sec-statements`; list in `content/top-stories.ts`)

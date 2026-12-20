@@ -196,7 +196,8 @@ export function buildHomeV2(
         {
           now,
           need: FINANCIAL_LEAD_CONFIG.minGlobalAtTop - finLead.length,
-          score: (c) => materiality(c, { now, moves: opts.movers }).score,
+          // The importance score readers see on the card ("Importance 26/100").
+          score: (c) => c.importanceScore,
           sourceKinds: opts.sourceKinds,
         },
       ),
@@ -260,7 +261,9 @@ export function buildHomeV2(
   picks = [
     ...finLead.map((p) => p.cluster),
     ...leadFirst,
-    ...picks.slice(leadFirst.length).sort((a, b) => score(b) - score(a)),
+    ...picks
+      .slice(leadFirst.length)
+      .sort((a, b) => b.importanceScore - a.importanceScore),
   ];
   const lead = pick?.cluster ?? picks[0] ?? null;
   const top = take(pick ? picks.slice(0, TOP_COUNT) : picks.slice(1, TOP_COUNT + 1));
