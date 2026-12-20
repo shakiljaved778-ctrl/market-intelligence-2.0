@@ -348,3 +348,70 @@ describe("routine notices on the homepage (owner, 2026-12-18)", () => {
     expect(shown.some((c) => ids.has(c.slug))).toBe(false);
   });
 });
+
+describe("global first on a quiet weekend (owner, 2026-12-20)", () => {
+  it("opens Top stories with global stories, then the rest by importance", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_FINANCIAL_LEAD", "1");
+    try {
+      const gulf = [
+        s(
+          {
+            title: "AM Best affirms Alkhaleej Takaful rating",
+            region: "QA",
+            section: "economy",
+            importanceScore: 0.3,
+          },
+          2,
+        ),
+        s(
+          {
+            title: "IMF projects Qatar economy to grow 18.8%",
+            region: "QA",
+            section: "economy",
+            importanceScore: 0.9,
+          },
+          2,
+        ),
+        s(
+          {
+            title: "Qatar investment conference to return in March",
+            region: "QA",
+            section: "economy",
+            importanceScore: 0.5,
+          },
+          1,
+        ),
+        s(
+          {
+            title: "QSE index closes 0.37% higher",
+            region: "QA",
+            importanceScore: 0.6,
+          },
+          3,
+        ),
+      ];
+      // Weekend: the global stories are 40-60 hours old.
+      const global = [
+        s(
+          { title: "Wall Street ends week higher on tech rally", importanceScore: 0.4 },
+          40,
+        ),
+        s(
+          {
+            title: "Oil prices rise more than 4 percent at settlement",
+            importanceScore: 0.2,
+          },
+          60,
+        ),
+      ];
+      const h = buildHomeV2([...gulf, ...global], { now: NOW });
+      const order = [h.lead!, ...h.top].map((c) => c.title);
+      expect(order.slice(0, 2).sort()).toEqual(global.map((c) => c.title).sort());
+      expect(h.leadLabel).toMatch(/^Global/);
+      expect(order.length).toBeGreaterThan(2);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

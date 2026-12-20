@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WireCluster } from "@/lib/news/read";
-import { financialLeadPicks } from "./financial-lead";
+import { financialLeadPicks, globalTopFill } from "./financial-lead";
 
 const NOW = Date.parse("2026-12-17T12:00:00Z");
 const ago = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
@@ -124,7 +124,11 @@ describe("financial lead rule (owner, 2026-12-17)", () => {
     );
     expect(titles([old, fresh1, fresh2])).not.toContain(old.title);
     expect(titles([old, fresh1])).toContain(old.title);
-    expect(titles([story("Tesla profit falls", {}, 60)])).toEqual([]);
+    // Weekends (owner, 2026-12-20): a third window reaches back 72 hours.
+    expect(titles([story("Tesla profit falls", {}, 60)])).toEqual([
+      "Tesla profit falls",
+    ]);
+    expect(titles([story("Tesla profit falls", {}, 80)])).toEqual([]);
   });
 
   it("never leads with opinion, and returns nothing when nothing qualifies", () => {
@@ -146,5 +150,43 @@ describe("financial lead rule (owner, 2026-12-17)", () => {
     ]);
     expect(picks).toHaveLength(3);
     expect(picks.filter((t) => t.startsWith("Apple"))).toHaveLength(1);
+  });
+});
+
+describe("global first in Top stories (owner, 2026-12-20)", () => {
+  const score = (c: WireCluster) => c.importanceScore;
+  const fill = (list: WireCluster[], need = 2) =>
+    globalTopFill(list, { now: NOW, need, score }).map((p) => p.cluster.title);
+
+  it("fills with the most important global stories, never Gulf or India-centric ones", () => {
+    const list = [
+      story("Qatar real estate sales fall over past week", {
+        region: "QA",
+        importanceScore: 9,
+      }),
+      story("Sensex closes higher as rupee firms", { importanceScore: 8 }),
+      story("Opinion: why markets are wrong about rates", { importanceScore: 7 }),
+      story("Oil prices rise more than 4 percent at settlement", {
+        importanceScore: 5,
+      }),
+      story("European stocks close mixed", { importanceScore: 3 }),
+      story("US Treasury yields edge lower", { importanceScore: 1 }),
+    ];
+    expect(fill(list)).toEqual([
+      "Oil prices rise more than 4 percent at settlement",
+      "European stocks close mixed",
+    ]);
+  });
+
+  it("reaches back over a weekend (72 hours) when the last 48 have too few", () => {
+    const list = [
+      story("Wall Street ends week higher on tech rally", { importanceScore: 4 }, 60),
+      story("Dollar steadies ahead of Fed minutes", { importanceScore: 2 }, 50),
+      story("Old global story", { importanceScore: 9 }, 90),
+    ];
+    expect(fill(list)).toEqual([
+      "Wall Street ends week higher on tech rally",
+      "Dollar steadies ahead of Fed minutes",
+    ]);
   });
 });
