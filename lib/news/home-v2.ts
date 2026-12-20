@@ -23,6 +23,8 @@ import { keptOutOfTopStories } from "@/content/top-stories";
 import { isRoutine } from "@/lib/news/desks";
 import {
   financialLeadPicks,
+  globalTopFill,
+  FINANCIAL_LEAD_CONFIG,
   type FinancialLeadPick,
 } from "@/lib/ranking/financial-lead";
 import {
@@ -171,6 +173,35 @@ export function buildHomeV2(
         { now, sourceKinds: opts.sourceKinds },
       )
     : [];
+  // Global first (owner, 2026-12-20): Top stories always opens with at least
+  // minGlobalAtTop global stories. When the lead categories leave places
+  // empty (a quiet weekend: global wires stop on Friday while Gulf markets
+  // trade on Sunday), the most important global financial stories fill them,
+  // looking back up to weekendMaxAgeHours. Gulf stories follow.
+  if (
+    flag("financialLead") &&
+    !pick &&
+    finLead.length < FINANCIAL_LEAD_CONFIG.minGlobalAtTop
+  ) {
+    const taken = new Set(finLead.map((p) => p.cluster.slug));
+    finLead.push(
+      ...globalTopFill(
+        pool.filter(
+          (c) =>
+            !taken.has(c.slug) &&
+            isFinancialSection(c.section) &&
+            topOk(c) &&
+            mixable(c),
+        ),
+        {
+          now,
+          need: FINANCIAL_LEAD_CONFIG.minGlobalAtTop - finLead.length,
+          score: (c) => materiality(c, { now, moves: opts.movers }).score,
+          sourceKinds: opts.sourceKinds,
+        },
+      ),
+    );
+  }
   take(finLead.map((p) => p.cluster));
   const leadLabels = new Map(finLead.map((p) => [p.cluster.slug, p.label]));
 
@@ -223,8 +254,14 @@ export function buildHomeV2(
     if (best) picks = [best, ...picks.filter((c) => c.slug !== best.slug)];
   }
   // The financial lead stories go first (after an editor's pick), then the
-  // content-mix picks in their existing order.
-  picks = [...finLead.map((p) => p.cluster), ...picks];
+  // content-mix picks, most important first (owner, 2026-12-20: "ranked in
+  // terms of importance"). The mix still decides which stories fill them.
+  const leadFirst = m2g && !pick && finLead.length === 0 ? picks.slice(0, 1) : [];
+  picks = [
+    ...finLead.map((p) => p.cluster),
+    ...leadFirst,
+    ...picks.slice(leadFirst.length).sort((a, b) => score(b) - score(a)),
+  ];
   const lead = pick?.cluster ?? picks[0] ?? null;
   const top = take(pick ? picks.slice(0, TOP_COUNT) : picks.slice(1, TOP_COUNT + 1));
   if (lead) used.add(lead.slug);

@@ -27,6 +27,9 @@ const Category = z.enum([
   "blue_chip",
   "central_bank",
   "market_shock",
+  // Owner, 2026-12-20: the best global financial story when none of the
+  // categories above qualifies (quiet weekends), so the page still opens global.
+  "global",
 ]);
 export type LeadCategory = z.infer<typeof Category>;
 
@@ -35,6 +38,10 @@ const Schema = z.object({
   minCount: z.number().int().nonnegative(),
   maxAgeHours: z.number().positive(),
   fallbackMaxAgeHours: z.number().positive(),
+  /** Third window, for weekends when global wires are quiet (owner, 2026-12-20). */
+  weekendMaxAgeHours: z.number().positive().default(72),
+  /** Global stories always first in Top stories, the lead included (owner, 2026-12-20). */
+  minGlobalAtTop: z.number().int().nonnegative().default(2),
   minInstitutionDealUsdBn: z.number().nonnegative(),
   categoryWeights: z.record(z.string(), z.number()),
   fallbackWeights: z.record(z.string(), z.number()),
@@ -183,5 +190,72 @@ export function financialLeadPicks(
     return out;
   };
   const picks = select(cfg.maxAgeHours);
-  return picks.length >= cfg.minCount ? picks : select(cfg.fallbackMaxAgeHours);
+  if (picks.length >= cfg.minCount) return picks;
+  const wider = select(cfg.fallbackMaxAgeHours);
+  if (wider.length >= cfg.minCount) return wider;
+  // Weekends (owner, 2026-12-20): global wires are quiet from Friday's US close
+  // to Monday while Gulf markets trade on Sunday, so look back further rather
+  // than open the page with Gulf news.
+  return select(cfg.weekendMaxAgeHours);
+}
+
+/**
+ * PURE (owner, 2026-12-20): the most important global financial stories, by
+ * `score`, for the places the lead picks leave empty, so Top stories always
+ * opens with at least `minGlobalAtTop` global stories. Global = the ranking
+ * engine's international pool, not India-centric, not opinion or ceremonial;
+ * the last `maxAgeHours`, widening to `weekendMaxAgeHours` when too few.
+ * One story per company. The caller filters sections and exclusions.
+ */
+export function globalTopFill(
+  pool: readonly WireCluster[],
+  opts: {
+    now: number;
+    need: number;
+    score: (c: WireCluster) => number;
+    sourceKinds?: Readonly<Record<string, string>>;
+    config?: FinancialLeadConfig;
+    ranking?: RankingConfig;
+  },
+): FinancialLeadPick[] {
+  const cfg = opts.config ?? FINANCIAL_LEAD_CONFIG;
+  if (opts.need <= 0) return [];
+  const ranked = rankStories(
+    pool.map((cluster) => ({ cluster, sourceKinds: opts.sourceKinds })),
+    opts.now,
+    opts.ranking ?? RANKING_CONFIG,
+  ).filter(
+    (r) =>
+      r.pool === "intl" &&
+      r.eventType !== "opinion" &&
+      r.eventType !== "ceremonial" &&
+      !indiaCentric(r.cluster, cfg) &&
+      r.ageMinutes >= -60,
+  );
+  const pickWithin = (hours: number) => {
+    const out: FinancialLeadPick[] = [];
+    const companies = new Set<string>();
+    const fresh = ranked
+      .filter((r) => r.ageMinutes <= hours * 60)
+      .map((r) => ({ r, s: opts.score(r.cluster) }))
+      .sort((a, b) => b.s - a.s);
+    for (const { r, s } of fresh) {
+      if (out.length >= opts.need) break;
+      if (r.companyKey && companies.has(r.companyKey)) continue;
+      if (r.companyKey) companies.add(r.companyKey);
+      out.push({
+        cluster: r.cluster,
+        category: "global",
+        label: `Global · ${cfg.categoryLabels.global ?? "Markets"}`,
+        score: s,
+      });
+    }
+    return out;
+  };
+  for (const h of [cfg.maxAgeHours, cfg.fallbackMaxAgeHours, cfg.weekendMaxAgeHours]) {
+    const out = pickWithin(h);
+    if (out.length >= opts.need) return out;
+    if (h === cfg.weekendMaxAgeHours) return out;
+  }
+  return [];
 }

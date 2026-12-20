@@ -4,6 +4,8 @@
   "minCount": 2,
   "maxAgeHours": 24,
   "fallbackMaxAgeHours": 48,
+  "weekendMaxAgeHours": 72,
+  "minGlobalAtTop": 2,
   "minInstitutionDealUsdBn": 0.5,
   "categoryWeights": {
     "ipo": 90,
@@ -23,7 +25,8 @@
     "earnings": "Earnings",
     "blue_chip": "Company",
     "central_bank": "Central banks",
-    "market_shock": "Markets"
+    "market_shock": "Markets",
+    "global": "Markets"
   },
   "majorExchanges": [
     "NYSE",
