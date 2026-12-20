@@ -18,7 +18,9 @@ test("homepage follows the §9.4 order", async ({ page }) => {
   ];
   const headings = (await page.locator("main h2").allInnerTexts()).map((t) => t.trim());
   const positions = order.map((h) => headings.indexOf(h)).filter((i) => i >= 0); // a block with no stories is not rendered
-  expect(positions.length).toBeGreaterThanOrEqual(5);
+  // Sample data is small: since global-first (owner, 2026-12-20) its global
+  // stories open Top stories instead of filling the Wall Street block.
+  expect(positions.length).toBeGreaterThanOrEqual(4);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
 });
 
