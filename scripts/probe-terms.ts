@@ -11,29 +11,22 @@ const UA = "MizaanBot (+https://www.mizaan.tech/about)";
 // Earlier rounds (2026-12-17, runs 50132452720 and the CNBC/NPR round) are
 // recorded in content/source-candidates.yaml. This list is the current round.
 const TERMS_PAGES: { id: string; url: string; keepScripts?: boolean }[] = [
-  // Front page enhancement 6.3 (2026-12-18): terms of the AI and chip
-  // newsrooms and regulators probed for the Tech & AI block.
-  { id: "openai-terms", url: "https://openai.com/policies/row-terms-of-use/" },
-  { id: "anthropic-terms", url: "https://www.anthropic.com/legal/website-terms" },
-  { id: "google-terms", url: "https://policies.google.com/terms" },
-  { id: "microsoft-terms", url: "https://www.microsoft.com/en-us/legal/terms-of-use" },
+  // Fund price history (owner, 2026-12-20): may Polygon's free plan be shown
+  // on a public, commercial site? Polygon.io may now be "Massive".
+  { id: "polygon-terms", url: "https://polygon.io/terms", keepScripts: true },
+  { id: "polygon-pricing", url: "https://polygon.io/pricing", keepScripts: true },
+  { id: "polygon-legal", url: "https://polygon.io/legal", keepScripts: true },
+  { id: "massive-terms", url: "https://massive.com/terms", keepScripts: true },
+  { id: "massive-pricing", url: "https://massive.com/pricing", keepScripts: true },
   {
-    id: "nvidia-terms",
-    url: "https://www.nvidia.com/en-us/about-nvidia/terms-of-service/",
+    id: "massive-legal",
+    url: "https://massive.com/legal/market-data-terms-of-service",
+    keepScripts: true,
   },
-  {
-    id: "intel-terms",
-    url: "https://www.intel.com/content/www/us/en/legal/terms-of-use.html",
-  },
-  { id: "amd-terms", url: "https://www.amd.com/en/legal/copyright.html" },
-  { id: "tsmc-terms", url: "https://www.tsmc.com/english/terms-of-use" },
-  { id: "asml-terms", url: "https://www.asml.com/en/legal/terms-of-use" },
-  { id: "ftc-copyright", url: "https://www.ftc.gov/site-information/privacy-policy" },
-  { id: "eu-reuse", url: "https://commission.europa.eu/legal-notice_en" },
 ];
 
 const KEY =
-  /\b(rss|feeds?|syndicat\w*|non-?commercial|personal use|commercial|headlines?|attribution|link back|links? to)\b/i;
+  /\b(rss|feeds?|syndicat\w*|non-?commercial|personal use|commercial|headlines?|attribution|link back|links? to|display\w*|redistribut\w*|internal use|individual|business|free|basic|licen[cs]e\w*|end of day|history|historical|years?|calls?\/min|per minute|ETFs?|\$\d+)\b/i;
 
 function text(html: string, keepScripts = false): string {
   return (keepScripts ? html.replace(/\\u003c/gi, "<").replace(/\\"/g, '"') : html)
