@@ -15,6 +15,7 @@ on:
       - "scripts/probe-wall-street.ts"
       - "lib/curation/edgar.ts"
       - "scripts/probe-data-series.ts"
+      - "scripts/upgrade-audit.ts"
       - "lib/economy/series.ts"
       - ".github/workflows/probe-sources.yml"
   workflow_dispatch:
@@ -26,7 +27,7 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -37,16 +38,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Probe candidate sources
-        run: pnpm exec tsx scripts/probe-sources.ts
-      - name: Publishers' feed terms (read-only)
-        run: pnpm exec tsx scripts/probe-terms.ts
-      - name: Probe SEC EDGAR paths (Wall Street sources)
-        run: pnpm exec tsx scripts/probe-edgar.ts
-      - name: Wall Street sources, end to end (read-only)
-        run: pnpm exec tsx scripts/probe-wall-street.ts
-      - name: v3 Phase 2 data series (read-only, FRED + World Bank)
+      - name: Upgrade audit — production data (read-only)
         env:
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
-        run: pnpm exec tsx scripts/probe-data-series.ts
+          NEXT_PUBLIC_FLAG_M3_DESKS: "1"
+        run: pnpm exec tsx scripts/upgrade-audit.ts db
+      - name: Upgrade audit — feeds, GDELT and terms pages (read-only)
+        run: pnpm exec tsx scripts/upgrade-audit.ts web
