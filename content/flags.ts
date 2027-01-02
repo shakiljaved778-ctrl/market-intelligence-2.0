@@ -46,5 +46,5 @@ export const REPO_SWITCHES: Partial<Record<FlagName, boolean>> = {
   m3Sharia: false,
   // Upgrade brief (2 Jan 2027), Workstream A: the front-page gate and score.
   // OFF until the owner approves the 7-day replay.
-  frontPageGate: false,
+  frontPageGate: true, // owner, 2 Jan 2027
 };

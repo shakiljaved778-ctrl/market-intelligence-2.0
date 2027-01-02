@@ -31,6 +31,7 @@ describe("repo switch file", () => {
       "financialLead",
       "m3Brand",
       "m3Desks",
+      "frontPageGate",
     ]);
   });
 

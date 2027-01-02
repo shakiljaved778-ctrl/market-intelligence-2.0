@@ -75,8 +75,16 @@ test.describe("homepage", () => {
   test("Editor's Picks, Tech & AI, Funds and Sharia blocks are on the page", async ({
     page,
   }) => {
-    for (const id of ["m3-picks-h", "m3-funds-h", "m3-sharia-h"])
+    for (const id of ["m3-funds-h", "m3-sharia-h"])
       await expect(page.locator(`#${id}`)).toBeVisible();
+    // Editor's Picks takes only stories that pass the front-page gate
+    // (frontPageGate, owner 2 Jan 2027); on a quiet day none are left after
+    // Top stories and the block disappears rather than showing filler.
+    const picks = page.locator("#m3-picks-h");
+    if ((await picks.count()) > 0)
+      await expect(
+        page.locator('section[aria-labelledby="m3-picks-h"] .story-title').first(),
+      ).toBeVisible();
     // Tech & AI shows only fresh stories (72 h); with none it disappears
     // rather than showing an empty box.
     const tech = page.locator("#m3-tech-h");
