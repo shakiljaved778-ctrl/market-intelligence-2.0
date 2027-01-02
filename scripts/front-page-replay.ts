@@ -10,7 +10,7 @@
 import { loadSources } from "@/lib/curation/config";
 import { buildHomeV2 } from "@/lib/news/home-v2";
 import { pickFeatured } from "@/lib/news/featured";
-import { frontPageVerdict } from "@/lib/news/front-page";
+import { FRONT_PAGE_CONFIG, frontPageVerdict } from "@/lib/news/front-page";
 import { readWire, type WireCluster } from "@/lib/news/read";
 
 const log = (s = "") => console.log(s);
