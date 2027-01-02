@@ -141,6 +141,15 @@ const ALIASES: Record<string, string[]> = {
 const FACT_WORDS =
   /^(rise|rises|rose|risen|gain|gains|gained|jump|jumps|jumped|surge|surges|surged|climb|climbs|climbed|soar|soars|soared|rally|rallies|rallied|fall|falls|fell|fallen|drop|drops|dropped|slump|slumps|slumped|plunge|plunges|plunged|sink|sinks|sank|cut|cuts|hike|hikes|hiked|raise|raises|raised|lower|lowers|lowered|record|beat|beats|miss|misses|missed|loss|losses|profit|profits|bankrupt|bankruptcy|fraud|ban|bans|banned|sues|sued|fine|fined|fines|approve|approves|approved|reject|rejects|rejected|halt|halts|halted|delay|delays|delayed)$/;
 
+/**
+ * Words that say an event is reported, expected or feared rather than done
+ * (upgrade brief A7, 2 Jan 2027: "Oil rises 4 percent amid reports of
+ * potential new US strikes on Iran" was shortened to "…amid US strikes on
+ * Iran", turning a report into a fact). A short form must keep one.
+ */
+const HEDGE_RE =
+  /\b(reports?|reported|reportedly|potential|possible|possibly|may|might|could|likely|expected|expects?|plans?|planned|proposed|proposal|considering|considers|weighs|mulls|fears?|threat|threatens|rumou?rs?|talks|set to|seeks?|eyes|prospect)\b/i;
+
 /** "November 27" or "27 November" in a headline. */
 const DATE_RE = new RegExp(
   `\\b(?:(?:${MONTHS})\\s+\\d{1,2}|\\d{1,2}\\s+(?:${MONTHS}))\\b`,
@@ -207,6 +216,8 @@ export function shortHeadlineIssues(
   // on different days became the same headline): the source headline's date
   // and its amount.
   const title = cleanText(source.title);
+  if (HEDGE_RE.test(title) && !HEDGE_RE.test(s))
+    issues.push("drops a word saying the event is reported or expected");
   const date = DATE_RE.exec(title);
   if (date && !new RegExp(date[0].replace(/\s+/g, "\\s+"), "i").test(s))
     issues.push(`keep the date "${date[0]}"`);
