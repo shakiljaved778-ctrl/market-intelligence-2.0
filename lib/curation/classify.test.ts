@@ -155,3 +155,24 @@ describe("sports business topic (brief §6.4)", () => {
     ).not.toContain("sports_business");
   });
 });
+
+describe("a company named only as a data source is not the subject (upgrade audit 3.2.6)", () => {
+  it("does not tag QNBK on a gold-price story whose figures come from QNB", () => {
+    const c = classify(
+      "Gold Price in Qatari Market Falls by 1.91% This Week",
+      "Gold prices in the Qatari market fell 1.91% this week, according to figures released by Qatar National Bank (QNB).",
+    );
+    expect(c.tickers).not.toContain("QNBK");
+  });
+  it("still tags QNBK when QNB is the subject", () => {
+    expect(classify("QNB Group profit rises 7% in 2026", null).tickers).toContain(
+      "QNBK",
+    );
+    expect(
+      classify(
+        "Qatar banks lead gains",
+        "QNB rose 2% after the bank reported higher profit, according to the exchange.",
+      ).tickers,
+    ).toContain("QNBK");
+  });
+});

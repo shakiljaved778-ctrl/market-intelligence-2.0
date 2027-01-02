@@ -48,7 +48,10 @@ export type FlagName =
   | "m3Desks"
   | "m3Video"
   | "m3Funds"
-  | "m3Sharia";
+  | "m3Sharia"
+  // Upgrade brief (2 Jan 2027), Workstream A: front-page eligibility gate and
+  // frontPageScore (lib/news/front-page.ts). OFF until the owner approves.
+  | "frontPageGate";
 
 function on(value: string | undefined): boolean {
   return value === "1" || value === "true";
@@ -83,6 +86,7 @@ export const M2_FLAG_NAMES: readonly FlagName[] = [
   "m3Video",
   "m3Funds",
   "m3Sharia",
+  "frontPageGate",
 ];
 
 /** The Mizaan 2.0 settings this build has on. */
@@ -295,5 +299,9 @@ export function flag(name: FlagName): boolean {
     case "m3Sharia":
       // Workstream E: Sharia-compliant finance block.
       return on(process.env.NEXT_PUBLIC_FLAG_M3_SHARIA);
+    case "frontPageGate":
+      // Upgrade brief A3–A5: Top stories pass the front-page gate and are
+      // ordered by frontPageScore; fewer stories rather than a lower bar.
+      return on(process.env.NEXT_PUBLIC_FLAG_FRONT_PAGE_GATE);
   }
 }

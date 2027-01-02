@@ -46,6 +46,46 @@ export function mentionsTicker(haystack: string, symbol: string): boolean {
   return cashtag.test(haystack) || bracketed.test(haystack);
 }
 
+/**
+ * Upgrade audit 3.2.6 (2027-01-02): "the benchmark level had settled at $3,569
+ * per ounce, according to figures released by Qatar National Bank (QNB)" put
+ * QNBK on a gold story. A company named only as the SOURCE of a figure is not
+ * the story's subject. PURE: true when every mention of `alias` in the summary
+ * is a source attribution and the headline does not name it.
+ */
+const SOURCE_BEFORE =
+  /(according to|data (from|by)|figures? (from|released by|published by|issued by|compiled by)|reported by|cited by|source:|sources?:|, per|\bper)\s+(the\s+)?(figures\s+)?(released\s+by\s+)?$/i;
+const SOURCE_AFTER =
+  /^\s*(\([A-Z]{2,6}\)\s*)?('s)?\s*(said|says|data|figures|daily|weekly|monthly)?\s*(report|bulletin|data|figures|index|estimates?)\b/i;
+
+export function mentionedOnlyAsSource(
+  headline: string,
+  dek: string | null,
+  alias: string,
+): boolean {
+  if (mentionsExact(headline, alias) || !dek) return false;
+  const re = new RegExp(
+    `(^|[^A-Za-z0-9])(${escapeRegex(alias)})(?=[^A-Za-z0-9]|$)`,
+    "g",
+  );
+  let any = false;
+  for (const m of dek.matchAll(re)) {
+    any = true;
+    const at = (m.index ?? 0) + m[1]!.length;
+    const before = dek.slice(Math.max(0, at - 60), at);
+    const after = dek.slice(at + alias.length, at + alias.length + 40);
+    // "…released by Qatar National Bank (QNB)": the bracketed short name
+    // shares the attribution of the full name before it.
+    const bracketed =
+      /(according to|released by|published by|issued by|data from|figures from|reported by|source:)\s+[^()]{1,60}\($/i.test(
+        before,
+      );
+    if (!bracketed && !SOURCE_BEFORE.test(before) && !SOURCE_AFTER.test(after))
+      return false;
+  }
+  return any;
+}
+
 let cache: {
   tickers: [string, string[]][];
   entities: { name: string; aliases: string[] }[];
@@ -75,9 +115,17 @@ export function classify(headline: string, dek: string | null): Classification {
 
   const foundTickers = new Set<string>();
   for (const [symbol, aliases] of tickers) {
-    if (mentionsTicker(text, symbol) || aliases.some((a) => mentionsExact(text, a))) {
+    if (mentionsTicker(text, symbol)) {
       foundTickers.add(symbol);
+      continue;
     }
+    const named = aliases.filter((a) => mentionsExact(text, a));
+    // A company named only as a data source is not the subject (audit 3.2.6).
+    if (
+      named.length > 0 &&
+      !named.every((a) => mentionedOnlyAsSource(headline, dek, a))
+    )
+      foundTickers.add(symbol);
   }
 
   const foundEntities = new Set<string>();

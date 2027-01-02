@@ -35,3 +35,18 @@ describe("related stories (#23)", () => {
     ]);
   });
 });
+
+describe("a shared country or the gcc topic is not a relation (upgrade audit 3.2.8)", () => {
+  it("does not list Qatar sport under a Qatar gold-price story", () => {
+    const gold = c("gold", { entities: ["Gold", "Qatar"], topics: ["gcc"] });
+    const horses = c("horses", { entities: ["Qatar"], topics: ["gcc", "sports"] });
+    const basketball = c("basketball", {
+      entities: ["Qatar"],
+      topics: ["gcc", "sports"],
+    });
+    const bond = c("bond", { entities: ["Gold"], topics: [] });
+    expect(
+      relatedStories(gold, [gold, horses, basketball, bond]).map((r) => r.slug),
+    ).toEqual(["bond"]);
+  });
+});

@@ -415,3 +415,90 @@ describe("global first on a quiet weekend (owner, 2026-12-20)", () => {
     }
   });
 });
+
+describe("front-page gate on the homepage (upgrade brief, 2 Jan 2027)", () => {
+  it("leads with international market news, keeps the 1 Jan filler out, one Gulf story", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_FRONT_PAGE_GATE", "1");
+    vi.stubEnv("NEXT_PUBLIC_FLAG_FINANCIAL_LEAD", "1");
+    try {
+      const two = ["qna-economy-international", "bbc-business"];
+      const wire = [
+        s({
+          title: "RxWellness acquires Olympia, adds four clinics",
+          sourceIds: ["prnewswire-mergers"],
+          section: "ma",
+          importanceScore: 0.2,
+        }),
+        s({
+          title: "New car sales in France rise 6.55% in 2026",
+          sourceIds: ["qna-economy-international"],
+          section: "economy",
+          importanceScore: 0.19,
+        }),
+        s({
+          title: "Qatar welcomes 3.9 million visitors in 2026",
+          region: "QA",
+          sourceIds: ["qna-economy-local"],
+          section: "economy",
+          importanceScore: 0.2,
+        }),
+        s(
+          {
+            title: "US stocks end 2026 with weak final session",
+            sourceIds: two,
+            sourceCount: 2,
+            importanceScore: 0.1,
+          },
+          10,
+        ),
+        s(
+          {
+            title: "Oil and Treasury yields jump on Iran strike fears",
+            sourceIds: two,
+            sourceCount: 2,
+            importanceScore: 0.1,
+          },
+          6,
+        ),
+        s(
+          {
+            title: "Aramco signs $11 billion gas deal with partners",
+            region: "SA",
+            sourceIds: ["qna-economy-international", "saudi-gazette-business"],
+            sourceCount: 2,
+            importanceScore: 0.1,
+          },
+          4,
+        ),
+      ];
+      const home = buildHomeV2(wire, {
+        now: NOW,
+        sourceKinds: { "qna-economy-international": "wire", "bbc-business": "outlet" },
+      });
+      const top = [home.lead, ...home.top].filter(Boolean).map((c) => c!.title);
+      expect(home.lead?.region).toBe("GLOBAL");
+      expect(top).toEqual(
+        expect.arrayContaining([
+          "US stocks end 2026 with weak final session",
+          "Oil and Treasury yields jump on Iran strike fears",
+          "Aramco signs $11 billion gas deal with partners",
+        ]),
+      );
+      expect(top).not.toContain("RxWellness acquires Olympia, adds four clinics");
+      expect(top).not.toContain("New car sales in France rise 6.55% in 2026");
+      expect(top).not.toContain("Qatar welcomes 3.9 million visitors in 2026");
+      // Fewer stories rather than filler; nothing repeated on the page.
+      expect(top).toHaveLength(3);
+      const everywhere = [
+        ...top,
+        ...home.wallStreet.map((p) => p.cluster.title),
+        ...home.regions.flatMap((r) => r.stories.map((c) => c.title)),
+        ...home.sectors.flatMap((r) => r.stories.map((c) => c.title)),
+      ];
+      expect(new Set(everywhere).size).toBe(everywhere.length);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

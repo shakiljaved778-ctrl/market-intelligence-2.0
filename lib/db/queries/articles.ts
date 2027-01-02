@@ -1,5 +1,5 @@
 import { excludedTermsIn } from "@/lib/curation/exclusions";
-import { and, desc, eq, gte, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { articles, clusterArticles, clusters, sources } from "@/lib/db/schema";
 import { classify } from "@/lib/curation/classify";
@@ -41,6 +41,30 @@ export async function ensureSources(
     if (row) map.set(s.id, row.id);
   }
   return map;
+}
+
+/**
+ * Upgrade audit A1 (2027-01-02): `sources.last_fetched_at` and
+ * `failure_count` existed but were never written, so the registry could not
+ * say when a feed last worked. Existing columns only; no-op without a DB.
+ */
+export async function recordFetchResults(
+  fetched: readonly string[],
+  failed: readonly string[],
+  now: Date = new Date(),
+): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  if (fetched.length > 0)
+    await db
+      .update(sources)
+      .set({ lastFetchedAt: now, failureCount: 0 })
+      .where(inArray(sources.slug, [...fetched]));
+  if (failed.length > 0)
+    await db
+      .update(sources)
+      .set({ failureCount: sql`${sources.failureCount} + 1` })
+      .where(inArray(sources.slug, [...failed]));
 }
 
 export async function persistArticles(

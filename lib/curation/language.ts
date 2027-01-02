@@ -21,17 +21,17 @@ const EN = new Set(
 
 const OTHER: Record<string, Set<string>> = {
   spanish: new Set(
-    "los las del una con para por como que sus y anuncia lanza nueva nuevo empresa adquisición compañía también según".split(
+    "los las del una con para por como que sus y anuncia lanza nueva nuevo empresa adquisición compañía también según millones dólares aproximadamente financiación obtiene supera alcanza".split(
       " ",
     ),
   ),
   german: new Set(
-    "der das und für mit auf als eine einen ist nicht zum zur sich wird über bei nach vom startet unternehmen".split(
+    "der das und für mit auf als eine einen ist nicht zum zur sich wird über bei nach vom startet unternehmen rund neuen millionen milliarden sichert übersteigt erhält".split(
       " ",
     ),
   ),
   french: new Set(
-    "le les des du une et pour avec sur dans est qui au aux annonce nouvelle entreprise société".split(
+    "le les des du une et pour avec sur dans est qui au aux annonce nouvelle entreprise société à environ milliards obtient supplémentaires portant".split(
       " ",
     ),
   ),

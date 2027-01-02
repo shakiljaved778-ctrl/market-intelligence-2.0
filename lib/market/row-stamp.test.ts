@@ -117,3 +117,14 @@ describe("row stamp (front page enhancement E1)", () => {
     expect(r.row).toBe("Demo data — not market data");
   });
 });
+
+describe("closed market (upgrade brief A5)", () => {
+  it("says Closed with the last close date instead of Live on a holiday", () => {
+    const items = [
+      { key: "SPY", asOf: "2027-01-01T05:00:00Z", state: "live" as const },
+      { key: "QQQ", asOf: "2027-01-01T05:00:00Z", state: "live" as const },
+    ];
+    expect(rowStamp(items).row).toBe("Live, 1 Jan");
+    expect(rowStamp(items, { closedSince: "2026-12-31" }).row).toBe("Closed, 31 Dec");
+  });
+});
