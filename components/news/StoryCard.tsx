@@ -13,6 +13,7 @@ import { SectionTag } from "./SectionTag";
 import { SignalScore } from "@/components/ui/SignalScore";
 import { InstrumentChip } from "@/components/ui/InstrumentChip";
 import { flag } from "@/lib/flags";
+import { showImportance } from "@/lib/news/front-page";
 import { importanceSummary } from "@/lib/news/score-text";
 import { leadPhotoUrl } from "@/lib/news/topic-photo";
 
@@ -75,6 +76,9 @@ export function StoryCard({
     trust && cluster.importance
       ? importanceSummary(cluster.importance, cluster.sourceCount)
       : undefined;
+  // Upgrade brief A5 (`frontPageGate`): a card does not show a score below
+  // 40 — "20/100" on a lead tells readers the story is not important.
+  const showScore = !flag("frontPageGate") || showImportance(cluster.importanceScore);
   const byline = trust ? (
     <p className="text-ink-3 mt-1.5 text-[11px]">{cardByline(cluster)}</p>
   ) : null;
@@ -111,11 +115,13 @@ export function StoryCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <SectionTag section={cluster.section} region={cluster.region} />
-            <SignalScore
-              score={cluster.importanceScore}
-              showValue={false}
-              explanation={explanation}
-            />
+            {showScore ? (
+              <SignalScore
+                score={cluster.importanceScore}
+                showValue={false}
+                explanation={explanation}
+              />
+            ) : null}
           </div>
           <h3
             className={`story-title text-ink mt-1.5 line-clamp-2 font-sans leading-snug font-bold tracking-tight underline-offset-2 group-hover:underline ${m3 ? "text-[17px]" : "text-[15px]"}`}
@@ -214,7 +220,9 @@ export function StoryCard({
           </p>
         ) : null}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-          <SignalScore score={cluster.importanceScore} explanation={explanation} />
+          {showScore ? (
+            <SignalScore score={cluster.importanceScore} explanation={explanation} />
+          ) : null}
           {cluster.tickers.slice(0, isLead ? 5 : 3).map((t) => (
             <InstrumentChip key={t} symbol={t} asLink={false} />
           ))}

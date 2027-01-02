@@ -63,3 +63,23 @@ describe("English only (owner decision, 2026-12-02)", () => {
     expect(isEnglish("AAPL")).toBe(true);
   });
 });
+
+describe("translated copies seen live on 2026-12-30 (PR Newswire venture, upgrade audit 3.2.7)", () => {
+  it("drops the French, German and Spanish copies of the Pudu Robotics release", () => {
+    for (const t of [
+      "Pudu Robotics obtient environ 150 millions de dollars de fonds supplémentaires, portant sa valorisation post-money à plus de 2 milliards de dollars",
+      "Pudu Robotics sichert sich rund 150 Millionen US-Dollar an neuen Finanzmitteln; die Post-Money-Bewertung übersteigt 2 Milliarden US-Dollar",
+      "Pudu Robotics obtiene aproximadamente 150 millones de dólares en nueva financiación",
+    ])
+      expect(isEnglish(t)).toBe(false);
+  });
+  it("keeps the English original and English names with accents", () => {
+    expect(
+      isEnglish(
+        "Pudu Robotics Secures Approximately US$150 Million in New Funding, Post-Money Valuation Exceeds US$2 Billion",
+      ),
+    ).toBe(true);
+    expect(isEnglish("Société Générale raises $2 billion in bond sale")).toBe(true);
+    expect(isEnglish("Nestlé shares rise after results beat forecasts")).toBe(true);
+  });
+});

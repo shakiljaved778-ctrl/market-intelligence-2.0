@@ -1,0 +1,33 @@
+{
+  "_doc": "Front-page selection (upgrade brief 2 Jan 2027, A3–A5; lib/news/front-page.ts). The stored 0–100 importance score is unchanged; this layer only decides what may enter Top stories and Editor's Picks, and in what order. Amounts in USD billions.",
+  "minIndependentSources": 2,
+  "thresholds": { "dealUsdBn": 1, "ipoUsdBn": 0.5, "gccDealUsdBn": 0.25 },
+  "weights": { "eventClass": 35, "outlets": 25, "traction": 20, "move": 20 },
+  "outletPoints": { "1": 5, "2": 12, "3": 18, "4": 25 },
+  "moveForFullPointsPct": 3,
+  "halfLifeHours": { "macro": 48, "corporate": 24, "routine": 12 },
+  "classWeights": {
+    "central_bank": 1.0,
+    "macro": 0.9,
+    "trade_geopolitics": 0.9,
+    "bank_stress": 0.85,
+    "markets": 0.75,
+    "deal": 0.75,
+    "ipo": 0.75,
+    "gcc_policy": 0.7,
+    "earnings": 0.7,
+    "ai_chips": 0.65,
+    "regulation": 0.6
+  },
+  "regionalReach": 0.85,
+  "top": { "max": 6, "maxPerClass": 2, "minGcc": 1 },
+  "hideScoreBelow": 40,
+  "fallbackLeadMaxAgeHours": 72,
+  "neverEligibleSources": [
+    "nasa-news",
+    "mit-news",
+    "the-conversation*",
+    "conversation-*",
+    "fred-blog"
+  ]
+}

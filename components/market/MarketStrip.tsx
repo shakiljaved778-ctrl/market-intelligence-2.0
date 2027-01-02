@@ -4,6 +4,7 @@ import { QAR_PER_USD, type DisplayCurrency } from "@/lib/currency/peg";
 import { buildRow } from "@/lib/market/markets-now";
 import { itemsByKey, readMarketsNowInputs } from "@/lib/market/markets-now-read";
 import { quoteOf, quoteStamp } from "@/lib/market/quote-shape";
+import { lastCloseDay } from "@/lib/format/session";
 import { rowItemOfQuote, rowStamp } from "@/lib/market/row-stamp";
 import { SPONSORS } from "@/content/sponsors";
 import { flag } from "@/lib/flags";
@@ -41,7 +42,14 @@ export async function MarketStrip({ currency }: { currency: DisplayCurrency }) {
   const shown = cells.filter((c) => c.row.value !== null);
   if (shown.length === 0) return null;
   const rowLine = clean
-    ? rowStamp(shown.map((c) => rowItemOfQuote(c.item.key, c.q)))
+    ? rowStamp(
+        shown.map((c) => rowItemOfQuote(c.item.key, c.q)),
+        // Upgrade brief A5 (`frontPageGate`): "Closed, 31 Dec" while the US
+        // market is shut, not "Live, 1 Jan".
+        flag("frontPageGate")
+          ? { closedSince: lastCloseDay("NYSE", new Date(now)) }
+          : {},
+      )
     : null;
   return (
     <div className="border-hairline bg-surface/80 border-b backdrop-blur">

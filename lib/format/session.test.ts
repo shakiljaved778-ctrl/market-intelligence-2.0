@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sessionFor, sessionTimes } from "./session";
+import { lastCloseDay, sessionFor, sessionTimes } from "./session";
 
 // 2026-09-16 is a Wednesday.
 const wed = (h: number, m = 0) => new Date(Date.UTC(2026, 8, 16, h, m, 0));
@@ -112,5 +112,18 @@ describe("exchange holidays (2026-11-27)", () => {
 
   it("leaves ordinary trading days alone", () => {
     expect(sessionFor("NASDAQ", wed(15)).label).toBe("Open");
+  });
+});
+
+describe("lastCloseDay (upgrade brief A5)", () => {
+  it("skips New Year's Day and the weekend", () => {
+    // Fri 1 Jan 2027, 08:36 Doha: NYSE shut for the holiday.
+    expect(lastCloseDay("NYSE", new Date("2027-01-01T05:36:00Z"))).toBe("2026-12-31");
+    // Sun 3 Jan: still 31 Dec.
+    expect(lastCloseDay("NYSE", new Date("2027-01-03T12:00:00Z"))).toBe("2026-12-31");
+    // Tue 5 Jan after the close: that day.
+    expect(lastCloseDay("NYSE", new Date("2027-01-05T22:00:00Z"))).toBe("2027-01-05");
+    // While open: none.
+    expect(lastCloseDay("NYSE", new Date("2027-01-05T16:00:00Z"))).toBeNull();
   });
 });

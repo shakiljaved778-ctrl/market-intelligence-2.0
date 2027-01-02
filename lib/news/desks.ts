@@ -164,6 +164,11 @@ export function editorsPicks(
     used: ReadonlySet<string>;
     score: (c: WireCluster) => number;
     pins?: readonly EditorsPin[];
+    /**
+     * Upgrade brief A3 (`frontPageGate`): automatic picks must also pass the
+     * front-page gate. Editor pins are not filtered (an editor override).
+     */
+    gate?: (c: WireCluster) => boolean;
   },
 ): EditorsPick[] {
   const since = opts.now - PICKS_MAX_AGE_HOURS * 3_600_000;
@@ -177,7 +182,8 @@ export function editorsPicks(
       !keptOutOfTopStories(c) &&
       c.section !== "sports" &&
       c.section !== "eureka" &&
-      (c.section === "technology" || hasSubstance(c)),
+      (c.section === "technology" || hasSubstance(c)) &&
+      (!opts.gate || opts.gate(c)),
   );
   const out: EditorsPick[] = [];
   const taken = new Set<string>();

@@ -213,6 +213,30 @@ export function sessionFor(
 }
 
 /**
+ * PURE given `now` (upgrade brief A5): the local date (YYYY-MM-DD) of the
+ * exchange's last completed session, or null while it is open or for an
+ * unknown / 24-7 venue. Today counts once the close has passed; otherwise the
+ * latest earlier weekday that was not a full-day holiday.
+ */
+export function lastCloseDay(exchange: string, now: Date = new Date()): string | null {
+  const key = (exchange ?? "").toUpperCase();
+  const hours = EXCHANGES[key];
+  if (!hours || hours.alwaysOpen) return null;
+  const today = sessionFor(key, now);
+  if (today.state === "open") return null;
+  for (let k = today.state === "post" ? 0 : 1; k <= 10; k++) {
+    const probe = new Date(now.getTime() - k * 86_400_000);
+    const local = localParts(hours.tz, probe);
+    const holiday = holidayOn(key, local);
+    if (hours.weekend.includes(local.weekday) || (holiday && !holiday.closeAt))
+      continue;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${local.year}-${pad(local.month)}-${pad(local.day)}`;
+  }
+  return null;
+}
+
+/**
  * Session state plus minutes to the next relevant boundary (close when open,
  * open when before the open), for the header market-status pill. etaMin is null
  * when there's no same-day boundary (closed / after the close / 24-7).

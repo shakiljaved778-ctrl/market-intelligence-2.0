@@ -22,6 +22,11 @@ import type { WireCluster } from "@/lib/news/read";
 import { keptOutOfTopStories } from "@/content/top-stories";
 import { isRoutine } from "@/lib/news/desks";
 import {
+  FRONT_PAGE_CONFIG,
+  selectFrontPage,
+  type FrontPageSelection,
+} from "@/lib/news/front-page";
+import {
   financialLeadPicks,
   globalTopFill,
   FINANCIAL_LEAD_CONFIG,
@@ -265,14 +270,57 @@ export function buildHomeV2(
       .slice(leadFirst.length)
       .sort((a, b) => b.importanceScore - a.importanceScore),
   ];
-  const lead = pick?.cluster ?? picks[0] ?? null;
-  const top = take(pick ? picks.slice(0, TOP_COUNT) : picks.slice(1, TOP_COUNT + 1));
+  // Upgrade brief (2 Jan 2027), A3–A5 (`frontPageGate`): Top stories are
+  // chosen from stories that pass the front-page gate, ordered by
+  // frontPageScore, with an international lead and at least one strong Gulf
+  // story. Fewer stories rather than a lower bar; an editor's pick still
+  // takes the lead. The sections below the block are unchanged.
+  let gated: FrontPageSelection | null = null;
+  if (flag("frontPageGate")) {
+    for (const c of [
+      ...finLead.map((p) => p.cluster),
+      ...wallStreet.map((p) => p.cluster),
+    ])
+      used.delete(c.slug);
+    finLead.length = 0;
+    leadLabels.clear();
+    gated = selectFrontPage(
+      withinHours(pool, FRONT_PAGE_CONFIG.fallbackLeadMaxAgeHours, now).filter(
+        (c) => c.slug !== pick?.cluster.slug,
+      ),
+      { now, sourceKinds: opts.sourceKinds ?? {} },
+    );
+    const gatedTop = pick
+      ? [gated.lead, ...gated.top].filter((c): c is WireCluster => !!c)
+      : gated.top;
+    picks = pick ? gatedTop : [...(gated.lead ? [gated.lead] : []), ...gatedTop];
+    for (const c of picks) used.add(c.slug);
+    // Wall Street keeps its block, without the stories now in Top stories.
+    const inTop = new Set(picks.map((c) => c.slug));
+    wallStreet.splice(
+      0,
+      wallStreet.length,
+      ...wallStreet.filter((p) => !inTop.has(p.cluster.slug)),
+    );
+    take(wallStreet.map((p) => p.cluster));
+  }
+  // With the gate on, the lead is the gate's INTERNATIONAL lead (or the last
+  // session's wrap), never a promoted Gulf story; none → no lead card.
+  const lead = pick?.cluster ?? (gated ? gated.lead : (picks[0] ?? null));
+  const top = take(
+    gated
+      ? (pick ? picks : gated.top).slice(0, FRONT_PAGE_CONFIG.top.max - (lead ? 1 : 0))
+      : pick
+        ? picks.slice(0, TOP_COUNT)
+        : picks.slice(1, TOP_COUNT + 1),
+  );
   if (lead) used.add(lead.slug);
+  if (gated?.leadLabel && lead && !pick) leadLabels.set(lead.slug, gated.leadLabel);
   // Owner decision (10 Dec 2026, option 2): when fewer than TOP_COUNT stories
   // pass the gate, the block is filled with the next-highest-scoring fresh
   // financial stories, after the ones that passed and marked as fill.
   const topFill = new Set<string>();
-  if (m2g && top.length < TOP_COUNT) {
+  if (m2g && !gated && top.length < TOP_COUNT) {
     const next = withinHours(pool, cfg.freshness.homepageMaxAgeHours, now)
       .filter(
         (c) =>

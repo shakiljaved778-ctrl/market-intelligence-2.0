@@ -86,7 +86,17 @@ function mode<T>(values: T[], tieBreak: (a: T, b: T) => number): T | undefined {
 /** PURE: the row line and the per-item notes for one row of prices. */
 export const DEMO_ROW = "Demo data — not market data";
 
-export function rowStamp(items: readonly RowItem[]): RowStamp {
+export function rowStamp(
+  items: readonly RowItem[],
+  opts: {
+    /**
+     * Upgrade brief A5: the local date of the market's last close when it is
+     * closed now (holiday, weekend, overnight). A row whose values read
+     * "live" then says "Closed, <that date>" instead of "Live, 1 Jan".
+     */
+    closedSince?: string | null;
+  } = {},
+): RowStamp {
   // Sample values never get a session date (DEMO_MODE only).
   if (items.some((i) => i.demo)) return { row: DEMO_ROW, notes: new Map() };
   const dated = items
@@ -109,6 +119,8 @@ export function rowStamp(items: readonly RowItem[]): RowStamp {
   ) as RowState;
   for (const { item, day } of dated)
     if (day !== rowDay) notes.set(item.key, shortDay(day));
+  if (opts.closedSince && (rowState === "live" || rowState === "delayed"))
+    return { row: `Closed, ${shortDay(opts.closedSince)}`, notes };
   return { row: `${STATE_WORD[rowState]}, ${shortDay(rowDay)}`, notes };
 }
 

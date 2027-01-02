@@ -49,6 +49,9 @@ export interface IngestResult {
   skippedByRobots: number;
   /** Items dropped by the editorial exclusions (content/exclusions.yaml). */
   excluded: number;
+  /** Upgrade audit A1: feeds read without error this run, and those that failed. */
+  fetchedSources?: string[];
+  failedSources?: string[];
 }
 
 /** Days of EDGAR daily indexes read per run (weekends have none). */
@@ -399,5 +402,12 @@ export async function ingestAll(
       durationMs: Date.now() - started,
     })}`,
   );
-  return { articles, perSource, skippedByRobots, excluded };
+  return {
+    articles,
+    perSource,
+    skippedByRobots,
+    excluded,
+    fetchedSources: Object.keys(perSource).filter((id) => !failedSources.includes(id)),
+    failedSources,
+  };
 }

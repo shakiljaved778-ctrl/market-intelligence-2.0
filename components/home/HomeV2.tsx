@@ -22,6 +22,7 @@ import { readUniverse } from "@/lib/market/read";
 import { formatAsOf } from "@/lib/market/provenance";
 import { readBreaking } from "@/lib/news/breaking-read";
 import { pickFeatured } from "@/lib/news/featured";
+import { frontPageVerdict } from "@/lib/news/front-page";
 import { buildHomeV2 } from "@/lib/news/home-v2";
 import { ReleaseList } from "@/components/data/ReleaseList";
 import { readReleases } from "@/lib/providers/release-calendar";
@@ -261,6 +262,11 @@ export async function HomeV2({
       used,
       score: (c) => materiality(c, { now: t, moves }).score,
       pins: editorsPins(),
+      ...(flag("frontPageGate")
+        ? {
+            gate: (c: WireCluster) => frontPageVerdict(c, sourceTiers()).eligible,
+          }
+        : {}),
     });
     for (const p of picks) used.add(p.cluster.slug);
     tech = techDesk(clusters, { now: t, used });

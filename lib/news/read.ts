@@ -124,6 +124,16 @@ export interface WireCluster extends SluggedCluster {
    * matters" line, for Editor's Picks. Absent with the flag off.
    */
   whyItMatters?: string | null;
+  /**
+   * Upgrade audit 3.2.5: the stored title matched none of the story's reports,
+   * so it is shown under its main report's headline and kept off the front page.
+   */
+  titleHeld?: boolean;
+  /**
+   * Upgrade brief A4: each report's source and time, for the front-page
+   * traction signal (coverage growth over 6, 24 and 72 hours).
+   */
+  reports?: { source: string; at: string }[];
 }
 
 export interface ClusterMember {
@@ -246,7 +256,39 @@ function sourceTier(id: string | null): string | null {
   return tierById.get(id) ?? null;
 }
 
-function dbLoaded(row: DbWireRow): LoadedCluster {
+/**
+ * Upgrade audit 3.2.5 (2027-01-02): a story kept the headline "Minutes of the
+ * Federal Open Market Committee" after the Fed release moved to its own
+ * story, leaving a gold report under the Fed's title. PURE: the stored title
+ * must be the headline of one of the story's own reports. When it is not, the
+ * story is shown under its main report's headline and held off the front page
+ * (`titleHeld`), so title, article and sources describe the same event.
+ */
+const normTitle = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+export function titleMatchesMembers(
+  title: string,
+  members: readonly { headline: string }[],
+): boolean {
+  if (members.length === 0) return true;
+  const t = normTitle(title);
+  return members.some((m) => normTitle(m.headline) === t);
+}
+
+function dbLoaded(stored: DbWireRow): LoadedCluster {
+  const titleHeld = !titleMatchesMembers(stored.title, stored.members);
+  const mainReport =
+    stored.members.find((m) => m.dek !== null && m.dek === stored.primaryDek) ??
+    stored.members[0];
+  // The swap to the main report's headline ships with the front-page switch
+  // (`frontPageGate`); the hold itself is only read by the gate.
+  const row: DbWireRow =
+    titleHeld && mainReport && flag("frontPageGate")
+      ? { ...stored, title: mainReport.headline, shortTitle: null, shortTitleFor: null }
+      : stored;
   // Tickers are RE-DERIVED at read time from the member headlines and deks with
   // the current matcher, rather than trusted from storage: rows written before
   // the matcher was tightened carry false tickers ("now" → NOW, "low" → LOW).
@@ -302,6 +344,8 @@ function dbLoaded(row: DbWireRow): LoadedCluster {
         : cleanText(row.shortTitleFor),
     imageUrl: row.imageUrl,
     imageCredit: row.imageCredit,
+    ...(titleHeld ? { titleHeld: true } : {}),
+    reports: row.members.map((m) => ({ source: m.sourceName, at: m.publishedAt })),
   };
   return {
     cluster,
