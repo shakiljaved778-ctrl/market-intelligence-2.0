@@ -116,6 +116,16 @@ async function main(): Promise<void> {
     process.env[GATE] = "1";
     const v = top6(asOf(newWire, t), t, tiers).list;
     sizeVariant += v.length;
+    {
+      const inTop = new Set(v.map((c) => c.slug));
+      const pool = asOf(newWire, t).filter(
+        (c) => t - (Date.parse(c.eventTime) || 0) <= 72 * 3_600_000,
+      );
+      const eligible = pool.filter((c) => frontPageVerdict(c, tiers).eligible);
+      log(
+        `eligible in the last 72 h: ${eligible.length}; left for Editor's Picks after Top stories: ${eligible.filter((c) => !inTop.has(c.slug)).length}`,
+      );
+    }
     log(`\n### ${new Date(t).toISOString().slice(0, 16)}Z`);
     v.forEach((c, i) =>
       log(
