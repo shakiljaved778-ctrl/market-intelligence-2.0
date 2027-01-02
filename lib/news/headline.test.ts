@@ -176,3 +176,30 @@ describe("summary line that repeats the headline", () => {
     expect(dekRepeatsHeadline("Anything", null)).toBe(false);
   });
 });
+
+describe("shortHeadlineIssues keeps a report a report (upgrade A7, 2 Jan 2027)", () => {
+  const src = {
+    title:
+      "Oil Rises by 4 percent amid reports of potential new US strikes on Iran, traders watch supply",
+  };
+  it("rejects a short form that turns reported strikes into a fact", () => {
+    expect(
+      shortHeadlineIssues("Oil rises 4 percent amid US strikes on Iran", src),
+    ).toContain("drops a word saying the event is reported or expected");
+  });
+  it("accepts one that keeps the hedge", () => {
+    expect(
+      shortHeadlineIssues(
+        "Oil rises 4 percent on reports of possible US strikes on Iran",
+        src,
+      ),
+    ).not.toContain("drops a word saying the event is reported or expected");
+  });
+  it("shows the trimmed source headline instead of the failing short form", () => {
+    const shown = displayHeadline(src.title, {
+      text: "Oil rises 4 percent amid US strikes on Iran",
+      madeFor: src.title,
+    });
+    expect(shown.toLowerCase()).toContain("reports of potential");
+  });
+});
