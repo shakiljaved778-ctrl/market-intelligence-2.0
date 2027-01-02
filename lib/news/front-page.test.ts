@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WireCluster } from "@/lib/news/read";
 import {
+  FRONT_PAGE_CONFIG,
   frontPageClass,
   frontPageScore,
   frontPageVerdict,
@@ -107,9 +108,19 @@ describe("front-page gate (upgrade brief A3)", () => {
     expect(v).toMatchObject({ eligible: true, cls: "markets", pool: "intl" });
   });
 
-  it("needs two sources unless one primary source announces a major event", () => {
+  it("uses one source for now (owner, 2 Jan 2027)", () => {
+    expect(FRONT_PAGE_CONFIG.minIndependentSources).toBe(1);
     const single = story({ title: "Oil prices jump on fears of US strike on Iran" });
     expect(frontPageVerdict(single, KINDS)).toMatchObject({
+      eligible: true,
+      cls: "trade_geopolitics",
+    });
+  });
+
+  it("with the brief's two-source bar, needs two sources unless one primary source announces a major event", () => {
+    const TWO = { ...FRONT_PAGE_CONFIG, minIndependentSources: 2 };
+    const single = story({ title: "Oil prices jump on fears of US strike on Iran" });
+    expect(frontPageVerdict(single, KINDS, TWO)).toMatchObject({
       eligible: false,
       reason: "one source",
     });
@@ -308,7 +319,13 @@ describe("selectFrontPage (A5)", () => {
       title: "Wall Street closes lower in final session of the year",
       eventTime: h(40),
     });
-    const sel = selectFrontPage([wrap], { now: NOW, sourceKinds: KINDS });
+    // A one-source wrap is eligible in its own right today; with the brief's
+    // two-source bar it is not, and it still leads as "Last session".
+    const sel = selectFrontPage([wrap], {
+      now: NOW,
+      sourceKinds: KINDS,
+      config: { ...FRONT_PAGE_CONFIG, minIndependentSources: 2 },
+    });
     expect(sel.lead?.slug).toBe(wrap.slug);
     expect(sel.leadLabel).toBe("Last session");
   });

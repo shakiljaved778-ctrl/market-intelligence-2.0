@@ -110,10 +110,9 @@ export default function MethodologyPage() {
               major Gulf policy, sovereign-fund, energy or exchange news.
             </li>
             <li>
-              It must be reported by at least {FRONT_PAGE_CONFIG.minIndependentSources}{" "}
-              independent organisations, or announced by an official source when the
-              event itself is major (a rate decision, a key data release, a tariff or
-              sanction).
+              {FRONT_PAGE_CONFIG.minIndependentSources > 1
+                ? `It must be reported by at least ${FRONT_PAGE_CONFIG.minIndependentSources} independent organisations, or announced by an official source when the event itself is major (a rate decision, a key data release, a tariff or sanction).`
+                : "Stories reported by more independent organisations rank higher; a single report can qualify only when the event itself is market-moving."}
             </li>
             <li>
               It must be in English, and its headline must match the reports it is built
