@@ -10,7 +10,7 @@
 import { loadSources } from "@/lib/curation/config";
 import { buildHomeV2 } from "@/lib/news/home-v2";
 import { pickFeatured } from "@/lib/news/featured";
-import { frontPageVerdict } from "@/lib/news/front-page";
+import { FRONT_PAGE_CONFIG, frontPageVerdict } from "@/lib/news/front-page";
 import { readWire, type WireCluster } from "@/lib/news/read";
 
 const log = (s = "") => console.log(s);
@@ -105,6 +105,29 @@ async function main(): Promise<void> {
   log(
     `Average number of Top stories after the gate: ${(sizeNew / times.length).toFixed(1)}`,
   );
+
+  // Variant for the owner's decision: the same rules with ONE source enough
+  // (the brief's bar is two; this only shows what that bar costs today).
+  FRONT_PAGE_CONFIG.minIndependentSources = 1;
+  let sizeVariant = 0;
+  log("\n## Variant: same gate, one source enough (NOT the brief's rule)");
+  for (const t of times) {
+    if (t > Date.now()) continue;
+    process.env[GATE] = "1";
+    const v = top6(asOf(newWire, t), t, tiers).list;
+    sizeVariant += v.length;
+    log(`\n### ${new Date(t).toISOString().slice(0, 16)}Z`);
+    v.forEach((c, i) =>
+      log(
+        `${i + 1}. ${clip(c.title, 80)} · ${c.region} · ${(c.sourceIds ?? []).join(",")}`,
+      ),
+    );
+    if (v.length === 0) log("(none)");
+  }
+  log(
+    `Average number of Top stories, one-source variant: ${(sizeVariant / times.length).toFixed(1)}`,
+  );
+  FRONT_PAGE_CONFIG.minIndependentSources = 2;
 
   // The 1 Jan check from the brief: where the market's stories stood.
   const jan1 = Date.UTC(2027, 0, 1, 5, 36);

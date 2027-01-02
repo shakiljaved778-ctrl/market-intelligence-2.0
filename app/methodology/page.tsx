@@ -6,6 +6,7 @@ import { SHARIAH_STANDARD } from "@/content/shariah-standard";
 import { SP500_AS_OF } from "@/content/us-large-caps";
 import { flag } from "@/lib/flags";
 import { WALL_STREET_CONFIG } from "@/lib/news/wall-street";
+import { FRONT_PAGE_CONFIG } from "@/lib/news/front-page";
 
 export const metadata = {
   title: "Methodology",
@@ -87,6 +88,57 @@ export default function MethodologyPage() {
         never falls below 18%, so heavily covered news doesn&rsquo;t vanish the moment
         it ages.
       </p>
+
+      {flag("frontPageGate") ? (
+        <>
+          <h2>How Top stories are chosen</h2>
+          <p>
+            The importance score above is kept and shown on story pages. Top stories and
+            Editor&rsquo;s Picks use a second, stricter set of rules, so a routine
+            notice cannot lead the page just because it came from an official feed.
+          </p>
+          <ul>
+            <li>
+              A story must be about a market-moving event: central banks and rates,
+              inflation, jobs and growth, moves in shares, oil, gold, currencies or
+              bonds, tariffs, sanctions and war risk, large deals (from $
+              {FRONT_PAGE_CONFIG.thresholds.dealUsdBn} billion, or $
+              {Math.round(FRONT_PAGE_CONFIG.thresholds.gccDealUsdBn * 1000)} million in
+              the Gulf) and IPOs (from $
+              {Math.round(FRONT_PAGE_CONFIG.thresholds.ipoUsdBn * 1000)} million),
+              large-company results, bank stress, major regulation, AI and chips, or
+              major Gulf policy, sovereign-fund, energy or exchange news.
+            </li>
+            <li>
+              It must be reported by at least {FRONT_PAGE_CONFIG.minIndependentSources}{" "}
+              independent organisations, or announced by an official source when the
+              event itself is major (a rate decision, a key data release, a tariff or
+              sanction).
+            </li>
+            <li>
+              It must be in English, and its headline must match the reports it is built
+              from.
+            </li>
+            <li>
+              Astronomy, sport, awards, routine auctions and notices, and small press
+              releases never appear there; they keep their own sections.
+            </li>
+          </ul>
+          <p>
+            Eligible stories are ranked out of 100: the kind of event and its reach (
+            {FRONT_PAGE_CONFIG.weights.eventClass}), how many independent outlets cover
+            it ({FRONT_PAGE_CONFIG.weights.outlets}), how fast coverage is growing (
+            {FRONT_PAGE_CONFIG.weights.traction}) and the size of the move in a linked
+            market ({FRONT_PAGE_CONFIG.weights.move}). Economic and geopolitical stories
+            lose half their weight in {FRONT_PAGE_CONFIG.halfLifeHours.macro} hours,
+            company news in {FRONT_PAGE_CONFIG.halfLifeHours.corporate}; a new report on
+            a running story counts as fresh. The lead is always an international story,
+            at least one Gulf story follows, and no more than{" "}
+            {FRONT_PAGE_CONFIG.top.maxPerClass} stories share one kind of event. When
+            fewer stories qualify, fewer are shown.
+          </p>
+        </>
+      ) : null}
 
       <h2>How often it updates</h2>
       <ul>
