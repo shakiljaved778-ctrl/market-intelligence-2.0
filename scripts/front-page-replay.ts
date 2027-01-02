@@ -7,6 +7,7 @@
  *
  *   pnpm exec tsx scripts/front-page-replay.ts
  */
+import { REPO_SWITCHES } from "@/content/flags";
 import { loadSources } from "@/lib/curation/config";
 import { buildHomeV2 } from "@/lib/news/home-v2";
 import { pickFeatured } from "@/lib/news/featured";
@@ -17,6 +18,12 @@ const log = (s = "") => console.log(s);
 const clip = (s: string | null | undefined, n = 90) =>
   (s ?? "").replace(/\s+/g, " ").replace(/\|/g, "/").slice(0, n);
 const GATE = "NEXT_PUBLIC_FLAG_FRONT_PAGE_GATE";
+// The switch is also on in content/flags.ts now; toggle both.
+function setGate(on: boolean): void {
+  REPO_SWITCHES.frontPageGate = on;
+  if (on) process.env[GATE] = "1";
+  else delete process.env[GATE];
+}
 
 function asOf(wire: WireCluster[], t: number): WireCluster[] {
   return wire
@@ -47,9 +54,9 @@ async function main(): Promise<void> {
   const tiers: Record<string, string> = {};
   for (const s of loadSources()) tiers[s.id] = s.tier;
 
-  delete process.env[GATE];
+  setGate(false);
   const oldWire = await readWire();
-  process.env[GATE] = "1";
+  setGate(true);
   const newWire = await readWire();
   log(`wire stories read: ${oldWire.length} (old) / ${newWire.length} (new)`);
 
@@ -71,9 +78,9 @@ async function main(): Promise<void> {
   let sizeNew = 0;
   for (const t of times) {
     if (t > Date.now()) continue;
-    delete process.env[GATE];
+    setGate(false);
     const before = top6(asOf(oldWire, t), t, tiers).list;
-    process.env[GATE] = "1";
+    setGate(true);
     const afterHome = top6(asOf(newWire, t), t, tiers);
     const after = afterHome.list;
     sizeNew += after.length;
@@ -113,7 +120,7 @@ async function main(): Promise<void> {
   log("\n## Variant: same gate, one source enough (NOT the brief's rule)");
   for (const t of times) {
     if (t > Date.now()) continue;
-    process.env[GATE] = "1";
+    setGate(true);
     const v = top6(asOf(newWire, t), t, tiers).list;
     sizeVariant += v.length;
     {
@@ -138,6 +145,32 @@ async function main(): Promise<void> {
     `Average number of Top stories, one-source variant: ${(sizeVariant / times.length).toFixed(1)}`,
   );
   FRONT_PAGE_CONFIG.minIndependentSources = 2;
+
+  // Block sizes right now, switch off vs on (is a missing block the switch?).
+  {
+    const t = Date.now();
+    for (const on of [false, true]) {
+      setGate(on);
+      const wire = on ? newWire : oldWire;
+      const home = buildHomeV2(wire, {
+        now: t,
+        featured: pickFeatured(wire),
+        sourceKinds: tiers,
+      });
+      log(
+        `\nNOW, switch ${on ? "ON" : "OFF"}: lead ${home.lead ? 1 : 0}, top ${home.top.length}, wallStreet ${home.wallStreet.length}, regions ${home.regions.map((r) => `${r.rail.id}:${r.stories.length}`).join(" ")}, sectors ${home.sectors.map((r) => `${r.rail.id}:${r.stories.length}`).join(" ")}, deals ${home.deals.map((r) => r.stories.length).join("/")}, trending ${home.trending.length}`,
+      );
+      log(
+        `  top: ${[home.lead, ...home.top]
+          .filter(Boolean)
+          .map((c) => clip(c!.title, 50))
+          .join(" | ")}`,
+      );
+      log(
+        `  wallStreet: ${home.wallStreet.map((p) => clip(p.cluster.title, 50)).join(" | ")}`,
+      );
+    }
+  }
 
   // The 1 Jan check from the brief: where the market's stories stood.
   const jan1 = Date.UTC(2027, 0, 1, 5, 36);
@@ -165,7 +198,7 @@ async function main(): Promise<void> {
   const recent = pool.filter(
     (c) => jan1 - (Date.parse(c.eventTime) || 0) <= 72 * 3_600_000,
   );
-  process.env[GATE] = "1";
+  setGate(true);
   const sel = top6(pool, jan1, tiers).list.map((c) => c.slug);
   for (const [name, re] of probes) {
     const hits = recent.filter((c) =>
