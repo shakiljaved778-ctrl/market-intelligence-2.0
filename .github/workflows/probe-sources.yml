@@ -17,6 +17,7 @@ on:
       - "scripts/probe-data-series.ts"
       - "lib/economy/series.ts"
       - ".github/workflows/probe-sources.yml"
+      - "scripts/front-page-replay.ts"
   workflow_dispatch:
 
 concurrency:
@@ -37,16 +38,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Probe candidate sources
-        run: pnpm exec tsx scripts/probe-sources.ts
-      - name: Publishers' feed terms (read-only)
-        run: pnpm exec tsx scripts/probe-terms.ts
-      - name: Probe SEC EDGAR paths (Wall Street sources)
-        run: pnpm exec tsx scripts/probe-edgar.ts
-      - name: Wall Street sources, end to end (read-only)
-        run: pnpm exec tsx scripts/probe-wall-street.ts
-      - name: v3 Phase 2 data series (read-only, FRED + World Bank)
+      - name: Front-page replay — production data (read-only)
         env:
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
-        run: pnpm exec tsx scripts/probe-data-series.ts
+          NEXT_PUBLIC_FLAG_M3_DESKS: "1"
+        run: pnpm exec tsx scripts/front-page-replay.ts
