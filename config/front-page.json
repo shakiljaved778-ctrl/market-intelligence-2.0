@@ -1,11 +1,7 @@
 {
   "_doc": "Front-page selection (upgrade brief 2 Jan 2027, A3–A5; lib/news/front-page.ts). The stored 0–100 importance score is unchanged; this layer only decides what may enter Top stories and Editor's Picks, and in what order. Amounts in USD billions.",
-<<<<<<< HEAD
-  "minIndependentSources": 2,
-=======
   "_minIndependentSourcesNote": "Owner approval 2 Jan 2027: one source is enough until new business feeds are added (the brief's bar is 2; with today's feeds 2 leaves Top stories almost empty). Set back to 2 once they are in.",
   "minIndependentSources": 1,
->>>>>>> origin/main
   "thresholds": { "dealUsdBn": 1, "ipoUsdBn": 0.5, "gccDealUsdBn": 0.25 },
   "weights": { "eventClass": 35, "outlets": 25, "traction": 20, "move": 20 },
   "outletPoints": { "1": 5, "2": 12, "3": 18, "4": 25 },
